@@ -18,7 +18,9 @@
 // (which runs cap-counting queries) stays *after*, so a flood gets rejected
 // before it can trigger the expensive counting.
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
+const jwt = require("jsonwebtoken");
 const { getTier, DEFAULT_TIER, TIERS } = require("../config/tiers");
+const { SECRET } = require("../auth");
 
 // Keys by the authenticated user when available (all AI routes require
 // auth), falling back to a properly-normalized IP for the rare unauthenticated
@@ -29,6 +31,37 @@ function userOrIpKey(req) {
   return req.userId ? `user:${req.userId}` : ipKeyGenerator(req.ip);
 }
 
+// Same idea for the GLOBAL limiter, which is mounted at app level and therefore
+// runs long before any authenticate() has set req.userId. It verifies the token
+// itself (signature included - jwt.decode would let anyone put another user's id
+// in the payload and burn through THEIR budget) so an authenticated request is
+// counted against its own account rather than its IP address.
+//
+// Why it matters: keyed purely by IP, a shared NAT - a college lab, a hostel, an
+// office - gave every student behind it ONE shared 100/min budget, so a handful
+// of people drilling at the same time could 429 each other out of a working app.
+// Unauthenticated traffic still falls back to per-IP, which is the right key for
+// it. HS256 verification is microseconds; authenticate() re-verifies later.
+//
+// Tradeoff accepted: someone holding N accounts now gets N × 100/min instead of
+// one shared IP budget. Registration is already the narrow point there (10/min
+// per IP on the auth routes, plus email verification), and the routes that
+// actually cost money have their own per-user AI limiter and daily caps, so the
+// realistic abuse ceiling barely moves - whereas the shared-NAT breakage this
+// removes was hitting real students.
+function verifiedUserOrIpKey(req) {
+  const header = req.headers.authorization || "";
+  if (header.startsWith("Bearer ")) {
+    try {
+      const payload = jwt.verify(header.slice(7), SECRET);
+      if (payload?.userId) return `user:${payload.userId}`;
+    } catch {
+      // Invalid/expired token - fall through to IP. authenticate() will 401 it.
+    }
+  }
+  return ipKeyGenerator(req.ip);
+}
+
 // Global - every /api request. Loose enough that no real usage pattern
 // should ever hit it; just stops a runaway script or scraper.
 const apiLimiter = rateLimit({
@@ -36,6 +69,7 @@ const apiLimiter = rateLimit({
   limit: 100,
   standardHeaders: true,
   legacyHeaders: false,
+  keyGenerator: verifiedUserOrIpKey,
   // The Razorpay webhook is exempt. It's authenticated by HMAC over the raw
   // body (so the limiter buys nothing), it arrives from a small pool of
   // Razorpay IPs, and Razorpay retries a failed delivery a limited number of
@@ -94,6 +128,11 @@ const aiLimiter = rateLimit({
 //     offer an unlimited oracle for it.
 // 10/min per authenticated user is far above any real checkout (a human buys
 // once, occasionally retries) and far below anything scripted.
+//
+// ORDERING REQUIREMENT (same as aiLimiter): mount this AFTER authenticate, or
+// userOrIpKey sees no req.userId and silently degrades to an IP key - which put
+// everyone behind one NAT into a single shared 10/min checkout budget, so one
+// user could lock the rest out of paying.
 const billingLimiter = rateLimit({
   windowMs: 60 * 1000,
   limit: 10,

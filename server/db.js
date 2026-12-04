@@ -475,6 +475,11 @@ async function schemaIsStale() {
     // daily cap trivially farmable. The row stays and keeps counting; every
     // read path filters on deleted_at IS NULL.
     await ensureColumn("coach_sessions", "deleted_at", "TIMESTAMPTZ");
+    // Coach usage is metered per SESSION, but reading-map grading is a per-call
+    // model spend with no natural limit - a student could re-grade the same
+    // session indefinitely and run up unbounded AI cost inside a single unit of
+    // quota. This counts grades so the route can cap them (see routes/coach.js).
+    await ensureColumn("coach_sessions", "reading_grade_count", "INTEGER NOT NULL DEFAULT 0");
     await db.exec("CREATE INDEX IF NOT EXISTS idx_api_calls_created_at ON api_calls(created_at DESC)");
     await db.exec("CREATE INDEX IF NOT EXISTS idx_api_calls_user_id ON api_calls(user_id)");
     await db.exec("CREATE INDEX IF NOT EXISTS idx_api_calls_status ON api_calls(status)");
@@ -563,6 +568,25 @@ async function schemaIsStale() {
       )
     `);
     await db.exec("CREATE INDEX IF NOT EXISTS idx_subscriptions_user_id ON subscriptions(user_id)");
+
+    // Ledger of every subscription charge already applied. subscriptions.
+    // last_charge_id alone only remembered the MOST RECENT charge, so
+    // "IS DISTINCT FROM $1" let a stale charge id through: a subscriber who
+    // kept the payload their browser got at mandate setup could replay it to
+    // /verify-subscription after each renewal and take a free month, forever.
+    // A permanent unique (subscription, charge) row makes the database the
+    // arbiter - a replay of ANY previously-applied charge is a no-op, not just
+    // a replay of the latest one. last_charge_id is kept for display only.
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS subscription_charges (
+        id SERIAL PRIMARY KEY,
+        subscription_id INTEGER NOT NULL REFERENCES subscriptions(id) ON DELETE CASCADE,
+        charge_id TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW(),
+        UNIQUE (subscription_id, charge_id)
+      )
+    `);
+
     await seedQuestions();
     await bootstrapAdmins();
     console.log("[db] Database initialised.");

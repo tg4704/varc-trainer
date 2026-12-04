@@ -17,10 +17,16 @@ const {
   coachCreateSessionSchema, coachReadingMapSchema, coachAttemptSchema, coachExchangeSchema,
 } = require("../lib/schemas");
 const { getPrompt } = require("../ai/prompts");
+const { toIntId } = require("../lib/ids");
 
 const LETTERS = ["A", "B", "C", "D"];
 const MAX_DISCUSS_EXCHANGES = 4;
 const MAX_MSG_LENGTH = 300;
+// Reading-map grades allowed per session. A student submits once; the rest of
+// the budget covers the UI's Retry button when a grade fails. Without a cap the
+// route was an unmetered model call repeatable at the AI rate limit (~20/min on
+// free), so one passage of quota bought effectively unlimited AI spend.
+const MAX_READING_GRADES = 5;
 
 router.use(authenticate);
 
@@ -63,6 +69,18 @@ function readingKeyIfRevealed(session, passage) {
   } catch {
     return null;
   }
+}
+
+// Owned-session lookup for every :id / coachSessionId route. Validating the id
+// here means a malformed one is a plain 404 instead of a 500 from Postgres
+// rejecting the integer cast (see lib/ids.js).
+async function getOwnedCoachSession(id, userId) {
+  const sessionId = toIntId(id);
+  if (sessionId === null) return null;
+  return db.get(
+    "SELECT * FROM coach_sessions WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL",
+    [sessionId, userId]
+  );
 }
 
 async function getPassageQuestions(passageId) {
@@ -116,7 +134,7 @@ router.get("/passages", async (req, res, next) => {
 // can't be used to dodge metering.
 async function meterNewCoachPassage(req, res, next) {
   try {
-    const passageId = req.body?.passageId;
+    const passageId = toIntId(req.body?.passageId);
     if (passageId) {
       const existing = await db.get(
         "SELECT id FROM coach_sessions WHERE passage_id = $1 AND user_id = $2 AND status = 'active' AND deleted_at IS NULL",
@@ -134,8 +152,10 @@ async function meterNewCoachPassage(req, res, next) {
 // ── POST /api/coach/sessions - start (or resume) a session on a passage ───────
 router.post("/sessions", meterNewCoachPassage, validateBody(coachCreateSessionSchema), async (req, res, next) => {
   try {
-    const { passageId } = req.body || {};
-    if (!passageId) return res.status(400).json({ error: "passageId is required" });
+    // The schema accepts string|number; coerce before it reaches an integer
+    // column so a malformed value is a 400, not a 500 from the driver.
+    const passageId = toIntId(req.body?.passageId);
+    if (passageId === null) return res.status(400).json({ error: "A valid passageId is required" });
 
     const passage = await db.get("SELECT * FROM passages WHERE id = $1 AND is_active = 1", [passageId]);
     if (!passage) return res.status(404).json({ error: "Passage not found" });
@@ -184,13 +204,26 @@ router.post("/sessions", meterNewCoachPassage, validateBody(coachCreateSessionSc
 // accepted (mother-tongue verbalization) - grading is on understanding, not grammar.
 router.post("/sessions/:id/reading-map", attachTier, aiLimiter, validateBody(coachReadingMapSchema), async (req, res, next) => {
   try {
-    const session = await db.get(
-      "SELECT * FROM coach_sessions WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL", [req.params.id, req.userId]
-    );
+    const session = await getOwnedCoachSession(req.params.id, req.userId);
     if (!session) return res.status(404).json({ error: "Coach session not found" });
 
+    // A completed session has already released the canonical reading key on the
+    // summary screen (see readingKeyIfRevealed), so grading a map against it
+    // afterwards is meaningless - and it kept an AI-spending route open on a
+    // session that is finished.
+    if (session.status !== "active") {
+      return res.status(400).json({ error: "This session is already complete." });
+    }
     const passage = await db.get("SELECT * FROM passages WHERE id = $1", [session.passage_id]);
-    const readingKey = JSON.parse(passage.reading_key_json);
+    // Tolerate a malformed/legacy reading_key_json rather than 500ing: a bad key
+    // used to make the passage permanently unusable. An empty key still grades
+    // (the model just has less to compare against) via the existing fallback.
+    let readingKey;
+    try {
+      readingKey = JSON.parse(passage?.reading_key_json || "{}") || {};
+    } catch {
+      readingKey = {};
+    }
 
     const { mode, crux, mainPoint, tone, structure, theTurn } = req.body || {};
     if (mode !== "quick" && mode !== "full") return res.status(400).json({ error: 'mode must be "quick" or "full"' });
@@ -218,6 +251,22 @@ Key turn: ${readingKey.key_turn}
 
 STUDENT'S READING MAP (${mode} mode):
 ${studentMapText}`;
+
+    // Claim a grade slot before spending anything on the model. Done as a
+    // conditional UPDATE rather than a read-then-check so two concurrent
+    // requests can't both pass the same check, and placed after validation so a
+    // malformed submission never burns one.
+    const claim = await db.run(
+      `UPDATE coach_sessions SET reading_grade_count = reading_grade_count + 1
+        WHERE id = $1 AND reading_grade_count < $2`,
+      [session.id, MAX_READING_GRADES]
+    );
+    if (claim.rowCount !== 1) {
+      return res.status(429).json({
+        error: "You've used all the reading-map grades for this passage. Start another passage to keep going.",
+        reason: "reading_grade_limit",
+      });
+    }
 
     // Retry once on a transient/parse failure before falling back - grading the
     // reading is the differentiator, but it must never hard-block the student
@@ -262,9 +311,7 @@ ${studentMapText}`;
 // ── GET /api/coach/sessions/:id - full session state ───────────────────────────
 router.get("/sessions/:id", async (req, res, next) => {
   try {
-    const session = await db.get(
-      "SELECT * FROM coach_sessions WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL", [req.params.id, req.userId]
-    );
+    const session = await getOwnedCoachSession(req.params.id, req.userId);
     if (!session) return res.status(404).json({ error: "Coach session not found" });
 
     const passage = await db.get("SELECT * FROM passages WHERE id = $1", [session.passage_id]);
@@ -306,10 +353,19 @@ router.post("/attempts", attachTier, aiLimiter, validateBody(coachAttemptSchema)
       return res.status(400).json({ error: "reasoningText must be 800 characters or fewer" });
     }
 
-    const session = await db.get(
-      "SELECT * FROM coach_sessions WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL", [coachSessionId, req.userId]
-    );
+    const session = await getOwnedCoachSession(coachSessionId, req.userId);
     if (!session) return res.status(404).json({ error: "Coach session not found" });
+
+    // Completing a session releases the canonical reading key (thesis, tone,
+    // paragraph functions, the turn) on the summary screen. With no status
+    // guard here a student could complete first, read the key, and only then
+    // answer - and that key covers most of what the questions test, which is
+    // exactly the sequencing the reading-map-before-questions design exists to
+    // enforce. The client only completes a session on its way out, so this
+    // rejects nothing the real flow does.
+    if (session.status !== "active") {
+      return res.status(400).json({ error: "This session is already complete." });
+    }
 
     const qRow = await db.get("SELECT * FROM questions WHERE id = $1 AND passage_id = $2", [questionId, session.passage_id]);
     if (!qRow) return res.status(404).json({ error: "Question not found on this passage" });
@@ -409,7 +465,7 @@ router.post("/exchange", attachTier, aiLimiter, requireGuidedCoaching, validateB
     }
     if (message.trim().length > MAX_MSG_LENGTH) return res.status(400).json({ error: `message must be ${MAX_MSG_LENGTH} characters or fewer` });
 
-    const session = await db.get("SELECT * FROM coach_sessions WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL", [coachSessionId, req.userId]);
+    const session = await getOwnedCoachSession(coachSessionId, req.userId);
     if (!session) return res.status(404).json({ error: "Coach session not found" });
 
     const attempt = await db.get("SELECT * FROM coach_attempts WHERE coach_session_id = $1 AND question_id = $2", [coachSessionId, questionId]);
@@ -457,7 +513,7 @@ Respond as the coach to the student's latest message.`;
 // ── POST /api/coach/sessions/:id/complete ───────────────────────────────────────
 router.post("/sessions/:id/complete", async (req, res, next) => {
   try {
-    const session = await db.get("SELECT * FROM coach_sessions WHERE id = $1 AND user_id = $2 AND deleted_at IS NULL", [req.params.id, req.userId]);
+    const session = await getOwnedCoachSession(req.params.id, req.userId);
     if (!session) return res.status(404).json({ error: "Coach session not found" });
     await db.run("UPDATE coach_sessions SET status = 'completed', completed_at = NOW() WHERE id = $1", [session.id]);
     res.json({ ok: true });

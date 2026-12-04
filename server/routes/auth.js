@@ -146,7 +146,12 @@ async function canResend(userId, purpose) {
 }
 
 // ── POST /api/auth/register ───────────────────────────────────────────────────
-router.post("/register", authLimiter, validateBody(registerSchema), async (req, res) => {
+// try/catch + next is load-bearing, not decoration: Express 4 does not catch a
+// rejected async handler, and Node turns the unhandled rejection into a process
+// exit - so a transient DB error here would take the whole server down instead
+// of failing one signup.
+router.post("/register", authLimiter, validateBody(registerSchema), async (req, res, next) => {
+  try {
   const { username, email, password, name } = req.body || {};
   if (!username || !email || !password)
     return res.status(400).json({ error: "Username, email, and password are required" });
@@ -197,6 +202,7 @@ router.post("/register", authLimiter, validateBody(registerSchema), async (req, 
   }
 
   res.json({ requiresVerification: true, email });
+  } catch (e) { next(e); }
 });
 
 // ── POST /api/auth/login ──────────────────────────────────────────────────────

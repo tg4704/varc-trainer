@@ -98,25 +98,43 @@ async function createSubscription(userId, tierKey) {
 // Idempotency is enforced by the database, not by an in-JS check. The old
 // `if (sub.last_charge_id === paymentId) return` read a row that was fetched
 // earlier in the request, so two concurrent callers both saw the pre-charge
-// value, both passed, and both granted a month for a single ₹299 charge. Now we
-// *claim* the charge id with a conditional UPDATE first; only the caller whose
-// UPDATE actually matched a row goes on to grant.
+// value, both passed, and both granted a month for a single ₹299 charge.
+//
+// Claiming into the subscription_charges ledger (unique on subscription+charge)
+// fixes two further holes that a conditional UPDATE on last_charge_id did not:
+//
+//   1. last_charge_id only remembers the LATEST charge, so replaying an OLDER
+//      one passed the guard. A subscriber could keep the payload Checkout
+//      handed their browser and POST it to /verify-subscription once per
+//      renewal cycle for an unlimited run of free months.
+//   2. A charge with no payment id skipped the guard entirely and granted
+//      unconditionally, so any redelivered webhook stacked another month.
+//
+// Returns true only when this call is the one that actually applied the charge.
 async function applyCharge(sub, paymentId) {
-  if (paymentId) {
-    const claim = await db.run(
-      `UPDATE subscriptions
-          SET status = 'active', last_charge_id = $1
-        WHERE id = $2 AND (last_charge_id IS DISTINCT FROM $1)`,
-      [paymentId, sub.id]
-    );
-    if (claim.rowCount !== 1) return; // another caller already applied this charge
+  if (!paymentId) {
+    // Every real Razorpay subscription.charged event carries
+    // payload.payment.entity.id. Granting without one means granting without
+    // anything to deduplicate against, so refuse and make the gap visible
+    // rather than quietly handing out months on every redelivery.
+    console.error(`[billing] subscription ${sub.razorpay_subscription_id}: charge with no payment id - refusing to grant`);
+    return false;
   }
+
+  const claim = await db.run(
+    `INSERT INTO subscription_charges (subscription_id, charge_id)
+     VALUES ($1, $2) ON CONFLICT (subscription_id, charge_id) DO NOTHING`,
+    [sub.id, paymentId]
+  );
+  if (claim.rowCount !== 1) return false; // already applied - replay or duplicate delivery
+
   await grantTier(sub.user_id, sub.tier, 1);
   const user = await db.get("SELECT tier_expires_at FROM users WHERE id = $1", [sub.user_id]);
   await db.run(
     "UPDATE subscriptions SET status = 'active', last_charge_id = $1, current_end = $2 WHERE id = $3",
-    [paymentId || sub.last_charge_id, user?.tier_expires_at || null, sub.id]
+    [paymentId, user?.tier_expires_at || null, sub.id]
   );
+  return true;
 }
 
 async function setStatus(subId, status) {

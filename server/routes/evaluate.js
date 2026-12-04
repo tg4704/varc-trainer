@@ -13,8 +13,23 @@ const { validateBody } = require("../lib/validate");
 const { evaluateSchema } = require("../lib/schemas");
 const { getPrompt } = require("../ai/prompts");
 const { extractJSON } = require("../lib/extractJSON");
+const { toIntId } = require("../lib/ids");
+const { checkAttemptAllowed } = require("../lib/sessionScope");
 
 const LETTERS = ["A", "B", "C", "D"];
+
+// A deferred submit (timed session) only writes the attempt row - no model call
+// happens until batch-evaluate. Metering it against the AI limiter therefore
+// spent a budget it never used: on the free tier's 20/min, a 25-question timed
+// run started 429ing at question 21 and the student's last answers were simply
+// lost. Applied here rather than as a `skip` on the shared aiLimiter, because a
+// shared skip keyed off req.body.deferred would let any caller add
+// `"deferred": true` to a Coach or draft-generation payload and bypass the
+// limiter on routes that really do call the model.
+function aiLimiterUnlessDeferred(req, res, next) {
+  if (req.body?.deferred === true) return next();
+  return aiLimiter(req, res, next);
+}
 
 function buildUserMessage(q, selectedIndex, reasoningText, quotedLines) {
   const optionLines = q.options.map((o, i) => `${LETTERS[i]}) ${o.text}`).join("\n");
@@ -60,9 +75,10 @@ ${reasoningText}`;
 
 // POST /api/attempts/evaluate - analysis mode with AI reasoning evaluation.
 // Pass deferred:true to save the attempt without calling Claude (for timed sessions).
-router.post("/evaluate", authenticate, attachTier, aiLimiter, requireEntitlement("drills"), validateBody(evaluateSchema), async (req, res) => {
+router.post("/evaluate", authenticate, attachTier, aiLimiterUnlessDeferred, requireEntitlement("drills"), validateBody(evaluateSchema), async (req, res, next) => {
+  try {
   const {
-    sessionId,
+    sessionId: rawSessionId,
     questionId,
     selectedOptionIndex,
     reasoningText,
@@ -72,7 +88,7 @@ router.post("/evaluate", authenticate, attachTier, aiLimiter, requireEntitlement
     deferred = false,
   } = req.body || {};
 
-  if (sessionId == null || !questionId) {
+  if (rawSessionId == null || !questionId) {
     return res.status(400).json({ error: "sessionId and questionId are required" });
   }
   if (selectedOptionIndex == null) {
@@ -82,12 +98,30 @@ router.post("/evaluate", authenticate, attachTier, aiLimiter, requireEntitlement
     return res.status(400).json({ error: "reasoningText must be 500 characters or fewer" });
   }
 
+  // Coerce before the value reaches an integer column - see lib/ids.js. The
+  // schema accepts string|number, and a non-numeric string used to reach
+  // Postgres and take the process down from inside this handler.
+  const sessionId = toIntId(rawSessionId);
+  if (sessionId === null) {
+    return res.status(400).json({ error: "Invalid sessionId" });
+  }
+
   const session = await db.get(
     "SELECT * FROM sessions WHERE id = $1 AND user_id = $2",
     [sessionId, req.userId]
   );
   if (!session) {
     return res.status(404).json({ error: "Session not found" });
+  }
+
+  // The question must be one this session actually serves, and must not already
+  // have used up its attempts. Without the first check the response below
+  // (correctOptionIndex/trapOptionIndex) is an answer-key oracle for the entire
+  // bank; without the second, the same question could be submitted repeatedly.
+  // See lib/sessionScope.js.
+  const gate = await checkAttemptAllowed(session, questionId);
+  if (!gate.ok) {
+    return res.status(gate.status).json({ error: gate.error });
   }
 
   const q = await questionsRepo.findById(questionId);
@@ -139,6 +173,7 @@ router.post("/evaluate", authenticate, attachTier, aiLimiter, requireEntitlement
     selectedOptionIndex, reasoningText: reasoningText.trim(), quotedLines,
   });
   return res.json({ ...base, ...evalResult });
+  } catch (e) { next(e); }
 });
 
 // Runs the Claude evaluation for an already-saved attempt and writes the AI
@@ -213,9 +248,13 @@ async function runEvaluation({ userId, tierKey, attemptId, q, selectedOptionInde
 
 // Retry a failed AI evaluation for an attempt the user already submitted, using
 // the reasoning text saved on that attempt. Verifies ownership via the session.
-router.post("/:attemptId/retry-evaluation", authenticate, attachTier, aiLimiter, requireEntitlement("drills"), async (req, res) => {
-  const attemptId = parseInt(req.params.attemptId, 10);
-  if (!Number.isInteger(attemptId)) {
+router.post("/:attemptId/retry-evaluation", authenticate, attachTier, aiLimiter, requireEntitlement("drills"), async (req, res, next) => {
+  try {
+  // toIntId, not parseInt + Number.isInteger: parseInt("99999999999999999999")
+  // returns 1e21, which IS an integer by that test but overflows Postgres' int4
+  // and threw from inside this (previously try-less) handler, killing the process.
+  const attemptId = toIntId(req.params.attemptId);
+  if (attemptId === null) {
     return res.status(400).json({ error: "Invalid attempt id" });
   }
 
@@ -257,6 +296,7 @@ router.post("/:attemptId/retry-evaluation", authenticate, attachTier, aiLimiter,
     quotedLines: null,
   });
   return res.json({ ...base, ...evalResult });
+  } catch (e) { next(e); }
 });
 
 module.exports = router;

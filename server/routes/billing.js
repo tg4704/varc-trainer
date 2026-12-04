@@ -44,6 +44,20 @@ const IS_PROD = !["development", "test"].includes(process.env.NODE_ENV);
 // money, we take real money.
 const DEV_BILLING = !IS_LIVE && !IS_PROD;
 
+// Loud startup warning rather than a silent misconfiguration. With no webhook
+// secret, POST /webhook 503s every delivery, which leaves the client-side
+// /verify call as the ONLY path that grants a plan - so a user who pays and
+// then closes the tab before the callback fires is charged and gets nothing,
+// with no backstop to repair it. This is a config action (set the same value
+// here and in the Razorpay dashboard), so surface it where it will be seen.
+if (IS_LIVE && !WEBHOOK_SECRET) {
+  console.warn(
+    "[billing] WARNING: RAZORPAY_KEY_ID/SECRET are set but RAZORPAY_WEBHOOK_SECRET is not. " +
+    "The webhook will reject every delivery, leaving /verify as the only grant path - " +
+    "a user who closes the tab after paying will not receive their plan."
+  );
+}
+
 // Production with no payment provider configured: refuse cleanly instead of
 // simulating. 503 (not 4xx) - the caller did nothing wrong, the server just
 // isn't set up to take money yet.
@@ -356,7 +370,7 @@ router.get("/payments", authenticate, async (req, res, next) => {
 });
 
 // ── POST /api/billing/create-order - start a purchase ─────────────────────────
-router.post("/create-order", billingLimiter, authenticate, async (req, res, next) => {
+router.post("/create-order", authenticate, billingLimiter, async (req, res, next) => {
   try {
     const tierKey = String(req.body?.tier || "");
     const period = req.body?.period === "cat" ? "cat" : "monthly";
@@ -415,7 +429,7 @@ router.post("/create-order", billingLimiter, authenticate, async (req, res, next
 // instantly for good UX, without waiting on the webhook. The webhook is still
 // the reliable backstop (e.g. if the user closes the tab before this fires).
 // Both paths are idempotent, so a double-grant can't happen.
-router.post("/verify", billingLimiter, authenticate, async (req, res, next) => {
+router.post("/verify", authenticate, billingLimiter, async (req, res, next) => {
   try {
     if (!IS_LIVE) return res.status(400).json({ error: "Not in live mode" });
     const { razorpay_order_id, razorpay_payment_id, razorpay_signature } = req.body || {};
@@ -553,7 +567,7 @@ router.post("/webhook", async (req, res) => {
 // ── POST /api/billing/dev-activate - grant a tier without paying (dev only) ───
 // Disabled in production. Lets you exercise tier gating + the pricing UI before
 // Razorpay KYC is live.
-router.post("/dev-activate", billingLimiter, authenticate, async (req, res, next) => {
+router.post("/dev-activate", authenticate, billingLimiter, async (req, res, next) => {
   try {
     if (IS_PROD) return res.status(403).json({ error: "Not available in production" });
     const tierKey = String(req.body?.tier || "");
@@ -579,7 +593,7 @@ router.post("/dev-activate", billingLimiter, authenticate, async (req, res, next
 // ── POST /api/billing/create-subscription - start a monthly autopay plan ──────
 // Monthly = recurring. Returns a Razorpay subscription_id for Checkout to open a
 // mandate against (or a devMode flag when no keys are configured).
-router.post("/create-subscription", billingLimiter, authenticate, async (req, res, next) => {
+router.post("/create-subscription", authenticate, billingLimiter, async (req, res, next) => {
   try {
     const tierKey = String(req.body?.tier || "");
     if (!isValidPaidTier(tierKey)) {
@@ -627,7 +641,7 @@ router.post("/create-subscription", billingLimiter, authenticate, async (req, re
 // Checkout's subscription success handler returns payment_id + subscription_id +
 // signature. Signature = HMAC(payment_id + '|' + subscription_id). We grant the
 // first month instantly; subscription.charged webhooks handle every cycle after.
-router.post("/verify-subscription", billingLimiter, authenticate, async (req, res, next) => {
+router.post("/verify-subscription", authenticate, billingLimiter, async (req, res, next) => {
   try {
     if (!IS_LIVE) return res.status(400).json({ error: "Not in live mode" });
     const { razorpay_payment_id, razorpay_subscription_id, razorpay_signature } = req.body || {};
@@ -644,6 +658,24 @@ router.post("/verify-subscription", billingLimiter, authenticate, async (req, re
 
     const sub = await subs.getSubscriptionByRzpId(razorpay_subscription_id);
     if (!sub || sub.user_id !== req.userId) return res.status(404).json({ error: "Subscription not found" });
+
+    // Don't take the browser's word that the mandate's first charge settled.
+    // The Checkout signature proves the response came from Razorpay, but a
+    // merely 'authorized' payment produces an equally valid one - so ask
+    // Razorpay directly, exactly as /verify does. A failed lookup degrades to
+    // signature-only trust rather than stranding someone who genuinely paid;
+    // the subscription.charged webhook remains the backstop.
+    const rzpPayment = await fetchPaymentSafely(razorpay_payment_id);
+    if (rzpPayment && rzpPayment.status !== "captured") {
+      return res.status(409).json({
+        error: "Payment hasn't completed yet. It'll be applied automatically once it settles.",
+        reason: "not_captured",
+        status: rzpPayment.status,
+      });
+    }
+
+    // Replay-safe: applyCharge claims the charge id in subscription_charges, so
+    // re-POSTing a saved Checkout payload is a no-op instead of a free month.
     await subs.applyCharge(sub, razorpay_payment_id);
 
     const user = await db.get("SELECT tier, tier_expires_at FROM users WHERE id = $1", [req.userId]);
@@ -653,7 +685,7 @@ router.post("/verify-subscription", billingLimiter, authenticate, async (req, re
 
 // ── POST /api/billing/cancel-subscription - user cancels (at cycle end) ───────
 // No refund; access continues until the paid-through date, then stops renewing.
-router.post("/cancel-subscription", billingLimiter, authenticate, async (req, res, next) => {
+router.post("/cancel-subscription", authenticate, billingLimiter, async (req, res, next) => {
   try {
     const sub = await subs.getActiveSubscription(req.userId);
     if (!sub) return res.status(404).json({ error: "No active subscription to cancel." });

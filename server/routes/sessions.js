@@ -5,11 +5,12 @@ const questionsRepo = require("../questionsRepo");
 const { authenticate } = require("../auth");
 const { logApiCall } = require("../ai/apiLog");
 const { callModel, resolveModels, describeError } = require("../ai/provider");
-const { requireEntitlement, attachTier } = require("../lib/entitlements");
+const { requireEntitlement, attachTier, checkEntitlement } = require("../lib/entitlements");
 const { VALID_TYPES, VALID_DIFFICULTIES } = require("../lib/validateQuestion");
 const { aiLimiter } = require("../lib/rateLimiters");
 const { extractJSON } = require("../lib/extractJSON");
 const { shuffle } = require("../lib/shuffle");
+const { toIntId } = require("../lib/ids");
 
 const VALID_MODES = ["untimed", "count_up", "countdown"];
 const VALID_SCOPES = ["per_question", "per_session"];
@@ -35,10 +36,16 @@ function serializeSession(s) {
   };
 }
 
+// Every :id session route funnels through here, so validating the id once
+// covers all of them. A non-numeric :id used to reach Postgres and come back as
+// a 500 ("invalid input syntax for type integer") where the honest answer is
+// simply 404 - noise in Sentry, and it leaked raw driver text outside production.
 async function getOwnedSession(id, userId) {
+  const sessionId = toIntId(id);
+  if (sessionId === null) return null;
   return await db.get(
     "SELECT * FROM sessions WHERE id = $1 AND user_id = $2",
-    [id, userId]
+    [sessionId, userId]
   );
 }
 
@@ -422,7 +429,7 @@ router.post("/:id/batch-evaluate", authenticate, attachTier, aiLimiter, requireE
   if (!s) return res.status(404).json({ error: "Session not found" });
 
   // Find all analysis attempts with reasoning but no score yet
-  const pending = await db.all(
+  const allPending = await db.all(
     `SELECT id, question_id, selected_option_index, reasoning_text
      FROM attempts
      WHERE session_id = $1 AND skipped = 0 AND mode = 'analysis'
@@ -430,8 +437,40 @@ router.post("/:id/batch-evaluate", authenticate, attachTier, aiLimiter, requireE
     [s.id]
   );
 
-  if (pending.length === 0) {
+  if (allPending.length === 0) {
     return res.json({ results: [] });
+  }
+
+  // requireEntitlement above only answers "is the user under their cap right
+  // now?" - a single yes/no. But this route grades N reasonings and charges N
+  // units, so one call with a single unit of headroom could blow straight
+  // through the cap (a 25-question timed session at 9/10 used charged 25).
+  // Grade only what the remaining allowance actually covers.
+  let pending = allPending;
+  let skippedForCap = 0;
+  const tierUser = req._tierUser; // memoised by requireEntitlement/attachTier
+  if (tierUser) {
+    try {
+      const ent = await checkEntitlement(tierUser, "drills");
+      // cap == null means unlimited (tiers disabled, admin, or no cap configured).
+      const remaining = ent.cap == null ? Infinity : Math.max(0, ent.cap - ent.used);
+      if (Number.isFinite(remaining) && allPending.length > remaining) {
+        pending = allPending.slice(0, remaining);
+        skippedForCap = allPending.length - pending.length;
+      }
+    } catch (e) {
+      // Fail open, consistent with the rest of the entitlement path - a metering
+      // hiccup must not cost the student feedback they've already earned.
+      console.error("[batch-evaluate] cap check failed (grading all):", e.message);
+    }
+  }
+  if (pending.length === 0) {
+    return res.status(402).json({
+      error: "You've used today's AI reasonings. Your answers are saved - feedback will be available tomorrow or on a higher plan.",
+      reason: "daily_cap",
+      skippedForCap: allPending.length,
+      results: [],
+    });
   }
 
   // ── Primary path: single batch call (one API call for all N questions) ──────
@@ -472,7 +511,7 @@ router.post("/:id/batch-evaluate", authenticate, attachTier, aiLimiter, requireE
       }
 
       const results = await Promise.all(pending.map((attempt, i) => saveEvalResult(attempt.id, evaluations[i])));
-      return res.json({ results });
+      return res.json({ results, skippedForCap });
     } catch (batchErr) {
       console.error("batch-evaluate: single-call failed, falling back to parallel:", batchErr.message);
       await logApiCall({
@@ -491,7 +530,7 @@ router.post("/:id/batch-evaluate", authenticate, attachTier, aiLimiter, requireE
   // Each fallback call grades exactly one attempt, so the default units=1 in
   // logApiCall is already correct here.
   const results = await Promise.all(pending.map((a) => evaluateOneAttempt(a, req.userId, req.userTier)));
-  res.json({ results });
+  res.json({ results, skippedForCap });
   } catch (e) { next(e); }
 });
 
