@@ -6,6 +6,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **Graspr** (formerly "VARC Trainer") — a web app for CAT aspirants to get better at Verbal Ability & Reading Comprehension.
 
+> [!important] **Revamp in progress (decided 2026-12-04).** Graspr is being rebuilt as a **skill gym for the whole of CAT (QA, DILR, VARC)**: short skill drills, a Daily Three + streaks + points, guest mode (no forced login), Weekly Sprint, Mock Doctor, discussion and leaderboard, in a paper-like UI. **No payments and no spaced repetition in the MVP.** The build source of truth is [`MVP_PLAN.md`](MVP_PLAN.md) (decisions, skill-by-skill specs, milestones, progress tracker; read it before any build work and update its tracker). Research and long-term vision: [`REVAMP_PLAN.md`](REVAMP_PLAN.md). Everything below describes the **current (pre-revamp) app**, which stays live on graspr.in until milestone M14 replaces it.
+
 **As of the 2026-07 restructure the app is three products** (locked in [`PHASE0_ARCHITECTURE.md`](PHASE0_ARCHITECTURE.md), the source of truth for the new shape), framed as a Read → Comprehend → Solve journey:
 
 - **① Reading Lounge** — curated real Creative-Commons articles to build reading stamina (`articles` table; `/reading*` client pages **not built yet** — table + admin import exist, no runtime route/nav link yet).

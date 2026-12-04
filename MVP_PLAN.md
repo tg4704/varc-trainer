@@ -1,0 +1,1016 @@
+# Graspr MVP Build Plan
+
+> **This is the source of truth for the revamp build.** Read it at the start of every build session.
+> When something is decided or built, update it here (decision log in §0, progress tracker in §11).
+>
+> - **Why we're revamping, the research and the long-term vision:** [`REVAMP_PLAN.md`](REVAMP_PLAN.md).
+>   Where the two disagree, **this file wins** (it holds the later decisions: no payments, no SR,
+>   guest mode).
+> - **Created:** 2026-12-04. **Goal:** a working MVP covering all three CAT sections that you can show
+>   people and collect reviews on.
+
+---
+
+## 0. Decisions locked (2026-12-04)
+
+| # | Decision | Notes |
+|---|---|---|
+| D1 | **No payments, no subscriptions, no Pro tier in the MVP.** Add them once there are users | Hide all pricing and billing UI. Keep the server billing code dormant (not deleted) so it can come back |
+| D2 | **All three sections in the MVP**, with the main skills of each | Build order: QA → DILR → VARC |
+| D3 | **No spaced repetition** | `sr_cards` table stays in the DB, unused. No review queue anywhere |
+| D4 | **Guests can use the app without logging in** | See the gating matrix in §3.2 |
+| D5 | **Guests see right/wrong only.** The correct answer, explanation and discussion need login | |
+| D6 | **Guest limit: 4 reps per skill.** Rapid-fire skills give one 10-item round instead | Then a "log in to keep practising" page. Guests can still try other skills |
+| D7 | **Daily streaks and points stay** | Points buy **streak freezes and streak repairs** only |
+| D8 | **A streak day = finishing the Daily Three** (one QA, one DILR, one VARC item) | |
+| D9 | **Extras in the MVP:** discussion on the daily, leaderboard, Weekly Sprint, Mock Doctor | |
+| D10 | **PYQs: reworded + linked.** Same maths, reworded text and/or changed numbers, tagged with year and slot, with a link to the original wording | Never ship verbatim IIM question text |
+| D11 | **Replace in place.** The MVP becomes graspr.in; old pages are removed. Existing accounts keep working; old data stays in the DB, unused | |
+| D12 | **Paper-like UI from the start** (light, quiet, mobile-first) | Replaces the dark theme |
+| D13 | **Sign-in: Google + email code.** One screen, no password, no separate sign-up form, username auto-assigned | Existing users can still log in with their password |
+| D14 | **Hosting: straight on graspr.in.** Build on a branch; it replaces the live site when ready | No beta site |
+
+## 1. Assumptions I made (say if any is wrong)
+
+- **No runtime AI in the MVP.** Explanations are written once (authored items) or come from templates
+  (generated items). AI graders and Coach-style passage maps come back later. This also means no AI
+  cost per user.
+- **Coach, Drills, Reading Lounge, My Questions and Blog are removed** from the UI. Their data stays.
+- **Technique cards and worked examples are open to guests.** They're lessons, not answers. Only the
+  solution to an item *you attempted* is login-gated.
+- **Discussion is visible only to logged-in users who have submitted that day's Daily Three** (spoiler
+  guard).
+- **Weekly Sprint needs login to enter** (rankings need an identity). Guests can see the leaderboard.
+- **Leaderboards show usernames by default**, with a "hide me from leaderboards" switch in Profile.
+- **Days are IST calendar days** for the daily, streaks and weekly windows.
+- **Levels never go down.**
+- **Guest data that never converts is deleted after 60 days of inactivity.**
+- **The 18+ / Terms consent becomes one line** under the sign-in buttons ("By continuing you confirm
+  you're 18 or older and agree to the Terms and Privacy Policy"), not a checkbox.
+- **Light theme only** in the MVP (a "night paper" theme can come later).
+
+---
+
+## 2. MVP scope at a glance
+
+| In the MVP | Not in the MVP (see §10) |
+|---|---|
+| 52 skills: 29 QA, 9 DILR, 14 VARC (§4–§6) | Payments, Pro, pricing page |
+| Guest mode with the 4-rep gate and login wall | Spaced repetition |
+| Daily Three, streaks, freezes, repairs, points, badges | AI graders, explanations by AI, Coach |
+| Leaderboard (weekly, all-time, streaks) | QA topic generators (algebra, P&C…), question triage |
+| Discussion on the daily | DILR tournaments, networks, number logic, missing-data tables, full sets |
+| Weekly Sprint | VARC tone, paraphrase, turn detector, odd one out, sentence placement |
+| Mock Doctor | Sprint rating, leagues, cosmetics, institute dashboard |
+| Skill map / Progress page | Reading Lounge |
+| Feedback collection for reviews | |
+| Paper UI, mobile-first | |
+
+---
+
+## 3. Platform spec (applies to every section)
+
+### 3.1 Guests and users
+
+- **Guest identity:** on first visit the client creates a random UUID, keeps it in `localStorage`
+  (`graspr_guest_id`) and sends it as the `X-Guest-Id` header. The server creates a `guests` row
+  lazily. No raw IP is stored.
+- **Everything a guest does is saved server-side** under that guest ID: reps, levels, daily
+  completions, streak, points, badges.
+- **Merging on sign-in:** when a guest signs in (or signs up), `mergeGuestIntoUser(guestId, userId)`
+  moves their data to the account in one transaction.
+
+| Data | Merge rule |
+|---|---|
+| Reps | Re-owned to the user |
+| Skill levels | Keep the higher level per skill |
+| Daily completions | Union of days, then recompute the streak |
+| Points | Re-own the ledger rows (balances add up) |
+| Badges | Union |
+
+- **The pitch on the login wall:** "Log in to keep your 6-day streak and 140 points." Losing progress
+  is the strongest reason to sign up, so the merge must never drop anything.
+- **Abuse limits:** guest endpoints are rate-limited per IP. The 4-rep limit is enforced client-side
+  for UX and server-side by guest ID. Clearing storage resets it, which is fine: it's a nudge, not
+  security.
+
+### 3.2 Gating matrix
+
+| Action | Guest | Logged in |
+|---|---|---|
+| Browse Today, the skill map, skill pages | ✓ | ✓ |
+| Read technique cards and worked examples | ✓ | ✓ |
+| Do the Daily Three | ✓ (right/wrong only) | ✓ |
+| See the correct answer and explanation | → login | ✓ |
+| Practise a skill | 4 reps per skill (one 10-item round for rapid-fire skills) | Unlimited |
+| Earn points, keep a streak, earn badges | ✓ (saved to the guest, merged on login) | ✓ |
+| Spend points (freeze, repair) | → login | ✓ |
+| View the leaderboard | ✓ | ✓ |
+| Appear on the leaderboard | → login | ✓ (unless hidden) |
+| Read or post in the daily discussion | → login | ✓ (after submitting the daily) |
+| Enter the Weekly Sprint | → login | ✓ |
+| Mock Doctor | Sample report only | ✓ |
+| Progress page | Teaser + "log in to save" | ✓ |
+| Feedback button, report a problem | ✓ | ✓ |
+
+**After login, the user returns to exactly where they were**, with solutions now unlocked. For
+example, finishing a drill as a guest, clicking "See solutions", signing in, and landing back on that
+drill's result page with explanations showing.
+
+### 3.3 Skills, levels and mastery
+
+Skills are defined **in code**: `server/skills/registry.js` is the single source of truth (no
+`skills` table). Each entry holds:
+
+- id, section, topic, name, one-line description
+- technique card content (markdown)
+- interaction format
+- kind: `levelled` or `bank`
+- `rapid` flag
+- per-level difficulty settings and par time
+- generator module or item source
+
+**Two kinds of skill:**
+
+1. **Levelled skills** (code generators, unlimited items): levels 1–5.
+   - Everyone starts at L1.
+   - **Level up** when the last 10 reps at your current level have at least 8 correct **and** a
+     median time at or under that level's par.
+   - You can replay any level you've unlocked. No level-down.
+2. **Bank skills** (a finite set of written items): items are tagged easy, medium or hard and served
+   unseen-first, easy to hard.
+   - Progress = items answered correctly ÷ items in the bank.
+   - **Mastered** = at least 12 of the last 15 correct **and** median time at or under par.
+
+**Par time** is shown on every rep as a quiet progress line, not a countdown. Going over par isn't
+punished; it only blocks level-up.
+
+### 3.4 The drill runner
+
+- **A drill** = 5 reps (10 items for rapid-fire skills). After a drill, "5 more" continues straight
+  away.
+- **Per rep:** prompt → answer → instant ✓/✗ with your time → (logged in) the correct answer and
+  explanation → next.
+- **Result screen:** accuracy, median time vs par, level progress, points earned, and one suggested
+  next skill.
+- **Keyboard:** keys 1–4 pick options, Enter submits, Y/N for rapid fire.
+- **Mobile:** numeric keypad (`inputmode="decimal"`) for TITA, large tap targets, and the drill uses
+  the full screen.
+
+**Interaction formats to build** (each is one component, reused by many skills):
+
+| Format | Used by |
+|---|---|
+| `mcq` (2–4 options) | Most skills |
+| `tita-number` | QA, DILR |
+| `tita-sequence` (tap sentences in order) | Full jumble |
+| `yes-no` rapid fire | Primes, divisibility, triplets |
+| `tap-sentences` (select a subset) | Strip the filler |
+| `buckets` (sort statements into categories) | Cases & certainty |
+| `two-step-mcq` (an answer, then the reason) | Spot the trap, predict the blank |
+| `grid-board` (optional ✓/✗ helper + questions) | Grid deduction |
+| `seat-board` (place names in seats + questions) | Arrangements |
+| `venn` (labelled regions, optional fill + TITA) | Venn |
+| `chart` (SVG table, bar or line + question) | DI quick calc |
+| `cloze` (paragraph with 4 dropdown blanks) | Vocab cloze |
+| `rate-set` (read a set, rate E/M/D, pick 2 of 4) | Set selection |
+
+### 3.5 Answer checking and anti-cheat
+
+- **Answers are checked on the server, always.** The client never receives an answer before it
+  submits, and guests never receive it at all.
+- **Generated items:** the server picks a random seed, generates the item, and sends the prompt plus a
+  **signed rep token** (HMAC of skill + level + seed + issue time). On submit, the server verifies
+  the token, regenerates the item from the seed, and checks the answer. Nothing is stored until the
+  submit. Each token works once, so you can't farm points by resubmitting.
+- **Bank items:** the client gets the item ID and prompt; the server checks the answer against the
+  `items` row.
+- **Latency:** the client prefetches the next prompt while the user answers the current one, so the
+  ✓/✗ round trip is the only wait.
+
+### 3.6 Daily Three
+
+- **Every IST day:** one QA item, one DILR item and one VARC item, **the same for everyone**,
+  about 10 minutes in total.
+- **How items are chosen:**
+  - A scheduled job at 00:00 IST, or lazily on the day's first request, rotates through the MVP
+    skills so each one appears within about 2 weeks.
+  - Difficulty is L2–L3, or medium bank items.
+  - VARC items are kept under about 3 minutes.
+- **Frozen in `daily_challenges`** (date → 3 item refs). Admin can preview and override the next 7
+  days.
+- **After submitting:** ✓/✗ for each item, plus "62% of today's solvers got this, median 48s". That's
+  safe for guests. Solutions and discussion need login.
+- **Completing the daily** (all three submitted, right or wrong) marks the streak day.
+
+### 3.7 Streaks
+
+- A day counts when the Daily Three for that IST day is completed.
+- **Missed a day with a freeze held:** the freeze is used automatically and the streak continues (the
+  day shows as frozen).
+- **Missed a day with no freeze:** the streak breaks, but a **repair** is available until the end of
+  the next day for 100 points.
+- Current and longest streak are both tracked.
+- **Calculated from records, not stored as a counter:** the streak comes from
+  `daily_completions` + `streak_events` (freezes used, repairs bought). That makes the guest merge a
+  simple union-and-recompute.
+
+### 3.8 Points
+
+**Earning:**
+
+| Action | Points |
+|---|---|
+| Correct rep | +1 (at most +40 a day from reps) |
+| Complete the Daily Three | +10, plus +5 if all three are correct |
+| Streak 7 / 30 / 100 days | +30 / +100 / +300 |
+| Level up (levelled skill) | +5; reaching L5 or Mastered +20 |
+| Enter the Sprint / top 10 / first place | +15 / +40 / +100 |
+| Log a mock (Mock Doctor) | +10, at most 2 a week |
+
+**Spending (logged in only):**
+
+| Item | Cost | Rules |
+|---|---|---|
+| Streak freeze | 50 | Hold at most 2; used automatically on a missed day |
+| Streak repair | 100 | Within the day after a break, only if no freeze was held |
+
+- **Points live in an append-only `points_ledger`**; the balance is the sum.
+- **No cash value**, can't be bought or transferred. The Terms get a line saying so.
+
+### 3.9 Badges (code registry + `user_badges`)
+
+| Badge | Earned by |
+|---|---|
+| First rep, First daily | Doing it once |
+| 7 / 30 / 50 / 100 / 200 / 365-day streak | Streak length |
+| Perfect month ("December 2026") | Every Daily Three in a calendar month |
+| Skill master: *skill name* | L5 or Mastered in a skill |
+| Explorer: QA / DILR / VARC | Trying every MVP skill in a section |
+| First Sprint, Sprint top 10 | Sprint results |
+| Mock Doctor ×5 | Logging 5 mocks |
+
+### 3.10 Leaderboard
+
+- **Tabs:** This week (points earned Monday–Sunday IST), All time (points), Streaks (current streak).
+- Shows the top 50 plus your own rank. Usernames only.
+- Hide yourself with a Profile switch. Guests can view; to appear, log in.
+
+### 3.11 Discussion on the daily
+
+- **One thread per daily date.** Plain-text posts up to 1,000 characters, replies one level deep.
+- **Visible only to logged-in users who submitted that day's daily.**
+- **Moderation:**
+  - Report button; a post is auto-hidden at 3 reports.
+  - Admin page to delete or restore posts.
+  - Limit of 10 posts an hour per user.
+- No likes or notifications in the MVP.
+
+### 3.12 Weekly Sprint
+
+- **When:** Sunday 00:00–23:59 IST. Once started, you have 20 minutes, one attempt.
+- **What:** 12 items, the same for everyone. 4 QA (2 Mental Gym at L4–5, 2 shortcut questions),
+  4 DILR (2 micro-puzzles, 1 Venn or min–max, 1 DI calc), 4 VARC (main point, inference ladder,
+  jumble, near-synonym).
+- **Scoring is CAT-style:** +3 correct, −1 wrong MCQ, 0 for a wrong TITA, 0 skipped. Ties go to
+  the faster total time.
+- **Results, solutions and the Sprint leaderboard unlock when the window closes**, so nobody
+  leaks answers mid-day. Points are awarded then.
+- Login is required to enter.
+
+### 3.13 Mock Doctor
+
+1. **New mock:** test series (IMS SimCAT, TIME AIMCAT, CL, Cracku, 2IIM, Rodha, Unacademy,
+   Other), mock name, date, and optional sectional scores and percentiles.
+2. **Log lost questions:** fast rows. Each row is section → question type or topic (picker) →
+   outcome (wrong, skipped, didn't reach) → reason (didn't know the method, misread, calculation
+   slip, fell for a trap, took too long, guessed), with optional time spent. Keyboard-friendly;
+   "add 5 rows" at once.
+3. **Report:**
+   - Losses by section × reason, and the top 3 leaking topics.
+   - **Recommended skills** with one-tap "practise now".
+   - A trend view once there are 2 or more mocks.
+
+**Topic picker → skill mapping** (lives in `server/skills/mockMap.js`):
+
+| Picker topic | Skills recommended |
+|---|---|
+| QA · Percentages, profit & loss, SI/CI | qa-percent-chains, qa-trick-mul, qa-fractions |
+| QA · Ratio, mixtures, averages | qa-trick-all, qa-trick-rep, qa-trick-inv |
+| QA · Time, speed & distance | qa-trick-tsd, qa-trick-opt |
+| QA · Time & work | qa-trick-wrk |
+| QA · Number system | qa-primes, qa-factorise, qa-divisibility, qa-cyclicity, qa-trick-cyc |
+| QA · Algebra (equations, inequalities, functions, logs) | qa-trick-int, qa-trick-dom, qa-trick-gra, qa-trick-cmb, qa-trick-spv, qa-powers-logs |
+| QA · Max/min, AM-GM | qa-trick-ext, qa-trick-sym |
+| QA · Geometry & mensuration | qa-triplets, qa-trick-geo, qa-squares |
+| QA · P&C, probability, digits | qa-trick-dig (more later) |
+| DILR · Grouping / assignment / scheduling | dilr-grid, dilr-anchor, dilr-translate |
+| DILR · Arrangements / seating | dilr-arrange, dilr-translate |
+| DILR · Venn / sets | dilr-venn, dilr-minmax |
+| DILR · Charts, tables, caselets (DI) | dilr-di-calc |
+| DILR · Games, tournaments, networks, number logic | dilr-certainty, dilr-minmax (dedicated skills later) |
+| VARC · RC inference | varc-inference, varc-voice, varc-trap |
+| VARC · RC main idea / structure | varc-main-point, varc-para-job, varc-filler |
+| VARC · RC other (detail, tone, application) | varc-trap, varc-connect |
+| VARC · Para summary | varc-summary, varc-main-point |
+| VARC · Para jumble | varc-opener, varc-next, varc-jumble |
+| VARC · Vocab cloze / fill in the blank | varc-blank, varc-synonyms, varc-cloze |
+
+**Reasons add skills of their own:**
+
+| Reason | Adds |
+|---|---|
+| Calculation slip | QA Mental Gym skills (qa-multiply, qa-fractions, qa-percent-chains) |
+| Misread | dilr-translate (DILR), varc-voice (VARC) |
+| Fell for a trap | varc-trap |
+| Took too long | dilr-set-select (DILR), qa-spot-trick (QA) |
+
+Mock Doctor needs login (personal data). Guests see a sample report.
+
+### 3.14 Progress page (skill map)
+
+- **Section → topic → skill tiles.** Each tile shows level, or progress for bank skills, plus
+  accuracy and median time vs par. Colour by status: not started / building / solid / exam-ready.
+- **"Biggest leaks":** the weakest skills you've tried, weighted by the section's CAT weight
+  (REVAMP_PLAN §2).
+- Also shown: streak calendar (reuse the existing heatmap logic), badges, points history.
+
+### 3.15 Feedback collection (the point of the MVP)
+
+- **Feedback tab on every page:** a paper tab on the screen edge opens a short form (1–5 rating,
+  text, optional contact). The route and skill are attached automatically. Stored in `feedback`;
+  read in Admin → Feedback.
+- **"Report a problem" on every rep:** wrong answer key, confusing, typo, other. Stored in
+  `item_flags`.
+- **One-time question after the third drill:** "What would make you come back tomorrow?"
+- **PostHog events** (consent-gated as today): `guest_rep`, `login_wall_shown`, `login_converted`,
+  `signup` (method), `daily_completed`, `drill_completed` (skill), `level_up`, `sprint_entered`,
+  `mock_logged`, `discussion_posted`, `feedback_sent`.
+- **Admin overview gains:** guests vs users today, login-wall conversion rate, reps per day, top
+  skills, feedback count.
+
+### 3.16 Sign-in (D13)
+
+- **One page, `/login`, "Log in or sign up":**
+  - **Continue with Google**
+  - **Email** → 6-digit code → in. The account is created automatically if it's new.
+  - "Use password instead" link for existing password users.
+  - The consent line underneath.
+- **Usernames are auto-generated**, unique (e.g. from the email name plus digits) and editable in
+  Profile. `ChooseUsername` stops being a forced step.
+- **Server:**
+  - `POST /api/auth/email/start {email}` sends a code (reuses `otp_tokens`, new purpose `login`).
+  - `POST /api/auth/email/verify {email, code}` creates the user if needed, returns a token and
+    merges the guest (guest ID from the header).
+  - Google OAuth carries the guest ID through the `state` parameter and merges on callback.
+  - Existing rate limits and lockout apply.
+- **Removed:** the Register page (merged into Login). VerifyEmail becomes the code-entry step.
+  Forgot/Reset password stay for password users.
+
+### 3.17 Pages and navigation
+
+**Top nav:** Today · Practice · Sprint · Mocks, plus a profile chip (or "Log in"). On mobile, the
+four become a bottom bar.
+
+| Route | Page | Guest |
+|---|---|---|
+| `/` | **Today**: Daily Three card, streak and points, "continue where you left off", one suggested skill, small "what's new" (existing bulletins). Logged-out first visit gets a two-line intro above the daily | ✓ |
+| `/practice` | Skill map: three section columns (stacked on mobile) | ✓ |
+| `/practice/:skillId` | Skill page: technique card, worked examples, level/progress, Start | ✓ |
+| `/drill/:skillId` | Drill runner + result screen | ✓ (gated) |
+| `/daily` and `/daily/:date` | Daily Three runner + result | ✓ |
+| `/daily/:date/discuss` | Discussion | login |
+| `/sprint` | This week's Sprint: countdown, enter, rules; past Sprints | view |
+| `/sprint/:id` | Sprint runner, results, leaderboard | view results |
+| `/mocks`, `/mocks/new`, `/mocks/:id` | Mock Doctor list, logger, report | sample |
+| `/leaderboard` | Leaderboard tabs | ✓ |
+| `/progress` | Skill map with stats, badges, streak calendar | teaser |
+| `/qa/formulas` | QA formula and trap sheet (ported from the prototype's cheat sheet) | ✓ |
+| `/login`, `/oauth-callback`, `/forgot-password`, `/reset-password` | Auth | — |
+| `/profile` | Profile, username, leaderboard visibility, export data, delete account | login |
+| `/privacy`, `/terms`, `/cookies` | Legal (updated, §8 M13) | ✓ |
+| `/admin/*` | Admin (§3.21) | admin |
+
+### 3.18 Paper UI design system (built first, M1)
+
+- **Palette (light only):**
+
+| Token | Hex | Use |
+|---|---|---|
+| Paper | `#FAF7F0` | Page background |
+| Sheet | `#FFFDF8` | Cards and drill sheets |
+| Ink | `#1E1E1C` | Main text |
+| Muted ink | `#5F5B52` | Secondary text |
+| Rule lines | `#E6DFD0` | Ruled lines, borders |
+| Accent (blue-black ink) | `#1F3A5F` | Primary actions, links |
+| Correct (green ink) | `#2F6B3A` | ✓ marks |
+| Wrong (red pen) | `#B3362C` | ✗ marks, circles |
+| Highlighter | `#FCEFA1` | Highlighted text |
+
+- **Type:** keep the fonts the app already loads (Newsreader for headings, Source Serif 4 for
+  passages and prompts, Inter for labels, IBM Plex Mono for numbers and timers), so there's no new
+  font cost.
+- **Paper-native feedback:** ✓ / ✗ in a left margin column, a red-pen circle on the wrong option, a
+  stamp for "Done" on the daily, faint ruled lines on drill sheets.
+- **No gradients, glows, confetti or badge pop-ups mid-drill.** Rewards show on the result screen.
+- **Mobile-first:** drill column at most 680px wide; works one-handed at 375px.
+- **Process:** before building features, produce the tokens plus four reference screens (Today, a
+  drill rep, a drill result, the login wall) and agree on them. Use the `frontend-design` skill.
+- **Implementation:** replace the dark tokens in `client/src/index.css` and drop the forced-dark
+  logic in `theme.jsx`. New screens are built on the new tokens; old screens are deleted, not
+  reskinned.
+
+### 3.19 Data model (new tables, all additive; old tables are left alone)
+
+| Table | Columns (key ones) |
+|---|---|
+| `guests` | id (uuid PK), created_at, last_seen_at, merged_into_user_id NULL |
+| `items` | id, skill_id, difficulty (easy/medium/hard or level), format, payload_json (prompt, options, passage…), answer_json, explanation_json, source (`authored`, `pyq_reworded`, `reused`, `generated_batch`), pyq_ref NULL (e.g. "CAT 2023 S2 Q14" + link), is_active, created_at |
+| `reps` | id, user_id NULL, guest_id NULL, skill_id, level NULL, item_id NULL, seed NULL, context (`practice`, `daily`, `sprint`), response_json, is_correct, time_ms, created_at. Index on (user_id, skill_id) and (guest_id, skill_id) |
+| `user_skills` | user_id/guest_id, skill_id, level, unlocked_level, updated_at. Unique per owner + skill |
+| `daily_challenges` | date (PK, IST), items_json (3 refs), created_by NULL |
+| `daily_completions` | owner, date, correct_count, completed_at. Unique per owner + date |
+| `streak_events` | owner, date, kind (`freeze_used`, `repair`), created_at |
+| `streak_freezes` | owner, held (0–2) (or derived from the ledger + events) |
+| `points_ledger` | owner, delta, reason, ref, created_at |
+| `user_badges` | owner, badge_id, earned_at. Unique per owner + badge |
+| `discussion_posts` | id, daily_date, user_id, parent_id NULL, body, created_at, hidden_at NULL, deleted_at NULL |
+| `post_reports` | post_id, user_id, reason, created_at. Unique per post + user |
+| `sprints` | id, week_start (date), opens_at, closes_at, items_json |
+| `sprint_entries` | sprint_id, user_id, started_at, submitted_at, answers_json, score, correct, wrong, time_ms. Unique per sprint + user |
+| `mock_logs` | id, user_id, series, mock_name, taken_on, scores_json, created_at |
+| `mock_log_items` | id, mock_log_id, section, topic_key, outcome, reason, time_sec NULL |
+| `feedback` | id, user_id NULL, guest_id NULL, route, skill_id NULL, rating NULL, body, contact NULL, created_at |
+| `item_flags` | id, item_ref (item_id or skill + seed), user_id NULL, guest_id NULL, reason, note, status, created_at |
+| `users` (+ columns) | `hide_from_leaderboards` boolean default false |
+
+"owner" means a `user_id` column plus a `guest_id` column, exactly one of them set.
+
+### 3.20 API (new)
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /api/skills` | Registry: sections, topics, skills, plus the caller's level/progress |
+| `GET /api/skills/:id` | Technique card, worked examples, caller's stats |
+| `POST /api/drill/:skillId/next` | Next prompt (+ rep token); returns `{gated: true}` past the guest limit |
+| `POST /api/drill/answer` | Check one rep → `{correct, timeMs, levelUp?, points?}`, plus `{answer, explanation}` if logged in |
+| `GET /api/drill/reveal?repIds=` | After login: solutions for reps you made as a guest |
+| `GET /api/daily/today`, `POST /api/daily/answer`, `GET /api/daily/:date/stats` | Daily Three |
+| `GET /api/me/summary` | Streak, freezes held, points balance, badges (guest or user) |
+| `POST /api/me/freeze`, `POST /api/me/repair` | Spend points |
+| `GET /api/leaderboard?tab=week\|all\|streak` | Leaderboard |
+| `GET/POST /api/discuss/:date`, `POST /api/discuss/posts/:id/report` | Discussion |
+| `GET /api/sprint/current`, `POST /api/sprint/:id/start`, `POST /api/sprint/:id/submit`, `GET /api/sprint/:id/results` | Sprint |
+| `GET/POST /api/mocks`, `GET /api/mocks/:id`, `POST /api/mocks/:id/items` | Mock Doctor |
+| `GET /api/progress` | Skill map stats, leaks, calendar |
+| `POST /api/feedback`, `POST /api/items/flag` | Feedback |
+| `POST /api/auth/email/start`, `POST /api/auth/email/verify` | Sign-in (§3.16) |
+| Admin: `/api/admin/items`, `/daily`, `/sprints`, `/discussion`, `/feedback`, `/funnel` | Admin |
+
+### 3.21 What gets removed (done in M13, after the new app works)
+
+- **Client pages:**
+  - Home and LoggedInHome (replaced by Today)
+  - Pricing, MyPlan, Refunds
+  - SessionSetup, Practice, Results, SessionReview
+  - Dashboard (replaced by Progress)
+  - CoachLanding, CoachPractice, CoachSummary, CoachHistory
+  - MyQuestions, MyQuestionEditor
+  - Register (merged into Login), Blog
+  - FAQ (rewrite later)
+- **Client components:**
+  - UpgradePrompt, MobileNotice, OnboardingChecklist, IntuitionTimer
+  - ReadingGradeCard, ReadingMapCard
+  - CoachMessage, CoachThinking, CoachSessionTopBar, SessionTopBar
+  - FeedbackSections, FeedbackCard, OptionCard (rebuilt in paper style)
+  - VoiceMicButton, ThemeToggle
+- **Keep and restyle:** Modal, Avatar, PageMeta, ErrorBoundary, CookieConsent, TopNav, SiteFooter,
+  Tooltip, AuthShell. Bulletins become the "what's new" strip on Today.
+- **Server routes unmounted and deleted:** sessions, questions, attempts, evaluate, dashboard,
+  myQuestions, coach.
+- **Billing:** `/api/billing` is unmounted but the code stays (`billing.js`, `lib/entitlements.js`,
+  `grants.js`, `season.js`, `subscriptions.js`, `config/tiers.js`). Admin Payments and Prompts are
+  hidden.
+- **Admin kept:** Overview, Users, User detail, Costs, Logs, Bulletins, Flags (repointed to
+  `item_flags`).
+- **Admin new:** Items, Daily schedule, Sprints, Discussion moderation, Feedback inbox, Funnel.
+- **Admin Questions/Passages/Import** stay as the VARC source-text tools. Import is extended for v2
+  item types.
+- **DB:** no old tables are dropped.
+
+### 3.22 Testing
+
+- There's no test runner today. Add **Node's built-in test runner** (`node --test`, zero
+  dependencies) with an `npm test` script, and run it in CI next to the build.
+- **Every generator ships with a test** that generates 1,000 seeded items per level and checks:
+  - the answer is correct (independent recomputation or the solver),
+  - no duplicate options,
+  - the explanation renders,
+  - same seed gives the same item.
+- **The DILR engine** gets solver tests: uniqueness, and that every clue is true in the solution.
+- Manual test cases go in `TESTING.md` as each milestone lands (same convention as today).
+
+---
+
+## 4. QA, skill by skill (built first)
+
+QA is built first because it's almost entirely code generators plus your prototype's content, so it
+reaches "show people" fastest.
+
+**Topics on the skill map:** Mental Gym (11 skills) and Shortcuts (17 tricks + Spot the trick).
+Plus the open `/qa/formulas` sheet.
+
+### 4.1 Mental Gym (levelled, generated)
+
+Every skill below: `levelled`, generated live, explanation from a template, 5 levels.
+**Rapid** = a 10-item round (and a 10-item guest round).
+
+#### qa-squares: Squares & square roots (rapid)
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | n² for n = 1–20 | 3s |
+| L2 | n² for 21–30; √ of perfect squares up to 900 | 4s |
+| L3 | n² for 31–50 using (50 − x)² = (25 − x)·100 + x² (47² = 22·100 + 9 = 2209) | 6s |
+| L4 | n² for 51–99: (50 + x)² = (25 + x)·100 + x²; near 100: (100 − x)² = (100 − 2x)·100 + x² (96² = 9216); ending in 5: 85² = 8·9 | 25 = 7225 | 8s |
+| L5 | Mixed, including 101–110 (104² = 10816) and √ of perfect squares up to 9801 (unit digit + bracketing) | 8s |
+
+- **Format:** `tita-number`.
+- **Explanation:** names the trick used, with the working filled in.
+
+#### qa-cubes: Cubes & cube roots (rapid)
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | n³ for 1–10 | 4s |
+| L2 | 11–15 (1331, 1728, 2197, 2744, 3375) | 5s |
+| L3 | 16–20 (4096, 4913, 5832, 6859, 8000) | 6s |
+| L4 | ∛ of perfect cubes up to 8000 | 8s |
+| L5 | ∛ of 4–6 digit perfect cubes (357911 → 71) | 12s |
+
+- **Format:** `tita-number`.
+- **Explanation for roots:** unit-digit map (0→0, 1→1, 2→8, 3→7, 4→4, 5→5, 6→6, 7→3, 8→2, 9→9)
+  plus bracketing the leading digits.
+
+#### qa-fractions: Fractions ↔ percentages (rapid)
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | 1/2 to 1/10 → % | 3s |
+| L2 | 1/11 to 1/20 → % (9.09, 8.33, 7.69, 7.14, 6.67, 6.25, 5.88, 5.56, 5.26, 5) | 4s |
+| L3 | Multiples: 3/7 (42.86), 5/8 (62.5), 7/9 (77.78), 5/11 (45.45), 7/12 (58.33), 11/16 (68.75) | 6s |
+| L4 | Reverse: 37.5% = ? (mcq: 3/8, 3/7, 5/12, 1/3) | 5s |
+| L5 | Apply: "x is 14.28% of y → y = ?·x"; "0.1176 ≈ which fraction" (2/17) | 8s |
+
+- **Format:** `tita-number` with ±0.05 tolerance (L1–L3), `mcq` (L4–L5).
+
+#### qa-primes: Prime or not? (rapid)
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | 2–50 | 2.5s |
+| L2 | 51–100, half of them traps that are divisible by 3 (51, 57, 87, 91) | 3s |
+| L3 | 101–200 (46 primes up to 200 in total), traps weighted: 111, 119, 133, 143, 161, 169, 187 | 4s |
+| L4 | 201–500, at least half "look-prime" composites (odd, not ending in 5, smallest factor 7 or more: 221, 247, 253, 289, 299, 323, 341, 361, 377, 391, 403, 437, 451, 473, 481, 493) | 5s |
+| L5 | Year numbers (2000–2050: 2024 = 2³·11·23, 2025 = 45², 2026 = 2·1013, 2027 prime) and products of two primes over 10 | 6s |
+
+- **Format:** `yes-no`.
+- **Explanation:** the factorisation, or "prime: none of 2, 3, 5, 7, 11, 13 divide it, and 13 is past √n".
+- **Generator rule:** about 50% primes, 50% composites, drawn from the trap pool at higher levels.
+
+#### qa-factorise: Factorise it
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | 2-digit composites → prime factorisation | 5s |
+| L2 | 3-digit numbers with small factors | 8s |
+| L3 | Curated specials: 111, 999, 1001, 1089, 1111, 1225, 1296, 1331, 1369, 1681, 1729, 1849, 2401, 3125, 4096, 6561, 10001, 11111 (= 41·271) | 8s |
+| L4 | Difference of squares near round numbers: 899 = 29·31, 2491 = 47·53, 3599 = 59·61, 9991 = 97·103 | 10s |
+| L5 | Year numbers 2000–2050, and "how many divisors" (720 = 2⁴·3²·5 → 5·3·2 = 30) | 15s |
+
+- **Format:** `mcq`. Distractors are wrong-prime and wrong-exponent versions. L5 divisor counts use
+  `tita-number`.
+
+#### qa-multiply: Multiply fast
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | ×5, ×25, ×11 on 2–3 digit numbers (68×25 = 1700) | 5s |
+| L2 | (a − b)(a + b) pairs: 47×53 = 2491, 38×42 = 1596 | 6s |
+| L3 | Near 100: 96×93 = (96 − 7)·100 + 4·7 = 8928 | 8s |
+| L4 | General 2-digit × 2-digit (crosswise method) | 12s |
+| L5 | Estimation: 487 × 612 ≈ ? (`mcq`, options at least 8% apart) | 8s |
+
+- **Format:** `tita-number` (L1–L4).
+
+#### qa-divisibility: Divisibility & remainders
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | Divisible by 2, 3, 4, 5, 9, 10? | 4s |
+| L2 | By 6, 8, 11 (alternating sum) | 5s |
+| L3 | By 7 or 13 via 1001 (abcdef → abc − def) | 8s |
+| L4 | Remainder on division by 9 or 11 (`tita-number`) | 8s |
+| L5 | Composite divisors (72 = 8·9, 99, 12): yes/no, or "smallest digit in the blank for divisibility by 72" | 12s |
+
+- **Format:** `yes-no` (L1–L3, L5).
+
+#### qa-cyclicity: Unit digits, cyclicity & remainders
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | Unit digit of aⁿ, a ∈ {2, 3, 4, 7, 8, 9}, n ≤ 20 | 6s |
+| L2 | Same with n up to 1000 (cycle of 4) | 8s |
+| L3 | Sums and products (unit digit of 3⁴⁵ + 7²²) | 12s |
+| L4 | Last two digits of powers of numbers ending in 1 (41²⁷ → 81) | 15s |
+| L5 | Remainders: 2¹⁰⁰ mod 7 = 2 (2³ ≡ 1); negative remainder 16⁴³ mod 17 = 16 | 20s |
+
+- **Format:** `tita-number`.
+
+#### qa-percent-chains: Percent chains
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | Two successive changes (+20%, −20% → −4%) | 8s |
+| L2 | Three changes; successive discounts (20% then 10% → 28%) | 10s |
+| L3 | Reverse: "+25% then x% → no net change" (−20); price up 25% → cut consumption by 20% | 10s |
+| L4 | "A is 25% more than B → B is ?% less than A" (20) | 10s |
+| L5 | Compounding: +10% for 3 years (33.1%); doubles in 5 years → 8× in 15 | 15s |
+
+- **Format:** `tita-number`, ±0.1 tolerance. Explanation uses multipliers (×1.2 × 0.8 = 0.96).
+
+#### qa-powers-logs: Powers & logs (rapid at L1–L2)
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | 2ⁿ up to 2¹², both directions ("2^? = 1024") | 3s |
+| L2 | 3ⁿ up to 3⁸, 5ⁿ up to 5⁶, 7ⁿ up to 7⁴ | 4s |
+| L3 | Same number, different powers: which is NOT 729? (3⁶, 9³, 27², 81²) | 6s |
+| L4 | log 2 ≈ 0.301, log 3 ≈ 0.477, log 7 ≈ 0.845 → log 6, log 5 = 1 − log 2; digits in 2⁵⁰ (16) | 12s |
+| L5 | Log rules: log₄8 = 3/2; log₂3 · log₃16 = 4 | 15s |
+
+#### qa-triplets: Pythagorean triplets
+
+| Level | Items | Par |
+|---|---|---|
+| L1 | Base triplets: legs → hypotenuse (3-4-5, 5-12-13, 8-15-17, 7-24-25, 20-21-29, 9-40-41, 12-35-37, 11-60-61, 28-45-53, 33-56-65) | 4s |
+| L2 | Multiples (15-20-25, 10-24-26) | 5s |
+| L3 | Missing leg from hypotenuse + leg (41, 9 → 40) | 6s |
+| L4 | Right triangle or not? Near misses like 6-8-11; geometry wording (rectangle 20×21 → diagonal 29) | 6s |
+| L5 | Legs 20 and x, hypotenuse x + 8 → x = 21 | 20s |
+
+- **Format:** `tita-number` / `yes-no` (L4).
+
+### 4.2 Shortcuts: 17 PYQ tricks (bank skills, from your prototype)
+
+**Source:** [QA Shortcut Trainer](https://claude.ai/artifact/3Y5foUNQk327t5rjaL8ECj) (your artifact).
+It holds **66 reworded PYQs, 51 worked examples and 136 practice questions** across 17 tricks, plus a
+cheat sheet (when to use each trick, the rule, PYQ refs), 14 formulas and 7 common traps.
+
+**Port:** a one-off script extracts the `TRICKS` data into JSON, which is imported into `items`:
+
+| Prototype data | Becomes |
+|---|---|
+| PYQs | `source='pyq_reworded'`, `pyq_ref` = year/slot/question + link to the original wording |
+| Practice | `source='authored'` |
+| Worked examples | Learn content on the skill page |
+| Cheat sheet | Each skill's technique card + the `/qa/formulas` page |
+
+**The 17 skills** (one per trick): qa-trick-opt (Plug in the options) · qa-trick-spv (Special values)
+· qa-trick-int (Test a point) · qa-trick-ext (Extremes and bounds) · qa-trick-sym (Symmetry and
+equality) · qa-trick-dig (Digit-permutation averages) · qa-trick-tsd (Meeting-point √ rule) ·
+qa-trick-all (Alligation) · qa-trick-rep (Repeated replacement) · qa-trick-inv (Invariants) ·
+qa-trick-wrk (Work in LCM units) · qa-trick-mul (Percent multipliers) · qa-trick-dom (Domain traps) ·
+qa-trick-gra (Sketch it) · qa-trick-cmb (Combine equations) · qa-trick-cyc (Cyclicity and
+remainders) · qa-trick-geo (Geometry shortcuts).
+
+**Each trick skill page:**
+
+- **Spot it:** the trick's 2–3 recognition bullets.
+- **How:** 3 steps.
+- **Worked examples:** 3, open to guests.
+- **Practice:** the PYQs + practice questions (about 12 per trick), `mcq` or `tita-number`.
+- **Par:** 90s target, 150s cap (from the prototype).
+- **Mastered:** at least 80% correct and median ≤ 90s over the last 10.
+
+#### qa-spot-trick: Spot the trick (bank, cross-trick)
+
+- **The rep:** see any trick question (all ~250 items as the pool) for up to 15 seconds and pick which
+  of 4 tricks applies. No solving.
+- **Distractors:** at L1, 3 unrelated tricks; later, tricks that are easy to confuse (ALL vs INV,
+  EXT vs SYM, INT vs DOM).
+- **Par:** 15s.
+- **Why it matters:** spotting the trick is what saves time in the exam. This is the prototype's
+  "mixed drill", made its own skill.
+
+**MVP stretch (else post-MVP):** parametric generators for the 7 tricks whose numbers vary cleanly
+(ALL, REP, MUL, WRK, TSD, DIG, CYC). That turns them into levelled skills with endless practice.
+
+### 4.3 QA, post-MVP (recorded so it isn't lost)
+
+- **Topic generators:** ratio scaling, profit/loss chains, SI/CI, TSD (relative speed, boats and
+  streams), work, averages; sum/product of roots, inequality sign analysis, modulus, functions, AP/GP;
+  P&C (restricted arrangements, stars and bars), probability, sets (modern maths is rising: 4 a slot
+  in 2026); geometry (similar triangles, angle bisector, circle theorems, coordinates); number system
+  (HCF/LCM, divisor count, trailing zeros, bases).
+- **Question triage:** attempt / later / skip, graded against solve-time data once we have it.
+- **Mind or calculator?** Judging when the on-screen calculator is faster.
+
+---
+
+## 5. DILR, skill by skill (built second)
+
+### 5.1 The puzzle engine (shared by most DILR skills)
+
+| Part | What it does |
+|---|---|
+| **Model** | Entities (people), attribute categories (city, drink, day…), optional positions (linear or circular, facing in or out). A solution assigns each entity one value per category and/or a position |
+| **Clue library** | Typed predicates, each with 2–3 English phrasings and a mini-diagram rendering: is, is-not, same-entity, left-of, immediately-left-of, adjacent, not-adjacent, exactly-k-between, at-an-end, opposite (circular), facing, either-or (exactly one), neither-nor, if-then, count constraints |
+| **Solver** | Backtracking with propagation; counts solutions up to a cap (50) |
+| **Generator** | Random solution → candidate clues true in it → add clues until 1 solution remains (or k solutions for certainty puzzles) → remove redundant clues → rate difficulty (clue count, clue types, propagation depth / backtracks needed) |
+| **Batch mode** | Heavy generation runs **offline**: `npm run gen:dilr -- --skill dilr-grid --level 3 --count 500` writes inactive `items` (`source='generated_batch'`). Spot-check, then activate. 500 per level is effectively endless for the MVP, and the server never solves puzzles live |
+
+All DILR skills below are levelled (L1–L5) unless marked bank.
+
+#### dilr-translate: Translate the clue
+
+- **The rep:** one English clue → pick the matching mini-diagram (seat row or grid) from 4.
+- **Distractors are the classic misreadings:**
+  - immediately vs somewhere
+  - off by one on "exactly k between"
+  - left/right flipped when facing the centre
+  - "neither…nor" vs "not both"
+  - the converse of an if-then
+  - "at least" vs "at most"
+
+| Level | Clue types | Par |
+|---|---|---|
+| L1 | Position | 10s |
+| L2 | Adjacency and between-k | 12s |
+| L3 | Negation and either-or | 15s |
+| L4 | Conditionals (if, only if, unless) | 20s |
+| L5 | Circular with facing direction, compound clues | 25s |
+
+#### dilr-anchor: Find the anchor
+
+- **The rep:** a puzzle setup + 5–7 clues → "Which clue do you start with?" (4 clues as options).
+- **Correct** = the clue that alone leaves the fewest possibilities, computed by the solver. The
+  generator only keeps puzzles where the winner leaves at most half as many as the runner-up.
+- **Explanation:** "Clue 3 alone leaves 12 arrangements; clue 1 leaves 96."
+- **Levels** by puzzle size. **Par:** 30–45s.
+
+#### dilr-grid: Grid deduction (grouping & assignment, the #1 CAT type)
+
+- **The rep:** a puzzle + 2 questions. The `grid-board` helper is optional; correct only if both
+  questions are right.
+
+| Level | Size | Clues | Par |
+|---|---|---|---|
+| L1 | 3 entities × 2 categories | Direct | 60s |
+| L2 | 3×3 | | 90s |
+| L3 | 4×3 | | 120s |
+| L4 | 4×3 | With negations and either-or | 150s |
+| L5 | 5×3 | With conditionals | 180s |
+
+#### dilr-arrange: Arrangements
+
+- **The rep:** a puzzle + 1–2 positional questions. Seat-board helper.
+
+| Level | Arrangement | Par |
+|---|---|---|
+| L1 | Row of 4 | 60s |
+| L2 | Row of 5–6 | 90s |
+| L3 | Row of 7 with empty seats | 120s |
+| L4 | Circle of 6 facing the centre | 150s |
+| L5 | Circle of 8, some facing outward | 180s |
+
+#### dilr-certainty: Cases & certainty (must / could / cannot)
+
+- **The rep:** a puzzle with 2–4 valid solutions + 4 statements → sort each into Must be true /
+  Could be true / Cannot be true (`buckets`). Correct only if all 4 are right.
+- **Explanation:** draws each surviving case side by side.
+- **What it trains:** CAT's favourite question stems, and the "two valid cases are normal, write both,
+  move on" habit (from your prototype's trap list).
+- **Levels** by size and number of cases. **Par:** 45–120s.
+
+#### dilr-minmax: Min–max reasoning
+
+- **Generator:** distribution problems, e.g. "40 marbles in 5 boxes, each box at least 3, all
+  different, box A has the most: minimum for A?" Also overlaps: "100 people, 70 like A, 80 B, 75 C:
+  at least how many like all three?" (70 + 80 + 75 − 2·100 = 25).
+- **Verified** by brute-force enumeration (small n). `tita-number`.
+
+| Level | Constraints | Par |
+|---|---|---|
+| L1 | One constraint | 30s |
+| L2 | All values distinct | 45s |
+| L3 | Ordering + bounds | 60s |
+| L4 | 2–3 set overlaps | 75s |
+| L5 | Combined with averages (5 distinct scores average 60, max 90: lowest possible minimum) | 90s |
+
+#### dilr-venn: Venn diagrams
+
+- **Generator:** picks region counts → derives the given data (set totals, pairwise overlaps, "only
+  A", "none") → asks for an unknown region or a derived total ("exactly one", "at least two").
+- `venn` format: labelled regions, optional fill, then `tita-number`.
+
+| Level | Diagram | Par |
+|---|---|---|
+| L1 | 2 sets | 30s |
+| L2 | 3 sets, direct | 60s |
+| L3 | 3 sets, exactly-one / at-least-two | 90s |
+| L4 | 3 sets, under-determined: the min or max of a region | 120s |
+| L5 | 4 sets (standard 4-ellipse diagram, structured data) | 150s |
+
+- **Note:** Venn sets were absent in CAT 2021, 2023 and 2025, but the reasoning is used inside other
+  sets and in QA.
+
+#### dilr-di-calc: DI quick calc
+
+- **Generator:** a small dataset (e.g. 4 companies × 4 years), rendered as a table, bar chart or line
+  chart in plain SVG (no chart library).
+
+| Level | Question type | Par |
+|---|---|---|
+| L1 | Read a value | 15s |
+| L2 | % change | 30s |
+| L3 | Compare ratios ("which is larger, 37/52 or 41/59?" → 37/52) | 40s |
+| L4 | Average growth / CAGR approximation | 60s |
+| L5 | Multi-step ("highest share of the total in year 3") | 75s |
+
+- **Approximation options** are at least 5% apart.
+
+#### dilr-set-select: Set selection (bank, curated)
+
+- **Rep type A, rate it:** a full set (reworded setup, clues and question stems) shown for 90
+  seconds, then hidden. Rate it Easy / Medium / Hard and answer "attempt first? yes/no". Graded
+  against consensus difficulty from published per-set analyses (IMS, Cracku, Career Launcher…).
+- **Rep type B, pick 2 of 4:** four set intros from the same CAT slot. Choose the 2 to attempt;
+  correct if they're the 2 easiest by consensus.
+- **Explanation:** the signals ("data given directly", "few variables", "conditional questions", "4
+  of 5 TITA", "calculation-heavy").
+- **MVP content:** about 24 reworded PYQ sets from CAT 2023–2026 with consensus ratings and links to
+  the originals. **This needs a content session (§9).** Generated sets with objective difficulty can
+  be added later.
+
+### 5.2 DILR, post-MVP
+
+Tournaments (round-robin points, knockouts) · networks and routes (flows) · number-based logic
+(parity, digit sums) · missing-data tables · conditional "if additionally…" questions · full
+8–12 minute sets · Sprint/Mock data feeding set-selection difficulty.
+
+---
+
+## 6. VARC, skill by skill (built third)
+
+### 6.1 Content pipeline for VARC atoms
+
+VARC is where written content is unavoidable. It's kept small and reusable.
+
+1. **Source text:** the existing passage bank and the 210 Drills paragraphs. Export via Admin →
+   Export (JSON). A script `content-pipeline/v2/split-paragraphs.js` splits passages into paragraphs
+   with stable IDs (`passageId:p3`) and sentence arrays.
+2. **One annotation per paragraph**, drafted in batches: sentence roles (claim, support, example,
+   concession, counter-view, aside, restatement), voice per sentence (author, reported, opposed,
+   fact), a one-line main point, the paragraph's job, the tone word, and whether it's jumble-worthy.
+3. **Atoms per skill**, drafted in small batches from annotated paragraphs: statements, summaries,
+   blank sentences, word clusters, cloze paragraphs.
+4. **Rules and JSON schemas** live in a new `content-pipeline/v2/ATOMS_KIT.md`. Each batch is
+   checked by `content-pipeline/v2/validate-atoms.js`, then imported **inactive** via the extended
+   Admin → Import, spot-checked, and activated.
+5. **Cost:** every atom is short (about 100–300 output tokens). The whole MVP set is about **10–12
+   batch runs**, a small fraction of what full passages cost.
+
+### 6.2 The 14 MVP skills (all bank skills)
+
+| ID | Skill | The rep | Format | Source | MVP count | Par |
+|---|---|---|---|---|---|---|
+| varc-main-point | **Main point of a paragraph** | Paragraph (80–140 words) → pick the one-line main point. Distractors: too narrow (one detail), too broad, distorted, misses the turn | `mcq` | Existing main-idea/title drill questions + annotation atoms | 40 | 60s |
+| varc-para-job | **What does this paragraph do?** | Passage with one paragraph highlighted → pick its job | `mcq` | **Auto** from passages' `reading_key_json.paragraph_functions`; distractors are other paragraphs' jobs + generic labels | Every passage paragraph | 75s |
+| varc-filler | **Strip the filler** | "Tap the sentences you could forget once you've read this paragraph" (examples, asides, data, restatements) | `tap-sentences` | Annotations | 40 | 60s |
+| varc-voice | **Whose voice is it?** | One sentence underlined → the author's view / a view the author reports / a view the author rejects / a plain fact | `mcq` | Annotations | 50 | 30s |
+| varc-connect | **How do these two connect?** | Sentences A and B highlighted → B supports A / contradicts A / restates A / is an example of A / limits A / is caused by A | `mcq` (4 shown) | Atoms | 40 | 40s |
+| varc-inference | **Inference ladder** | Paragraph + statement → Stated / Can be inferred / Can't tell / Contradicted | `mcq` | Atoms (4 statements per paragraph) | 60 | 30s |
+| varc-trap | **Spot the trap** | An RC question with the correct answer marked → which wrong option is the trap, then what kind (too extreme, out of scope, real but unstated, partially correct, distortion…) | `two-step-mcq` | **Reuse** the 210-item Drills bank (trap index + trap type already stored) | Up to 210 | 60s |
+| varc-summary | **Pick the best summary** | Paragraph + 4 summaries → pick the best. The explanation names each wrong one's flaw (adds new info, too narrow, distorts, misses the turn) | `mcq` | Atoms | 30 | 90s |
+| varc-opener | **Jumble: find the opener** | 4–5 shuffled sentences → which one opens? | `mcq` | **Semi-auto** from jumble-worthy paragraphs + quick review | 40 | 45s |
+| varc-next | **Jumble: what comes next?** | Sentence X + 3–4 others → which must follow X? | `mcq` | Same | 40 | 40s |
+| varc-jumble | **Full jumble** | Put 4 sentences in order (CAT TITA style) | `tita-sequence` | Same | 40 | 90s |
+| varc-blank | **Predict the blank** | Sentence with a blank → step 1: what does the blank need (positive or negative, continuing or contrasting, and which clue word says so) → step 2: pick the word | `two-step-mcq` | Atoms | 40 | 30s |
+| varc-synonyms | **Near-synonym duel** | A sentence + 4 close words (frugal / parsimonious / thrifty / stingy) → which fits best? The explanation gives one line per word: intensity, connotation, collocation, register | `mcq` | Word clusters (60 clusters → 120+ items) | 120 | 25s |
+| varc-cloze | **Vocab cloze (CAT 2026 format)** | Paragraph (120–160 words), 4 numbered blanks, 4 options each. Correct only if all 4 are right, as in CAT; per-blank feedback when logged in | `cloze` | Atoms | 20 | 150s |
+
+**Scoring note for `varc-filler`:** correct if the selection matches the annotation exactly, or
+differs only by sentences marked "borderline". Every sentence gets feedback when logged in.
+
+### 6.3 VARC, post-MVP
+
+Paraphrase match · tone word precision · turn detector (connector jobs) · close the book (recall) ·
+full passage map with the AI grader (old Coach) · Reading Lounge · connotation sort · collocations ·
+word roots · personal word bank · odd sentence out (dropped in 2026) · sentence placement · AI
+"write it short" graders.
+
+---
+
+## 7. Daily Three and Sprint composition
+
+- **Daily Three:**
+  - One skill per section, rotating so every MVP skill appears within about 2 weeks.
+  - Levelled skills at L2–L3; bank skills at medium. VARC items under about 3 minutes.
+  - Avoid repeating a skill within 5 days.
+  - Never use an item that is currently in the Sprint.
+- **Sprint:** the 4 / 4 / 4 mix from §3.12, a bit harder (L4–5 / hard bank items), and never
+  reused in a daily.
+
+---
+
+## 8. Build milestones (in order)
+
+Each milestone ends with a "done when" check, and it's verified in the browser before moving on.
+
+| # | Milestone | Done when |
+|---|---|---|
+| **M0** | **Prep.** Commit the pending server security fixes on `main` (ids.js, sessionScope.js and the route changes; still worth keeping until the old code is deleted). Create a `revamp` branch. Add `npm test` (node --test) to CI | Clean tree; `revamp` branch exists; CI runs tests |
+| **M1** | **Paper design system + shell.** Tokens, base components (Sheet, Button, Option, Margin mark, Stamp), new nav (top + mobile bottom bar), Today skeleton, new `/login` screen design | The 4 reference screens are approved; the shell works at 375px and desktop |
+| **M2** | **Platform core.** Guest identity + merge, skills registry, rep tokens, `reps`/`user_skills`/`items` tables, drill runner (`mcq`, `tita-number`, `yes-no`), levels, guest gate + login wall, reveal-after-login, Google + email-code sign-in, auto username | One generated skill is playable end-to-end as a guest and as a user; guest progress survives sign-in |
+| **M3** | **QA Mental Gym:** all 11 generators + tests + technique cards | All 11 pass their 1,000-item tests and are playable |
+| **M4** | **QA Shortcuts:** port the prototype data, 17 trick pages, Spot the trick, `/qa/formulas` | All 253 prototype items imported and playable; PYQ links work |
+| **M5** | **Habit layer:** Daily Three (QA-only items until DILR/VARC exist), streaks, freezes, repairs, points ledger, badges, Today page complete | A streak survives a missed day with a freeze, breaks without one, and can be repaired; guest streak merges on sign-in |
+| **M6** | **DILR:** puzzle engine + solver tests, batch generator, `grid-board`, `seat-board`, `buckets`, `venn`, `chart` formats; skills translate, anchor, grid, arrange, certainty, minmax, venn, di-calc | 8 skills playable with 500+ items per level for the engine skills |
+| **M7** | **DILR set selection:** `rate-set` format + the curated content session (~24 sets) | Both rep types playable |
+| **M8** | **VARC:** split script, ATOMS_KIT + validator, extended import, `tap-sentences`, `two-step-mcq`, `tita-sequence`, `cloze` formats; content batches; 14 skills | 14 skills playable with at least the MVP counts in §6.2 |
+| **M9** | **Progress page + leaderboard** | Skill map shows real stats; three leaderboard tabs work; hide-me switch works |
+| **M10** | **Discussion on the daily** + moderation admin | Post, reply, report, auto-hide, admin delete; spoiler guard holds |
+| **M11** | **Weekly Sprint** | A full Sunday cycle runs: enter → 20-minute timer → submit → results at close → points |
+| **M12** | **Mock Doctor** | Log a mock in under 3 minutes; report + recommendations + trend after 2 mocks |
+| **M13** | **Feedback + analytics + admin:** feedback tab, report-a-problem, PostHog events, admin Items / Daily / Sprints / Feedback / Funnel | Feedback reaches the admin inbox; funnel numbers show |
+| **M14** | **Cleanup + launch:** delete old pages/routes/components (§3.21), hide billing, update Privacy (guest data, localStorage) and Terms (points have no cash value, discussion rules, user-entered mock data), SEO meta for new pages, full manual test pass (`TESTING.md`), merge `revamp` → `main` → deploys to graspr.in | Live on graspr.in; old URLs redirect to the closest new page (/coach → /practice, /dashboard → /progress, /setup → /practice) |
+| **R1** | **Review round:** share with people, collect feedback, triage into fixes vs post-MVP | A written list of what to change, ranked |
+
+**About order:** M1–M5 give a complete small product (QA + daily + streaks). If you want to show
+people early, M5 is the first point where it's worth sharing. DILR and VARC then slot into the same
+shell.
+
+---
+
+## 9. Content needed for the MVP
+
+| Content | Amount | How it's made | Who |
+|---|---|---|---|
+| QA generators | 11 skills | Code | Claude (build sessions) |
+| QA trick items | 253 items + cheat sheet | Port from your prototype | Claude (script) |
+| Technique cards | 52 skills × ~120 words | Drafted in the build sessions, you review | Claude, you approve |
+| DILR puzzles | 500+ per level for 6 engine skills | Offline batch generator | Code |
+| DILR set-selection sets | ~24 reworded PYQ sets + consensus ratings | Content session from published analyses | Claude drafts, you check |
+| VARC paragraph annotations | ~80 paragraphs | Batch drafting from existing passages | Claude drafts, spot-checked |
+| VARC atoms | ~440 items across 9 authored skills (§6.2 counts) | Batch drafting + validator | Claude drafts, spot-checked |
+| VARC reused items | para-job (auto), spot the trap (210), jumbles (semi-auto) | Scripts + quick review | Claude |
+| Daily Three schedule | Automatic | Rotation job | Code |
+| Sprint sets | 1 a week | Auto-composed from pools, admin can edit | Code + you |
+
+---
+
+## 10. Post-MVP backlog (deliberately out of scope)
+
+- **Money:** payments, Pro tier, pricing page, "Till CAT" plans (billing code is dormant, ready to
+  revive), points → Pro days.
+- **AI:** write-it-short graders, explain-my-mistake (cached), Mock Doctor auto-tagging, full
+  passage map grader.
+- **QA:** topic generators, question triage, mind-or-calculator, parametric trick variants (if not
+  done in M4).
+- **DILR:** tournaments, networks, number logic, missing-data tables, conditional questions, full
+  sets, data-driven set difficulty.
+- **VARC:** §6.3 list.
+- **Habit:** Sprint rating (Elo per section), leagues, cosmetics, discussion likes and notifications,
+  daily discussion for every skill item.
+- **Other:** institute dashboard, Reading Lounge, onboarding diagnostic (placement test), night-paper
+  theme.
+
+---
+
+## 11. Progress tracker
+
+Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
+
+| Milestone | Status | Notes |
+|---|---|---|
+| M0 Prep | ⬜ | |
+| M1 Paper design system + shell | ⬜ | |
+| M2 Platform core | ⬜ | |
+| M3 QA Mental Gym | ⬜ | |
+| M4 QA Shortcuts | ⬜ | |
+| M5 Habit layer | ⬜ | |
+| M6 DILR engine + skills | ⬜ | |
+| M7 DILR set selection | ⬜ | |
+| M8 VARC | ⬜ | |
+| M9 Progress + leaderboard | ⬜ | |
+| M10 Discussion | ⬜ | |
+| M11 Weekly Sprint | ⬜ | |
+| M12 Mock Doctor | ⬜ | |
+| M13 Feedback + analytics + admin | ⬜ | |
+| M14 Cleanup + launch | ⬜ | |
+| R1 Review round | ⬜ | |
+
+## 12. Decision log (append new decisions here)
+
+- 2026-12-04: D1–D14 and the §1 assumptions recorded (this file created).
