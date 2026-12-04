@@ -41,7 +41,7 @@ npm run build    # production build to client/dist
 ```
 
 Both servers must run together in dev: Vite proxies `/api` → `http://localhost:3001`.
-There is no test runner configured yet. `.claude/launch.json` defines the `client` dev server for the preview tooling.
+Tests: `npm run test:unit` (pure unit tests, `server/**/*.test.js`, no DB), `npm test` (API suite in `tests/api`, needs Postgres + a running server), `npm run test:e2e` (Playwright). All three run in CI; see `tests/README.md`. `.claude/launch.json` defines the `client` and `server` dev servers for the preview tooling.
 
 ## Project Structure
 

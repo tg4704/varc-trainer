@@ -2,7 +2,9 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    # `revamp` is the long-lived branch for the CAT skill-gym rebuild
+    # (MVP_PLAN.md); it gets CI on every push until it merges into main.
+    branches: [main, revamp]
   pull_request:
     branches: [main]
   # Lets the `smoke` job be triggered manually from the Actions tab against
@@ -54,6 +56,25 @@ jobs:
       - name: Build client
         working-directory: client
         run: npm run build
+
+  # Pure unit tests co-located with server code (server/**/*.test.js): no DB,
+  # no booted server, runs in seconds. The revamp's skill generators and DILR
+  # puzzle engine each ship a test here (MVP_PLAN.md §3.22).
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run unit tests
+        run: npm run test:unit
 
   # Runs the API test suite (tests/api) against a real ephemeral Postgres +
   # a real booted server — same code path as local dev, not mocked. Every

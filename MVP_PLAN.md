@@ -500,8 +500,17 @@ four become a bottom bar.
 
 ### 3.22 Testing
 
-- There's no test runner today. Add **Node's built-in test runner** (`node --test`, zero
-  dependencies) with an `npm test` script, and run it in CI next to the build.
+- **Three suites exist** (all run in CI, see `.github/workflows/ci.yml`):
+
+| Command | What it runs | Needs |
+|---|---|---|
+| `npm run test:unit` (added in M0) | `server/**/*.test.js`, pure unit tests with `node:test` | Nothing; runs in seconds |
+| `npm test` | `tests/api/*.test.js`, the API suite against a booted server | Postgres + server running |
+| `npm run test:e2e` | `tests/e2e`, Playwright against the built client | Server + client |
+
+- **New revamp code gets unit tests**, co-located as `*.test.js` next to the code.
+- **At M14, the API and E2E tests for removed routes** (sessions, coach, billing purchase flows)
+  are deleted or rewritten for the new endpoints. Until then they keep guarding the live app.
 - **Every generator ships with a test** that generates 1,000 seeded items per level and checks:
   - the answer is correct (independent recomputation or the solver),
   - no duplicate options,
@@ -930,7 +939,7 @@ Each milestone ends with a "done when" check, and it's verified in the browser b
 
 | # | Milestone | Done when |
 |---|---|---|
-| **M0** | **Prep.** Commit the pending server security fixes on `main` (ids.js, sessionScope.js and the route changes; still worth keeping until the old code is deleted). Create a `revamp` branch. Add `npm test` (node --test) to CI | Clean tree; `revamp` branch exists; CI runs tests |
+| **M0** | **Prep.** Commit the pending server security fixes on `main` (ids.js, sessionScope.js and the route changes; still worth keeping until the old code is deleted). Create a `revamp` branch. Add a unit-test script (`npm run test:unit`) and CI job, and run CI on `revamp` pushes | Clean tree; `revamp` branch exists; CI runs unit tests |
 | **M1** | **Paper design system + shell.** Tokens, base components (Sheet, Button, Option, Margin mark, Stamp), new nav (top + mobile bottom bar), Today skeleton, new `/login` screen design | The 4 reference screens are approved; the shell works at 375px and desktop |
 | **M2** | **Platform core.** Guest identity + merge, skills registry, rep tokens, `reps`/`user_skills`/`items` tables, drill runner (`mcq`, `tita-number`, `yes-no`), levels, guest gate + login wall, reveal-after-login, Google + email-code sign-in, auto username | One generated skill is playable end-to-end as a guest and as a user; guest progress survives sign-in |
 | **M3** | **QA Mental Gym:** all 11 generators + tests + technique cards | All 11 pass their 1,000-item tests and are playable |
@@ -994,7 +1003,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 
 | Milestone | Status | Notes |
 |---|---|---|
-| M0 Prep | ⬜ | |
+| M0 Prep | ✅ 2026-12-05 | Security fixes committed on `main` (6655bdd) after the 56-test API suite passed locally; plan docs on `main` (9332272); `revamp` branch created; `npm run test:unit` + CI `unit-tests` job; CI runs on `revamp` pushes. Nothing pushed yet |
 | M1 Paper design system + shell | ⬜ | |
 | M2 Platform core | ⬜ | |
 | M3 QA Mental Gym | ⬜ | |
@@ -1014,3 +1023,5 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 ## 12. Decision log (append new decisions here)
 
 - 2026-12-04: D1–D14 and the §1 assumptions recorded (this file created).
+- 2026-12-05: M0 done. Found that an API + E2E test suite already existed (CLAUDE.md said there was
+  no test runner), so M0 added a separate unit-test command instead of creating `npm test`.
