@@ -40,6 +40,13 @@ export default {
         },
         periwinkle: "var(--periwinkle)",
         info: "var(--info)",
+        // ── Paper design system (src/paper/paper.css, MVP_PLAN.md §3.18) ──
+        paper: "var(--paper)",
+        sheet: "var(--sheet)",
+        ink: { DEFAULT: "var(--ink)", soft: "var(--ink-soft)", faint: "var(--ink-faint)" },
+        rule: { DEFAULT: "var(--rule)", strong: "var(--rule-strong)" },
+        pen: { DEFAULT: "var(--pen)", green: "var(--pen-green)", red: "var(--pen-red)" },
+        highlight: "var(--highlight)",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -52,6 +59,7 @@ export default {
         display: ['"Newsreader"', "Georgia", "serif"],
         reading: ['"Source Serif 4"', "Georgia", "Cambria", "Times New Roman", "serif"],
         mono: ['"IBM Plex Mono"', "ui-monospace", "monospace"],
+        hand: ['"Caveat"', '"Segoe Script"', "cursive"],
       },
       keyframes: {
         "fade-in": {

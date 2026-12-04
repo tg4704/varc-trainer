@@ -1,0 +1,281 @@
+/* ── Paper design system (MVP_PLAN.md §3.18) ─────────────────────────────
+   The revamp's light, paper-like UI. One idea runs through it: every screen
+   is a sheet of exam paper, and feedback is what a teacher's pen would do to
+   it (a tick or cross in the margin, a red circle round the wrong answer, a
+   grade written at the top, a stamp when the day is done).
+
+   Scoping while the old app still exists (until M14):
+   - The tokens below live on :root under new names, so they never collide
+     with the old dark tokens in index.css.
+   - Page-level overrides (body background, selection, scrollbars) apply only
+     under html.paper-ui, which PaperLayout sets while a paper route is
+     mounted. Old dark screens are untouched until they're deleted.
+
+   Imported at the top of index.css (Vite inlines it before Tailwind runs).
+   Component classes sit in @layer components, so Tailwind utilities on the
+   same element override them (e.g. <Button className="!py-0"> isn't
+   needed; className="py-0" works). Classes are prefixed p- to stay clear
+   of the old .btn/.opt/.card classes.
+*/
+
+:root {
+  /* palette (fixed by the plan) */
+  --paper: #FAF7F0;          /* page background */
+  --sheet: #FFFDF8;          /* sheets of paper */
+  --ink: #1E1E1C;            /* main text */
+  --ink-soft: #5F5B52;       /* secondary text */
+  --rule: #E6DFD0;           /* ruled lines, borders */
+  --pen: #1F3A5F;            /* blue-black ink: actions, links, selection */
+  --pen-green: #2F6B3A;      /* ticks */
+  --pen-red: #B3362C;        /* crosses, circles, the grade */
+  --highlight: #FCEFA1;      /* highlighter */
+
+  /* derived */
+  --rule-strong: #D5CBB6;    /* control borders, empty boxes */
+  --ink-faint: #8C877C;      /* placeholders, disabled */
+  --pen-hover: #172E4C;
+  --pen-wash: rgba(31, 58, 95, 0.06);
+  --green-wash: rgba(47, 107, 58, 0.07);
+  --margin-line: rgba(179, 54, 44, 0.36);
+  --ruled-line: rgba(213, 203, 182, 0.55);
+
+  /* geometry */
+  --line: 32px;              /* ruled-line pitch */
+  --margin-w: 52px;          /* left margin column for ticks and crosses */
+
+  --font-ui-paper: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-hand-paper: "Caveat", "Segoe Script", cursive;
+}
+
+@media (max-width: 639px) {
+  :root { --margin-w: 40px; }
+}
+
+/* ── Page-level (only while a paper route is mounted) ───────────────────── */
+html.paper-ui { color-scheme: light; }
+html.paper-ui body {
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-ui-paper);
+}
+html.paper-ui ::selection { background: var(--highlight); color: var(--ink); }
+html.paper-ui ::-webkit-scrollbar-thumb { background: rgba(30, 30, 28, 0.16); background-clip: padding-box; }
+html.paper-ui ::-webkit-scrollbar-thumb:hover { background: rgba(30, 30, 28, 0.28); background-clip: padding-box; }
+html.paper-ui :focus-visible {
+  outline: 2px solid var(--pen);
+  outline-offset: 3px;
+  border-radius: 3px;
+}
+
+@layer components {
+/* ── Sheet ──────────────────────────────────────────────────────────────── */
+.p-sheet {
+  position: relative;
+  background-color: var(--sheet);
+  border: 1px solid var(--rule);
+  border-radius: 2px;
+  /* a single sheet lifted off the desk: a hairline at the bottom edge and a
+     long, faint fall-off, warm rather than grey */
+  box-shadow:
+    0 1px 0 rgba(90, 72, 30, 0.05),
+    0 22px 40px -32px rgba(90, 72, 30, 0.45);
+}
+/* faint ruled lines, like a ruled notebook page */
+.p-sheet--ruled {
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0,
+    transparent calc(var(--line) - 1px),
+    var(--ruled-line) calc(var(--line) - 1px),
+    var(--ruled-line) var(--line)
+  );
+}
+/* the exam-paper margin: a column on the left for marks, with a red line */
+.p-sheet--margin { padding-left: var(--margin-w); }
+.p-sheet--margin::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(var(--margin-w) - 10px);
+  width: 1px;
+  background: var(--margin-line);
+  pointer-events: none;
+}
+/* something that sits in the margin column, level with its row */
+.p-margin-slot {
+  position: absolute;
+  left: calc(-1 * var(--margin-w));
+  width: calc(var(--margin-w) - 10px);
+  top: 0;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+/* ── Buttons ────────────────────────────────────────────────────────────── */
+.p-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 18px;
+  font: 500 15px/1.2 var(--font-ui-paper);
+  border-radius: 3px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+.p-btn:active:not([disabled]) { transform: translateY(1px); }
+.p-btn[disabled], .p-btn[aria-disabled="true"] { opacity: 0.45; cursor: not-allowed; }
+.p-btn--lg { min-height: 52px; padding: 0 26px; font-size: 16px; }
+.p-btn--block { display: flex; width: 100%; }
+
+.p-btn--primary { background: var(--pen); color: var(--sheet); }
+.p-btn--primary:hover:not([disabled]) { background: var(--pen-hover); }
+
+.p-btn--secondary { background: var(--sheet); color: var(--ink); border-color: var(--rule-strong); }
+.p-btn--secondary:hover:not([disabled]) { border-color: var(--ink-soft); }
+
+.p-btn--quiet {
+  min-height: 0;
+  padding: 6px 2px;
+  color: var(--pen);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: rgba(31, 58, 95, 0.35);
+}
+.p-btn--quiet:hover:not([disabled]) { text-decoration-color: var(--pen); }
+
+/* ── Inputs ─────────────────────────────────────────────────────────────── */
+.p-input {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 14px;
+  background: var(--sheet);
+  color: var(--ink);
+  border: 1px solid var(--rule-strong);
+  border-radius: 3px;
+  font: 400 16px/1.4 var(--font-ui-paper);
+}
+.p-input::placeholder { color: var(--ink-faint); }
+.p-input:focus { outline: none; border-color: var(--pen); box-shadow: 0 0 0 3px var(--pen-wash); }
+.p-label { display: block; margin-bottom: 6px; font: 500 14px/1.3 var(--font-ui-paper); color: var(--ink); }
+
+/* ── MCQ option row ─────────────────────────────────────────────────────── */
+.p-opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 64px;
+  padding: 12px 16px 12px 0;
+  text-align: left;
+  /* opaque, so a ruled sheet's lines don't run through the answer text; the
+     row's own top border lands on the ruled line instead (rows are 64px) */
+  background-color: var(--sheet);
+  border: 0;
+  border-top: 1px solid var(--rule);
+  color: var(--ink);
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+.p-opt:last-child { border-bottom: 1px solid var(--rule); }
+.p-opt:hover:not([disabled]),
+.p-opt[data-state="selected"] { background-image: linear-gradient(var(--pen-wash), var(--pen-wash)); }
+.p-opt[disabled] { cursor: default; }
+.p-opt__key {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: 999px;
+  border: 1px solid var(--rule-strong);
+  font: 500 14px/1 "IBM Plex Mono", ui-monospace, monospace;
+  color: var(--ink-soft);
+  background: var(--sheet);
+}
+.p-opt__text { flex: 1; font: 400 18px/1.45 "Source Serif 4", Georgia, serif; }
+
+.p-opt[data-state="selected"] .p-opt__key { background: var(--pen); border-color: var(--pen); color: var(--sheet); }
+
+.p-opt[data-state="right"] .p-opt__key { border-color: var(--pen-green); color: var(--pen-green); }
+.p-opt[data-state="answer"] .p-opt__text { color: var(--pen-green); }
+.p-opt[data-state="answer"] .p-opt__key { border-color: var(--pen-green); color: var(--pen-green); }
+.p-opt[data-state="wrong"] .p-opt__key { border-color: transparent; color: var(--pen-red); }
+.p-opt[data-state="dim"] .p-opt__text { color: var(--ink-soft); }
+
+/* ── Pen marks (SVG) ────────────────────────────────────────────────────── */
+.p-mark { overflow: visible; }
+.p-mark path, .p-mark ellipse {
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+/* drawn in when it appears: the pen moving, as a reply to the user's answer */
+.p-draw path {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: p-draw 320ms cubic-bezier(0.3, 0.6, 0.35, 1) forwards;
+}
+.p-draw path:nth-child(2) { animation-delay: 140ms; }
+@keyframes p-draw { to { stroke-dashoffset: 0; } }
+
+.p-hand { font-family: var(--font-hand-paper); color: var(--pen-red); font-weight: 600; line-height: 1; }
+
+/* ── Stamp ──────────────────────────────────────────────────────────────── */
+.p-stamp {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 7px 14px 6px;
+  color: var(--pen);
+  border: 2.5px solid currentColor;
+  outline: 1px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, monospace;
+  text-transform: uppercase;
+  transform: rotate(-8deg);
+  opacity: 0.86;
+  mix-blend-mode: multiply;
+  /* uneven ink: a noise mask knocks small gaps out of the stamp */
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 2.05'/%3E%3C/filter%3E%3Crect width='120' height='80' filter='url(%23n)'/%3E%3C/svg%3E");
+          mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='80'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' seed='4'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 -2.2 2.05'/%3E%3C/filter%3E%3Crect width='120' height='80' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+.p-stamp__big { font-size: 22px; font-weight: 600; letter-spacing: 0.16em; line-height: 1; }
+.p-stamp__small { font-size: 10px; font-weight: 500; letter-spacing: 0.14em; line-height: 1; }
+.p-stamp--fresh { animation: p-stamp-in 280ms cubic-bezier(0.2, 0.8, 0.3, 1.2) both; }
+@keyframes p-stamp-in {
+  0% { opacity: 0; transform: rotate(-8deg) scale(1.5); }
+  70% { opacity: 0.86; transform: rotate(-8deg) scale(0.96); }
+  100% { opacity: 0.86; transform: rotate(-8deg) scale(1); }
+}
+
+/* ── Highlighter ────────────────────────────────────────────────────────── */
+.p-hl {
+  background: linear-gradient(to bottom, transparent 12%, var(--highlight) 12%, var(--highlight) 88%, transparent 88%);
+  padding: 0 1px;
+  margin: 0 -1px;
+  -webkit-box-decoration-break: clone;
+          box-decoration-break: clone;
+}
+
+/* ── Respect reduced motion ─────────────────────────────────────────────── */
+@media (prefers-reduced-motion: reduce) {
+  .p-draw path { animation: none; stroke-dashoffset: 0; }
+  .p-stamp--fresh { animation: none; }
+  .p-btn, .p-opt { transition: none; }
+}
+}

@@ -18,9 +18,13 @@ test.describe("smoke", () => {
     await expect(page).toHaveTitle(/Graspr/i);
   });
 
-  test("login page renders the identifier + password fields", async ({ page }) => {
+  // The revamp's /login (MVP_PLAN.md §3.16) leads with Google + an email code;
+  // password sign-in for existing accounts sits behind "Use a password instead".
+  test("login page offers an email code, and password sign-in behind a link", async ({ page }) => {
     await page.goto("/login");
-    await expect(page.locator('input[type="text"], input[type="email"]').first()).toBeVisible();
+    await expect(page.locator('input[type="email"]').first()).toBeVisible();
+    await page.getByRole("button", { name: "Use a password instead" }).click();
+    await expect(page.locator('input[type="text"]').first()).toBeVisible();
     await expect(page.locator('input[type="password"]').first()).toBeVisible();
   });
 

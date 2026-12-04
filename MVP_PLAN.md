@@ -408,17 +408,27 @@ four become a bottom bar.
 | Highlighter | `#FCEFA1` | Highlighted text |
 
 - **Type:** keep the fonts the app already loads (Newsreader for headings, Source Serif 4 for
-  passages and prompts, Inter for labels, IBM Plex Mono for numbers and timers), so there's no new
-  font cost.
+  passages and prompts, Instrument Sans for labels and buttons, IBM Plex Mono for numbers and
+  timers), so there's no new font cost. Caveat (handwriting, already loaded) is used only for the
+  red-pen grade on the result screen.
 - **Paper-native feedback:** ✓ / ✗ in a left margin column, a red-pen circle on the wrong option, a
   stamp for "Done" on the daily, faint ruled lines on drill sheets.
 - **No gradients, glows, confetti or badge pop-ups mid-drill.** Rewards show on the result screen.
 - **Mobile-first:** drill column at most 680px wide; works one-handed at 375px.
 - **Process:** before building features, produce the tokens plus four reference screens (Today, a
   drill rep, a drill result, the login wall) and agree on them. Use the `frontend-design` skill.
-- **Implementation:** replace the dark tokens in `client/src/index.css` and drop the forced-dark
-  logic in `theme.jsx`. New screens are built on the new tokens; old screens are deleted, not
-  reskinned.
+- **Implementation (as built in M1):**
+  - Design system in `client/src/paper/`: `paper.css` (tokens on `:root`, component classes
+    `p-*` in Tailwind's components layer), `ui.jsx` (Sheet, Button, Option, ParLine, Stamp,
+    Wordmark), `marks.jsx` (Tick, Cross, PenCircle, EmptyBox, MarginMark), `PaperLayout.jsx`
+    (shell). Tailwind colours: `paper`, `sheet`, `ink`, `ink-soft`, `rule`, `pen`, `pen-green`,
+    `pen-red`, `highlight`; font `font-hand`.
+  - New pages live in `client/src/screens/`. Old pages in `client/src/pages/` stay until M14.
+  - **Scoped, not global, until M14:** page-level paper styles apply only under `html.paper-ui`,
+    which `PaperLayout` sets while a paper route is mounted. Old screens render inside a
+    `LegacyLayout` and keep the dark theme until they're deleted. At M14: delete the dark tokens
+    from `index.css`, drop the forced-dark logic in `theme.jsx`, and make the paper styles global.
+  - Option keys are numbered 1–4 to match the keyboard shortcuts.
 
 ### 3.19 Data model (new tables, all additive; old tables are left alone)
 
@@ -1004,7 +1014,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 Prep | ✅ 2026-12-05 | Security fixes committed on `main` (6655bdd) after the 56-test API suite passed locally; plan docs on `main` (9332272); `revamp` branch created; `npm run test:unit` + CI `unit-tests` job; CI runs on `revamp` pushes. Nothing pushed yet |
-| M1 Paper design system + shell | ⬜ | |
+| M1 Paper design system + shell | 🚧 2026-12-05 | Built on `revamp`: design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (`screens/demo.js`, `screens/drill/demoDrill.js`; delete in M2/M5). Practice, Sprint, Mocks and Daily are placeholders. **Waiting on approval of the 4 reference screens** |
 | M2 Platform core | ⬜ | |
 | M3 QA Mental Gym | ⬜ | |
 | M4 QA Shortcuts | ⬜ | |
@@ -1025,3 +1035,14 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 - 2026-12-04: D1–D14 and the §1 assumptions recorded (this file created).
 - 2026-12-05: M0 done. Found that an API + E2E test suite already existed (CLAUDE.md said there was
   no test runner), so M0 added a separate unit-test command instead of creating `npm test`.
+- 2026-12-05: M1 built, awaiting approval. Choices made while building:
+  - Paper styles are scoped to the new routes (`html.paper-ui`) rather than replacing the dark
+    tokens globally, so old screens aren't half-reskinned before M14 deletes them (§3.18).
+  - On `revamp`, `/`, `/login` and `/practice` now point to the new pages. The old Home, Login and
+    Drills runner are unreachable on this branch; they're still live on `main` until M14.
+  - The plan said "Inter for labels", but the app loads Instrument Sans, so the paper UI uses that
+    (no new font cost, as intended).
+  - Preview any state without signing in or out: `?as=guest` / `?as=user`, `?daily=started|done`
+    on Today, `?step=result|wall` on `/drill/:skillId`. These live in the demo files and go with
+    them.
+

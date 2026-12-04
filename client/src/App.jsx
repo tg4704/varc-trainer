@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
-import { Routes, Route, Navigate, useLocation } from "react-router-dom";
+import { Routes, Route, Navigate, Outlet, useLocation } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import DashboardSkeleton from "./components/DashboardSkeleton.jsx";
 import TopNav from "./components/TopNav.jsx";
@@ -10,7 +10,6 @@ import { AuthProvider } from "./auth.jsx";
 import { NavGuardProvider } from "./navGuard.jsx";
 import ProtectedRoute from "./components/ProtectedRoute.jsx";
 import AdminRoute from "./components/AdminRoute.jsx";
-import Home from "./pages/Home.jsx";
 import Pricing from "./pages/Pricing.jsx";
 import Blog from "./pages/Blog.jsx";
 import Privacy from "./pages/Privacy.jsx";
@@ -18,14 +17,12 @@ import Terms from "./pages/Terms.jsx";
 import Refunds from "./pages/Refunds.jsx";
 import Cookies from "./pages/Cookies.jsx";
 import FAQ from "./pages/FAQ.jsx";
-import Login from "./pages/Login.jsx";
 import Register from "./pages/Register.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
 import OAuthCallback from "./pages/OAuthCallback.jsx";
 import SessionSetup from "./pages/SessionSetup.jsx";
-import Practice from "./pages/Practice.jsx";
 import Results from "./pages/Results.jsx";
 import SessionReview from "./pages/SessionReview.jsx";
 import Profile from "./pages/Profile.jsx";
@@ -39,6 +36,13 @@ import CoachSummary from "./pages/CoachSummary.jsx";
 import CoachHistory from "./pages/CoachHistory.jsx";
 import ChooseUsername from "./pages/ChooseUsername.jsx";
 import NotFound from "./pages/NotFound.jsx";
+// ── Revamp (MVP_PLAN.md): the paper app. New screens live in src/screens,
+// the design system in src/paper. Old pages above stay until M14 deletes them.
+import PaperLayout from "./paper/PaperLayout.jsx";
+import Today from "./screens/today/Today.jsx";
+import DrillPage from "./screens/drill/DrillPage.jsx";
+import PaperLogin from "./screens/Login.jsx";
+import Placeholder from "./screens/Placeholder.jsx";
 
 // Wraps React.lazy so a failed chunk import (stale client after a new deploy -
 // the old chunk hash no longer exists on the server) triggers a one-time full
@@ -85,15 +89,14 @@ const AdminLoading = (
   </div>
 );
 
-// One universal top nav (TopNav) for every logged-in, non-session page - no
-// persistent nav on the auth family (AuthShell shows its own brand mark).
-// /practice and /coach/practice each render their own minimal in-session top
-// bar internally (SessionTopBar / CoachSessionTopBar) - Exit + progress,
-// no persistent app nav while a session is in progress.
+// Legacy (pre-revamp) screens: one universal top nav (TopNav) for every
+// non-session page - no persistent nav on the auth family (AuthShell shows
+// its own brand mark), and /coach/practice renders its own in-session bar.
+// The paper screens use PaperLayout instead and never see this.
 const NO_NAV_ROUTES = [
-  "/login", "/register", "/verify-email", "/forgot-password", "/reset-password",
+  "/register", "/verify-email", "/forgot-password", "/reset-password",
   "/choose-username", "/oauth-callback",
-  "/practice", "/coach/practice",
+  "/coach/practice",
 ];
 
 function AppNav() {
@@ -123,16 +126,44 @@ function ScrollToTop() {
   return null;
 }
 
+// The old app's dark shell: legacy nav, the dark page wrapper, and the
+// notices that only make sense there (the "better on a bigger screen" notice
+// contradicts the mobile-first paper app; UpgradePrompt is billing, dormant).
+function LegacyLayout() {
+  return (
+    <div className="min-h-screen bg-background text-foreground">
+      <AppNav />
+      <main>
+        <Outlet />
+      </main>
+      <UpgradePrompt />
+      <MobileNotice />
+    </div>
+  );
+}
+
 function AppShell() {
   return (
     <NavGuardProvider>
     <ScrollToTop />
-    <div className="min-h-screen bg-background text-foreground">
-      <AppNav />
-      <main>
-        <ErrorBoundary>
-        <Routes>
-          <Route path="/" element={<Home />} />
+    <ErrorBoundary>
+    <Routes>
+      {/* ── Paper app (revamp, MVP_PLAN.md §3.17) ─────────────────────── */}
+      <Route element={<PaperLayout />}>
+        <Route path="/" element={<Today />} />
+        <Route path="/practice" element={<Placeholder page="practice" />} />
+        <Route path="/daily" element={<Placeholder page="daily" />} />
+        <Route path="/sprint" element={<Placeholder page="sprint" />} />
+        <Route path="/mocks" element={<Placeholder page="mocks" />} />
+      </Route>
+      {/* full-screen paper pages: no main nav */}
+      <Route element={<PaperLayout bare />}>
+        <Route path="/drill/:skillId" element={<DrillPage />} />
+        <Route path="/login" element={<PaperLogin />} />
+      </Route>
+
+      {/* ── Legacy app (deleted in M14) ───────────────────────────────── */}
+      <Route element={<LegacyLayout />}>
           <Route path="/pricing" element={<Pricing />} />
           <Route path="/blog" element={<Blog />} />
           <Route path="/privacy" element={<Privacy />} />
@@ -140,14 +171,12 @@ function AppShell() {
           <Route path="/refunds" element={<Refunds />} />
           <Route path="/cookies" element={<Cookies />} />
           <Route path="/faq" element={<FAQ />} />
-          <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/oauth-callback" element={<OAuthCallback />} />
           <Route path="/setup"     element={<ProtectedRoute><SessionSetup /></ProtectedRoute>} />
-          <Route path="/practice"  element={<ProtectedRoute><Practice /></ProtectedRoute>} />
           <Route path="/results"        element={<ProtectedRoute><Results /></ProtectedRoute>} />
           <Route path="/session-review" element={<ProtectedRoute><SessionReview /></ProtectedRoute>} />
           <Route
@@ -206,13 +235,10 @@ function AppShell() {
 
           {/* Catch-all 404 - must stay last so it only matches unknown URLs. */}
           <Route path="*" element={<NotFound />} />
-        </Routes>
-        </ErrorBoundary>
-      </main>
-      <CookieConsent />
-      <UpgradePrompt />
-      <MobileNotice />
-    </div>
+      </Route>
+    </Routes>
+    </ErrorBoundary>
+    <CookieConsent />
     </NavGuardProvider>
   );
 }
