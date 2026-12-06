@@ -21,23 +21,23 @@ export default function CookieConsent() {
       role="region"
       aria-label="Analytics cookies"
     >
-      <div className="p-sheet flex w-full max-w-[640px] flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-[13.5px] leading-relaxed text-ink">
+      <div className="p-consent">
+        <p>
           Can we use analytics cookies to see which parts of Graspr people use? Logging in works without them.{" "}
-          <Link to="/privacy" className="text-pen underline underline-offset-2">Privacy Policy</Link>
+          <Link to="/privacy">Privacy Policy</Link>
         </p>
-        <div className="flex shrink-0 gap-2">
+        <div className="p-consent__acts">
           <button
             type="button"
             onClick={() => { denyAnalyticsConsent(); setVisible(false); }}
-            className="p-btn p-btn--secondary min-h-[40px] text-[14px]"
+            className="p-btn p-btn--line p-btn--sm"
           >
             No thanks
           </button>
           <button
             type="button"
             onClick={() => { grantAnalyticsConsent(); setVisible(false); }}
-            className="p-btn p-btn--primary min-h-[40px] text-[14px]"
+            className="p-btn p-btn--ink p-btn--sm"
           >
             Allow analytics
           </button>

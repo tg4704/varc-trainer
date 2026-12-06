@@ -1,4 +1,4 @@
-// One sign-in panel for /login and the login wall (MVP_PLAN.md §3.16):
+// One sign-in form for /login and every login wall (MVP_PLAN.md §3.16):
 // Continue with Google, or email → 6-digit code, with "Use a password
 // instead" for existing password accounts. No separate sign-up: a new email
 // gets an account automatically.
@@ -6,10 +6,9 @@
 // M1 state: Google and password sign-in work (existing endpoints). The email
 // code step is the finished design but isn't wired yet: M2 adds
 // POST /api/auth/email/start and /verify.
-import { useId, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth.jsx";
-import Icon from "../../components/Icon.jsx";
 import { Button } from "../../paper/ui.jsx";
 import { clearDemoViewer } from "../demo.js";
 
@@ -21,17 +20,22 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
   const id = useId();
   const [mode, setMode] = useState("email"); // email | code | password
   const [email, setEmail] = useState("");
-  const [code, setCode] = useState("");
+  const [digits, setDigits] = useState(["", "", "", "", "", ""]);
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
+  const boxes = useRef([]);
+
+  const go = (m) => { setMode(m); setError(null); };
 
   function sendCode(e) {
     e.preventDefault();
     setError(null);
     // TODO(M2): POST /api/auth/email/start { email }
+    setDigits(["", "", "", "", "", ""]);
     setMode("code");
+    setTimeout(() => boxes.current[0]?.focus(), 0);
   }
 
   function verifyCode(e) {
@@ -59,27 +63,42 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
     }
   }
 
+  // the six code boxes: typing moves on, backspace moves back, paste fills all
+  function setDigit(i, raw) {
+    let v = raw.replace(/\D/g, "");
+    // typing into a filled box replaces its digit
+    if (v.length === 2 && digits[i] && v.startsWith(digits[i])) v = v[1];
+    if (v.length > 1) {
+      const next = [...digits];
+      v.slice(0, 6 - i).split("").forEach((c, k) => { next[i + k] = c; });
+      setDigits(next);
+      boxes.current[Math.min(5, i + v.length)]?.focus();
+      return;
+    }
+    const next = [...digits];
+    next[i] = v;
+    setDigits(next);
+    if (v && i < 5) boxes.current[i + 1]?.focus();
+  }
+
   return (
-    <div>
+    <div className="p-wform">
       {mode !== "code" && (
         <>
-          <Button variant="secondary" size="lg" block href={GOOGLE_AUTH_URL}>
-            <Icon name="google" size={18} /> Continue with Google
-          </Button>
-          <div className="my-5 flex items-center gap-3 text-[13px] text-ink-soft" aria-hidden="true">
-            <span className="h-px flex-1 bg-rule" />
-            or
-            <span className="h-px flex-1 bg-rule" />
-          </div>
+          <a className="p-gbtn" href={GOOGLE_AUTH_URL}>
+            <GoogleG />
+            Continue with Google
+          </a>
+          <p className="p-or">or</p>
         </>
       )}
 
       {mode === "email" && (
-        <form onSubmit={sendCode} noValidate={false}>
-          <label className="p-label" htmlFor={`${id}-email`}>Email</label>
+        <form onSubmit={sendCode}>
+          <label className="p-field" htmlFor={`${id}-email`}>Email</label>
           <input
             id={`${id}-email`}
-            className="p-input"
+            className="p-inp"
             type="email"
             inputMode="email"
             autoComplete="email"
@@ -88,93 +107,83 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Button type="submit" size="lg" block className="mt-3">
-            Email me a code
-          </Button>
+          <Button variant="ink" type="submit">Send me a code</Button>
+          <p className="p-wall__alt">
+            <button className="p-linkbtn" type="button" onClick={() => go("password")}>Use a password instead</button>
+          </p>
         </form>
       )}
 
       {mode === "code" && (
         <form onSubmit={verifyCode}>
-          <p className="text-[15px] leading-relaxed text-ink">
-            We sent a 6-digit code to <span className="font-medium">{email}</span>. It works for 10 minutes.
-          </p>
-          <label className="p-label mt-5" htmlFor={`${id}-code`}>Code</label>
-          <input
-            id={`${id}-code`}
-            className="p-input text-center font-mono text-[24px] tracking-[0.5em]"
-            inputMode="numeric"
-            autoComplete="one-time-code"
-            pattern="[0-9]{6}"
-            maxLength={6}
-            placeholder="······"
-            value={code}
-            onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
-          />
-          <Button type="submit" size="lg" block className="mt-3" disabled={code.length !== 6}>
-            Log in
-          </Button>
-          <div className="mt-3 flex justify-between">
-            <Button variant="quiet" onClick={() => { setMode("email"); setCode(""); setError(null); }}>
-              Use a different email
-            </Button>
-            <Button variant="quiet" onClick={() => setError(null)}>Send a new code</Button>
+          <p className="p-wform__msg">We sent a 6-digit code to <b>{email}</b>. It works for 10 minutes.</p>
+          <div className="p-code" role="group" aria-label="6-digit code">
+            {digits.map((d, i) => (
+              <input
+                key={i}
+                ref={(el) => { boxes.current[i] = el; }}
+                inputMode="numeric"
+                autoComplete={i === 0 ? "one-time-code" : "off"}
+                aria-label={`Digit ${i + 1}`}
+                value={d}
+                onChange={(e) => setDigit(i, e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Backspace" && !d && i > 0) boxes.current[i - 1]?.focus();
+                }}
+              />
+            ))}
           </div>
+          <Button variant="ink" type="submit" disabled={digits.join("").length !== 6}>Log in</Button>
+          <p className="p-wall__alt">
+            <button className="p-linkbtn" type="button" onClick={() => go("email")}>Use a different email</button>
+          </p>
         </form>
       )}
 
       {mode === "password" && (
         <form onSubmit={passwordLogin}>
-          <label className="p-label" htmlFor={`${id}-ident`}>Email or username</label>
+          <label className="p-field" htmlFor={`${id}-ident`}>Email or username</label>
           <input
             id={`${id}-ident`}
-            className="p-input"
+            className="p-inp"
             type="text"
             autoComplete="username"
             value={identifier}
             onChange={(e) => setIdentifier(e.target.value)}
           />
-          <label className="p-label mt-4" htmlFor={`${id}-pass`}>Password</label>
+          <label className="p-field" htmlFor={`${id}-pass`}>Password</label>
           <input
             id={`${id}-pass`}
-            className="p-input"
+            className="p-inp"
             type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
-          <Button type="submit" size="lg" block className="mt-4" disabled={busy || !identifier || !password}>
+          <Button variant="ink" type="submit" disabled={busy || !identifier || !password}>
             {busy ? "Logging in…" : "Log in"}
           </Button>
-          <div className="mt-2 text-right">
-            <Link to="/forgot-password" className="p-btn p-btn--quiet text-[14px]">Forgot your password?</Link>
-          </div>
+          <p className="p-wall__alt">
+            <Link className="p-linkbtn" to="/forgot-password">Forgot your password?</Link>
+          </p>
+          <p className="p-wall__alt" style={{ marginTop: 4 }}>
+            <button className="p-linkbtn" type="button" onClick={() => go("email")}>Get a code by email instead</button>
+          </p>
         </form>
       )}
 
-      {error && (
-        <p role="alert" className="mt-4 border-l-2 border-pen-red pl-3 text-[14px] leading-snug text-pen-red">
-          {error}
-        </p>
-      )}
-
-      {mode !== "code" && (
-        <p className="mt-4 text-center">
-          <Button
-            variant="quiet"
-            className="text-[14px]"
-            onClick={() => { setMode(mode === "password" ? "email" : "password"); setError(null); }}
-          >
-            {mode === "password" ? "Use an email code instead" : "Use a password instead"}
-          </Button>
-        </p>
-      )}
-
-      <p className="mt-6 text-[12.5px] leading-relaxed text-ink-soft">
-        By continuing you confirm you're 18 or older and agree to the{" "}
-        <Link to="/terms" target="_blank" className="text-pen underline underline-offset-2">Terms</Link> and{" "}
-        <Link to="/privacy" target="_blank" className="text-pen underline underline-offset-2">Privacy Policy</Link>.
-      </p>
+      {error && <p className="p-err" role="alert">{error}</p>}
     </div>
+  );
+}
+
+function GoogleG() {
+  return (
+    <svg viewBox="0 0 48 48" aria-hidden="true">
+      <path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.2l7.9 6.2C12.4 13.7 17.7 9.5 24 9.5z" />
+      <path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.7 6c4.5-4.1 6.6-10.2 6.6-17.4z" />
+      <path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.2C.9 16.6 0 20.2 0 24s.9 7.4 2.6 10.8l7.9-6.2z" />
+      <path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.3 0-11.6-4.2-13.5-9.9l-7.9 6.2C6.6 42.6 14.6 48 24 48z" />
+    </svg>
   );
 }

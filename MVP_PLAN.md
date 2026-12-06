@@ -192,6 +192,9 @@ punished; it only blocks level-up.
 
 - **Every IST day:** one QA item, one DILR item and one VARC item, **the same for everyone**,
   about 10 minutes in total.
+- **Done one at a time (2026-12-05):** the three items open from the Today button in the top bar,
+  like LeetCode's daily question. Students can do them in any order and on separate visits; they
+  don't have to sit through all three together. The streak day still needs all three.
 - **How items are chosen:**
   - A scheduled job at 00:00 IST, or lazily on the day's first request, rotates through the MVP
     skills so each one appears within about 2 weeks.
@@ -277,8 +280,16 @@ punished; it only blocks level-up.
 - **Results, solutions and the Sprint leaderboard unlock when the window closes**, so nobody
   leaks answers mid-day. Points are awarded then.
 - Login is required to enter.
+- **Where it lives (2026-12-05):** not in the top bar. It's a ticket under the daily in the Today
+  panel (§3.17). While a Sprint is open, the Today button gets a small lime sticker and a one-time
+  nudge when the page loads, and a note pops out of it ("The Weekly Sprint is on today"). The note
+  closes itself after a few seconds, or when the panel opens. The rest of the week the ticket shows
+  when the next one opens and links to last week's results.
 
 ### 3.13 Mock Doctor
+
+> **Placement open (2026-12-05):** Mock Doctor was taken out of the top bar. Where it goes is still
+> to be decided by the user; the feature spec below stands.
 
 1. **New mock:** test series (IMS SimCAT, TIME AIMCAT, CL, Cracku, 2IIM, Rodha, Unacademy,
    Other), mock name, date, and optional sectional scores and percentiles.
@@ -369,13 +380,24 @@ Mock Doctor needs login (personal data). Guests see a sample report.
 
 ### 3.17 Pages and navigation
 
-**Top nav:** Today · Practice · Sprint · Mocks, plus a profile chip (or "Log in"). On mobile, the
-four become a bottom bar.
+**Top bar (revised 2026-12-05, drawn in `design/graspr-concept.html`):** the Graspr wordmark on the
+left, one tab per section (QA, DILR, VARC) in the centre, and on the right the CAT countdown button,
+the Today button and a profile chip (or "Log in"). There's no Today tab and no Today page, and no
+text links in the bar: Weekly Sprint moved into the Today panel and Mock Doctor's place is open
+(§3.12, §3.13).
+
+- **CAT countdown button:** shows the time left to CAT. Each click changes the unit: weeks, then
+  days, then months, then back to weeks.
+- **Today button:** three small boxes (Q, D, V) ticked off as the daily items are done, plus the
+  streak count. Clicking it opens the daily as a panel (§3.6), with the Weekly Sprint ticket at the
+  bottom (§3.12).
+- **Phones:** a bottom bar with Home, QA, DILR and VARC. The countdown and the Today button stay in
+  the top bar, so the Sprint is reached the same way on every screen size.
 
 | Route | Page | Guest |
 |---|---|---|
-| `/` | **Today**: Daily Three card, streak and points, "continue where you left off", one suggested skill, small "what's new" (existing bulletins). Logged-out first visit gets a two-line intro above the daily | ✓ |
-| `/practice` | Skill map: three section columns (stacked on mobile) | ✓ |
+| `/` | **Landing, skills first** (2026-12-05): a hero about training the small skills CAT is made of, then one band per section with two of its skill cards and a link into the section. The daily and the streak live in the top bar, not here | ✓ |
+| `/qa`, `/dilr`, `/varc` | **Section rooms**: the section's skills as cards on its own paper (§3.18), a "pick up where you left off" note, filter chips for QA and VARC. DILR skills are shown in order because each builds on the last. `/practice` redirects to `/` | ✓ |
 | `/practice/:skillId` | Skill page: technique card, worked examples, level/progress, Start | ✓ |
 | `/drill/:skillId` | Drill runner + result screen | ✓ (gated) |
 | `/daily` and `/daily/:date` | Daily Three runner + result | ✓ |
@@ -392,6 +414,57 @@ four become a bottom bar.
 | `/admin/*` | Admin (§3.21) | admin |
 
 ### 3.18 Paper UI design system (built first, M1)
+
+> **Revised 2026-12-05.** The first M1 build (f4460ef) looked too plain. The new look was worked out
+> as an HTML concept in `design/graspr-concept.html` (`design/graspr-concept-standalone.html` has the
+> fonts built in and opens offline). That concept is now the reference; the "Look", "Type (picked
+> 2026-12-05)" and "Section cards" bullets below replace the original palette and type bullets,
+> which are kept underneath for the record.
+
+- **Look:** textured paper that mixes a modern layout with old paper: visible paper grain, torn edges
+  between sections, tape, rubber stamps, and pen ticks that draw themselves in. Each section has
+  its own paper and its own skill card, so the three tabs feel different.
+- **Shared colours:** ink `#1A2131`, highlighter lime `#DCEF5E` (main buttons, the skill you're on),
+  stamp red `#AE2329` ("Mastered", par), pen blue `#2342A0` (ticks). Section colours: QA green
+  `#2B6E4A`, DILR type-black `#23201B`, VARC oxblood `#6A2321`.
+- **Buttons (2026-12-05):** anything you can press looks pressable: a solid border and a hard
+  offset shadow that moves when hovered and pressed. That includes back and exit links, which are
+  pill buttons with an arrow or a cross ("Back to QA", "Exit"), and "Log in to see the answer",
+  which is a small pill with a lock. Plain underlined text is kept for links inside sentences and
+  minor form switches ("Use a password instead").
+- **Spot art (2026-12-05):** each section has a printed object drawn as inline SVG in two inks
+  (the section's ink plus highlighter lime), slightly off register, with halftone dots and paper
+  grain: a stopwatch for QA (its red arc is the par zone), a magnifier over a cut-out clue card for
+  DILR, an open book with a ribbon and a highlighted line for VARC. They sit in the section room
+  headers on wide screens, and the stopwatch is on the Sprint ticket. More places to use them:
+  empty states, the level-up moment, the landing bands.
+- **Section cards:**
+
+| Section | Paper | Skill card |
+|---|---|---|
+| Home and shared pages | recycled grey `#E6E3DA` | none |
+| QA | green engineering graph paper `#F3F6EE` | an engineering-drawing title block: name, group, par, level, last 10 answers |
+| DILR | manila folder `#E4CB91` | a puzzle cut out of a puzzle book: white dotted paper, dashed cut line with scissors, a stencil number (skills go in order), five level boxes with pen ticks, the current level in lime. Chosen over a logic-grid table and a flowchart |
+| VARC | old book page `#EFE3C6` | a library catalogue card, with a date stamp for each day you practised the skill |
+
+- **Type (picked 2026-12-05, one role at a time):**
+
+| Text | Font |
+|---|---|
+| Headings | Imbue |
+| Subtext, labels and buttons | Figtree |
+| QA headings, and DILR skill names | Big Shoulders Display |
+| QA text | Barlow |
+| DILR section title | Big Shoulders Stencil Display |
+| DILR text | Hanken Grotesk |
+| VARC headings | IM Fell English |
+| VARC text | Source Serif 4 |
+| Handwritten notes | Kalam |
+
+  This drops the old "no new font cost" rule. Load only the weights in use, Latin subset only, with
+  `font-display: swap`.
+
+**Original palette and type (superseded):**
 
 - **Palette (light only):**
 
@@ -417,18 +490,44 @@ four become a bottom bar.
 - **Mobile-first:** drill column at most 680px wide; works one-handed at 375px.
 - **Process:** before building features, produce the tokens plus four reference screens (Today, a
   drill rep, a drill result, the login wall) and agree on them. Use the `frontend-design` skill.
-- **Implementation (as built in M1):**
-  - Design system in `client/src/paper/`: `paper.css` (tokens on `:root`, component classes
-    `p-*` in Tailwind's components layer), `ui.jsx` (Sheet, Button, Option, ParLine, Stamp,
-    Wordmark), `marks.jsx` (Tick, Cross, PenCircle, EmptyBox, MarginMark), `PaperLayout.jsx`
-    (shell). Tailwind colours: `paper`, `sheet`, `ink`, `ink-soft`, `rule`, `pen`, `pen-green`,
-    `pen-red`, `highlight`; font `font-hand`.
-  - New pages live in `client/src/screens/`. Old pages in `client/src/pages/` stay until M14.
+  All four are now in the concept (2026-12-05):
+  - **Today:** a panel from the top-bar button.
+  - **Drill rep:** the question sheet on the section's paper, with a rough-work pad beside it.
+  - **Drill result:** the answer sheet, marked. Each answer has a pen tick or red cross in the
+    margin, and the score is written in red pen and circled. Below that: progress to the next level
+    as the last 10 answers, then a stats strip (median, par, points, level) with an "Under par"
+    stamp, then "5 more". A "Try next" note sits to the side. Guests see "Log in to see the
+    answer" on wrong answers.
+  - **Login wall:** the sign-in sheet (Google, or an emailed 6-digit code, or a password) lying on
+    top of what it's guarding: the next question, the blurred answer key, or the Sprint. The copy
+    says what logging in gets you ("Log in to solve more"). It doesn't count free questions or talk
+    about what's saved on the device. A back button sits under the sheet. Signing in returns to
+    the result with the answers showing (§3.2).
+- **Implementation (M1 rework, 2026-12-06, ported from the concept):**
+  - Design system in `client/src/paper/`:
+    - `paper.css` is generated from the concept and then kept by hand. Every class has a `p-`
+      prefix. Tokens and page-level rules sit under `html.paper-ui`, and the element defaults
+      (`a`, `button`) use `:where()` so any `p-` class beats them.
+    - `textures.js` makes the SVG noise textures (`--grain`, `--fibres`, `--wear`, `--speck`…) and
+      `tear.js` the torn edges. `Sprite.jsx` holds the icons and the three printed spot
+      illustrations.
+    - `ui.jsx` has Button (`hl`, `ink`, `line`, plus `sm`), BackButton, Icon, Art, Stamp, Torn and
+      Band. `marks.jsx` has Tick, Cross, Ring and TenBoxes.
+    - `PaperLayout.jsx` is the shell: the top bar, the Today panel with the Sprint ticket, the
+      Sprint pop-out and the phone bottom bar.
+  - Screens in `client/src/screens/`: `home/Home.jsx` (landing), `rooms/Room.jsx` and `cards.jsx`
+    (`/qa`, `/dilr`, `/varc`), `drill/DrillPage.jsx` and `ResultPage.jsx` (`/drill/:skillId`,
+    `/drill/:skillId/result`), `Login.jsx` with `auth/SignInPanel.jsx` (`/login`, and the walls
+    as `/login?why=limit|answers|sprint&then=…`). Old pages in `client/src/pages/` stay until M14.
   - **Scoped, not global, until M14:** page-level paper styles apply only under `html.paper-ui`,
     which `PaperLayout` sets while a paper route is mounted. Old screens render inside a
     `LegacyLayout` and keep the dark theme until they're deleted. At M14: delete the dark tokens
     from `index.css`, drop the forced-dark logic in `theme.jsx`, and make the paper styles global.
   - Option keys are numbered 1–4 to match the keyboard shortcuts.
+  - Sample data is all in `screens/demo.js`, with preview switches: `?as=guest|user|real`,
+    `?sprint=off|on`, `?quiet` (no pop-out), `?d3` (today's set done), `?justin` (the result just
+    after logging in). Only Percent multipliers has questions; other skills show a "not written
+    yet" sheet.
 
 ### 3.19 Data model (new tables, all additive; old tables are left alone)
 
@@ -950,7 +1049,7 @@ Each milestone ends with a "done when" check, and it's verified in the browser b
 | # | Milestone | Done when |
 |---|---|---|
 | **M0** | **Prep.** Commit the pending server security fixes on `main` (ids.js, sessionScope.js and the route changes; still worth keeping until the old code is deleted). Create a `revamp` branch. Add a unit-test script (`npm run test:unit`) and CI job, and run CI on `revamp` pushes | Clean tree; `revamp` branch exists; CI runs unit tests |
-| **M1** | **Paper design system + shell.** Tokens, base components (Sheet, Button, Option, Margin mark, Stamp), new nav (top + mobile bottom bar), Today skeleton, new `/login` screen design | The 4 reference screens are approved; the shell works at 375px and desktop |
+| **M1** | **Paper design system + shell.** Tokens, papers and textures, base components (Button, BackButton, Stamp, pen marks, spot art), the shell (top bar with section tabs, CAT countdown and the Today panel; phone bottom bar), the landing page, the three section rooms, and the drill, result and login-wall screens | The 4 reference screens are approved; the shell works at 375px and desktop |
 | **M2** | **Platform core.** Guest identity + merge, skills registry, rep tokens, `reps`/`user_skills`/`items` tables, drill runner (`mcq`, `tita-number`, `yes-no`), levels, guest gate + login wall, reveal-after-login, Google + email-code sign-in, auto username | One generated skill is playable end-to-end as a guest and as a user; guest progress survives sign-in |
 | **M3** | **QA Mental Gym:** all 11 generators + tests + technique cards | All 11 pass their 1,000-item tests and are playable |
 | **M4** | **QA Shortcuts:** port the prototype data, 17 trick pages, Spot the trick, `/qa/formulas` | All 253 prototype items imported and playable; PYQ links work |
@@ -1014,7 +1113,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 Prep | ✅ 2026-12-05 | Security fixes committed on `main` (6655bdd) after the 56-test API suite passed locally; plan docs on `main` (9332272); `revamp` branch created; `npm run test:unit` + CI `unit-tests` job; CI runs on `revamp` pushes. Nothing pushed yet |
-| M1 Paper design system + shell | 🚧 2026-12-05 | Built on `revamp`: design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (`screens/demo.js`, `screens/drill/demoDrill.js`; delete in M2/M5). Practice, Sprint, Mocks and Daily are placeholders. **Waiting on approval of the 4 reference screens** |
+| M1 Paper design system + shell | 🚧 2026-12-05 | First build on `revamp` (f4460ef): design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (now all in `screens/demo.js`; delete in M2/M5). **Rejected as too plain.** Redesigned as an HTML concept (`design/graspr-concept.html`); settled with the user: skills-first landing, section tabs, countdown and Today buttons in the top bar, fonts, the DILR puzzle card (§3.17, §3.18). The drill result and login wall were then drawn in the same style, so all 4 reference screens are in the concept. Then: tabs centred, Sprint moved into the Today panel, Mock Doctor out of the top bar, real buttons for back links, printed spot art per section. **2026-12-06:** the React code was reworked to the concept: landing, the three rooms, the shell with the Today panel and Sprint pop-out, the drill, the result and the login walls, at desktop and 390px. **Next:** the user reviews the reworked screens |
 | M2 Platform core | ⬜ | |
 | M3 QA Mental Gym | ⬜ | |
 | M4 QA Shortcuts | ⬜ | |
@@ -1045,4 +1144,40 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   - Preview any state without signing in or out: `?as=guest` / `?as=user`, `?daily=started|done`
     on Today, `?step=result|wall` on `/drill/:skillId`. These live in the demo files and go with
     them.
-
+- 2026-12-05: M1's first build was rejected as too plain. Decisions from the redesign:
+  - The UI is textured paper, a mix of modern and old paper, with a different paper and card design
+    for each section (§3.18). Reference: `design/graspr-concept.html`.
+  - Skills are the product. The landing page leads with the skills; the Daily Three and the streak
+    are a side feature in the top bar.
+  - There's no Today tab or page. A Today button in the top bar opens the daily, and the three items
+    can be done one at a time, in any order. The streak day still needs all three (§3.6).
+  - The CAT countdown is a top-bar button that cycles weeks, days and months.
+  - Fonts were picked one role at a time (§3.18).
+  - DILR skill cards are puzzle cut-outs in the same three-column grid as QA and VARC. A logic-grid
+    table and a flowchart were tried and dropped.
+  - My choices, not yet confirmed: section room URLs `/qa`, `/dilr`, `/varc`, with `/practice`
+    redirecting to `/`.
+- 2026-12-05: Concept review round (looked at LeetCode, takeUforward and Duolingo for buttons and
+  imagery; nothing copied):
+  - Section tabs sit in the centre of the top bar. The Weekly Sprint and Mock Doctor links are gone
+    from it.
+  - Weekly Sprint lives in the Today panel as a ticket. While a Sprint is open, the Today button
+    pops on page load (§3.12).
+  - Mock Doctor's placement is open, and the user will decide it later. The logo needs real work
+    later too; the wordmark stays as a placeholder.
+  - Login wall copy says to log in to solve more. It doesn't mention free-question counts or what's
+    saved on the device, and the guest result drops its "saved on this device" line.
+  - Back and exit links became real buttons, and outline buttons got the same pressable shadow as
+    the main ones (§3.18).
+  - Spot illustrations: one printed object per section (§3.18).
+- 2026-12-06: M1 React code reworked to the concept. Choices made while porting (mine, not yet
+  confirmed):
+  - The login walls are one route, `/login?why=limit|answers|sprint`, with `?then=` for where
+    signing in goes back to (same-site paths only). The result is its own URL,
+    `/drill/:skillId/result`, so the wall's back button has somewhere to return to.
+  - In the drill, a guest who picks wrong sees the cross but not the right option or the working
+    (D5). The concept showed both to everyone.
+  - `/practice`, `/daily` and `/mocks` redirect to `/`. `/sprint` is a stand-in page until M8,
+    because the ticket's "Last week's results" button links to it.
+  - The rough-work pad clears when the next question comes up.
+  - The Sprint pop-out shows once per page load, not on every route change.

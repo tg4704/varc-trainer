@@ -1,25 +1,21 @@
-// The paper app shell (MVP_PLAN.md §3.17): top bar with Today · Practice ·
-// Sprint · Mocks and a profile chip (or "Log in"); on phones the four links
-// move to a bottom bar. Used as a layout route; `bare` drops the nav for
-// full-screen pages (the drill runner, sign-in).
-import { useLayoutEffect } from "react";
-import { NavLink, Outlet, Link } from "react-router-dom";
-import { CalendarCheck, Dumbbell, Timer, ClipboardList } from "lucide-react";
-import { Wordmark, Button, cx } from "./ui.jsx";
-import { useViewer } from "../screens/demo.js";
-
-const LINKS = [
-  { to: "/", label: "Today", icon: CalendarCheck, end: true },
-  { to: "/practice", label: "Practice", icon: Dumbbell },
-  { to: "/sprint", label: "Sprint", icon: Timer },
-  { to: "/mocks", label: "Mocks", icon: ClipboardList },
-];
+// The paper app shell (MVP_PLAN.md §3.17, §3.12): wordmark, the three
+// section tabs in the centre, then the CAT countdown, the Today button and
+// the profile chip (or "Log in"). The Today button opens today's set and the
+// Weekly Sprint ticket. On phones the tabs move to a bottom bar.
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link, Outlet, useLocation } from "react-router-dom";
+import Sprite from "./Sprite.jsx";
+import { installPaperTextures } from "./textures.js";
+import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
+import { Tick } from "./marks.jsx";
+import { DAILY, STREAK_BEFORE_TODAY, TZ, demo, findSkill, getDemo, useDemo, useDemoParams, useViewer } from "../screens/demo.js";
 
 // While a paper route is mounted, switch the page itself (body background,
 // colour scheme, selection colour) to paper. theme.jsx still forces the old
 // dark scheme for the legacy screens, so restore it on the way out.
 function usePaperRoot() {
   useLayoutEffect(() => {
+    installPaperTextures();
     const root = document.documentElement;
     const prevScheme = root.style.colorScheme;
     root.classList.add("paper-ui");
@@ -31,113 +27,399 @@ function usePaperRoot() {
   }, []);
 }
 
-export default function PaperLayout({ bare = false }) {
+const TodayContext = createContext({ openToday: () => {} });
+// Anything on a page can open the Today panel ("Open today's set").
+export const useToday = () => useContext(TodayContext);
+
+export default function PaperLayout() {
   usePaperRoot();
+  useDemoParams();
+  const [open, setOpen] = useState(false);
+  const openToday = useCallback(() => {
+    window.scrollTo({ top: 0, behavior: "smooth" });
+    setOpen(true);
+  }, []);
   return (
-    <div className="min-h-screen bg-paper font-sans text-ink">
-      {!bare && <TopBar />}
-      <main className={bare ? undefined : "pb-24 md:pb-0"}>
+    <TodayContext.Provider value={{ openToday }}>
+      <Sprite />
+      <TopBar open={open} setOpen={setOpen} />
+      <main>
         <Outlet />
       </main>
-      {!bare && <BottomBar />}
-    </div>
+      <BottomBar />
+    </TodayContext.Provider>
   );
 }
 
-function TopBar() {
+// Which tab is current: the room, or the room a drill belongs to.
+function useSection() {
+  const { pathname } = useLocation();
+  const m = pathname.match(/^\/(qa|dilr|varc)\b/);
+  if (m) return m[1];
+  const d = pathname.match(/^\/drill\/([^/]+)/);
+  return d ? findSkill(d[1])?.section || null : pathname === "/" ? "home" : null;
+}
+
+const TABS = [
+  { key: "qa", label: "QA", paper: "p-graph" },
+  { key: "dilr", label: "DILR", paper: "p-manila" },
+  { key: "varc", label: "VARC", paper: "p-page" },
+];
+
+// The Sprint pop-out shows once per page load, not on every route change.
+let poppedThisLoad = false;
+
+function TopBar({ open, setOpen }) {
   const viewer = useViewer();
+  const { done, sprint, sprintEntered } = useDemo();
+  const location = useLocation();
+  const section = useSection();
+  const navRef = useRef(null);
+  const sprintOpen = sprint && !sprintEntered;
+
+  // ── the pop-out that points at the Today button while a Sprint is open
+  const [pop, setPop] = useState("hidden"); // hidden | shown | out
+  const [stickerPop, setStickerPop] = useState(false);
+  const [nudge, setNudge] = useState(false);
+  const popTimer = useRef();
+  const hidePop = useCallback(() => {
+    clearTimeout(popTimer.current);
+    setPop((p) => (p === "shown" ? "out" : p));
+  }, []);
+  useEffect(() => {
+    if (pop !== "out") return;
+    const t = setTimeout(() => setPop("hidden"), 230);
+    return () => clearTimeout(t);
+  }, [pop]);
+  useEffect(() => {
+    // read the store, not this render's values: the preview params are
+    // applied in a layout effect that ran after this render
+    const s = getDemo();
+    if (poppedThisLoad || !s.sprint || s.sprintEntered || s.quiet) return;
+    poppedThisLoad = true;
+    setStickerPop(true);
+    setNudge(true);
+    setPop("shown");
+    setTimeout(() => setNudge(false), 4000);
+    popTimer.current = setTimeout(hidePop, 9000);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  useEffect(() => { if (!sprintOpen) hidePop(); }, [sprintOpen, hidePop]);
+
+  // ── the Today panel
+  const toggle = (want) => setOpen(want ?? !open);
+  useEffect(() => { if (open) hidePop(); }, [open, hidePop]);
+  useEffect(() => { if (!open) demo.settle(); }, [open]);
+  useEffect(() => { setOpen(false); }, [location.pathname, setOpen]);
+  // Back from logging in to enter the Sprint: open the panel on the ticket.
+  useEffect(() => {
+    if (location.state?.openToday) setOpen(true);
+  }, [location.state, setOpen]);
+  useEffect(() => {
+    if (!open) return;
+    // composedPath, not target.closest: clicking Start swaps the button out
+    // before this runs, and a detached button has no ancestors left to find
+    const onClick = (e) => {
+      const inside = e.composedPath().some((el) => el.matches?.(".p-leaf-pop, .p-daily, [data-open-daily]"));
+      if (!inside) setOpen(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        navRef.current?.querySelector(".p-daily")?.focus();
+      }
+    };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open, setOpen]);
+
+  const n = DAILY.filter((d) => done[d.key]).length;
+  const allDone = n === 3;
+  const streak = viewer.kind === "guest" ? (allDone ? 1 : 0) : STREAK_BEFORE_TODAY + (allDone ? 1 : 0);
+
   return (
-    <header className="sticky top-0 z-40 border-b border-rule bg-paper">
-      <div className="mx-auto flex h-16 max-w-[1080px] items-center gap-10 px-5 sm:px-8">
-        <Wordmark />
-        <nav aria-label="Main" className="hidden items-center gap-8 md:flex">
-          {LINKS.map((l) => (
-            <NavLink
-              key={l.to}
-              to={l.to}
-              end={l.end}
-              className={({ isActive }) =>
-                cx(
-                  "relative py-2 text-[15px] no-underline transition-colors",
-                  isActive
-                    ? "font-medium text-ink after:absolute after:inset-x-0 after:-bottom-[13px] after:h-[2px] after:bg-pen"
-                    : "text-ink-soft hover:text-ink"
-                )
-              }
+    <header className="p-nav" ref={navRef}>
+      <div className="p-nav__bar">
+        <Link className="p-wordmark" to="/">Graspr</Link>
+        <nav className="p-tabs" aria-label="Sections">
+          {TABS.map((t) => (
+            <Link
+              key={t.key}
+              to={`/${t.key}`}
+              className={cx("p-tab", `p-tab--${t.key}`, t.paper)}
+              aria-current={section === t.key ? "page" : undefined}
             >
-              {l.label}
-            </NavLink>
+              {t.label}
+            </Link>
           ))}
         </nav>
-        <div className="ml-auto flex items-center gap-5">
-          <Tally viewer={viewer} />
+        <div className="p-nav__right">
+          <Countdown />
+          <div className="p-daily-wrap">
+            <TodayButton
+              open={open}
+              onClick={(e) => { e.stopPropagation(); toggle(); }}
+              done={done}
+              n={n}
+              streak={streak}
+              sprintOpen={sprintOpen}
+              stickerPop={stickerPop}
+              nudge={nudge}
+            />
+            {pop !== "hidden" && (
+              <div className={cx("p-sprint-pop", pop === "out" && "is-out")} role="status">
+                <button className="p-sprint-pop__body" type="button" onClick={(e) => { e.stopPropagation(); toggle(true); }}>
+                  <span className="p-sprint-pop__ic" aria-hidden="true"><Icon name="bolt" /></span>
+                  <span>
+                    <span className="p-sprint-pop__t">The Weekly Sprint is on today</span>
+                    <span className="p-sprint-pop__r">12 questions in 20 minutes. It's open till midnight.</span>
+                  </span>
+                </button>
+                <button className="p-sprint-pop__x" type="button" aria-label="Dismiss" onClick={hidePop}>
+                  <Icon name="x" />
+                </button>
+              </div>
+            )}
+          </div>
           {viewer.kind === "user" ? (
-            <Link
-              to="/profile"
-              aria-label={`Profile (${viewer.name})`}
-              className="grid h-9 w-9 place-items-center rounded-full border border-rule-strong bg-sheet font-display text-[17px] text-ink no-underline hover:border-ink-soft"
-            >
+            <Link className="p-me" to="/profile" aria-label={`Your profile (${viewer.name})`}>
               {viewer.name.charAt(0).toUpperCase()}
             </Link>
           ) : (
-            <Button variant="secondary" to="/login" className="min-h-[38px] px-4 text-[14px]">
-              Log in
-            </Button>
+            <Button variant="line" size="sm" to="/login" state={{ from: location.pathname }}>Log in</Button>
           )}
         </div>
       </div>
+      {open && <TodayPanel viewer={viewer} n={n} streak={streak} />}
     </header>
   );
 }
 
-// Streak and points, kept small in the bar. Hidden until there's something
-// to show, so a first-time visitor isn't greeted by two zeros.
-function Tally({ viewer }) {
-  if (!viewer.streak && !viewer.points) return null;
+// ── CAT countdown: weeks, then days, then months ────────────────
+// CAT is usually on the last Sunday of November. The 2027 date isn't out
+// yet, so this counts to 28 November 2027.
+const CAT_DATE = Date.UTC(2027, 10, 28);
+const UNITS = ["weeks", "days", "months"];
+function Countdown() {
+  const [idx, setIdx] = useState(0);
+  const days = Math.max(0, Math.ceil((CAT_DATE - Date.now()) / 864e5));
+  const u = UNITS[idx];
+  const n = u === "days" ? days : u === "weeks" ? Math.round(days / 7) : Math.round(days / 30.44);
+  const word = n === 1 ? u.slice(0, -1) : u;
   return (
-    <div className="flex items-center gap-4 text-[14px] text-ink-soft">
-      {viewer.streak > 0 && (
-        <span title="Days in a row you've finished today's three">
-          <span className="font-mono font-medium text-ink">{viewer.streak}</span>
-          <span className="hidden sm:inline">-day streak</span>
-          <span className="sm:hidden"> days</span>
+    <button
+      className="p-count"
+      type="button"
+      onClick={() => setIdx((i) => (i + 1) % 3)}
+      title="Counting down to 28 November 2027. CAT is usually on the last Sunday of November and the 2027 date isn't out yet. Click to change units."
+      aria-label={`${n} ${word} to CAT 2027. Click to show it in ${UNITS[(idx + 1) % 3]}.`}
+    >
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+        <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
+        <path d="M3.5 10h17M8 3v4M16 3v4" />
+      </svg>
+      <span className="p-count__lines" aria-hidden="true">
+        <span className="p-count__n">{n}</span>
+        <span className="p-count__u">{word} to CAT</span>
+      </span>
+    </button>
+  );
+}
+
+// ── The Today button: a box per section, then the streak ────────
+function TodayButton({ open, onClick, done, n, streak, sprintOpen, stickerPop, nudge }) {
+  const { fresh } = useDemo();
+  return (
+    <button
+      className={cx("p-daily", n === 3 && "is-complete", nudge && "is-nudge")}
+      type="button"
+      aria-expanded={open}
+      aria-controls="today-panel"
+      aria-label={`Today's set: ${n} of 3 done${streak ? `, ${streak} day streak` : ""}${sprintOpen ? ". The Weekly Sprint is open" : ""}. Open`}
+      onClick={onClick}
+    >
+      <span className="p-daily__word" aria-hidden="true">Today</span>
+      <span className="p-dboxes" aria-hidden="true">
+        {DAILY.map((d) => (
+          <span key={d.key} className={cx("p-dbox", `p-dbox--${d.key}`, d.paper, done[d.key] && "is-done")}>
+            {d.label.charAt(0)}
+            {done[d.key] && <Tick fresh={fresh === d.key} />}
+          </span>
+        ))}
+      </span>
+      <span className="p-daily__sep" aria-hidden="true" />
+      <span className="p-daily__streak" aria-hidden="true">
+        <Icon name="flame" className="p-flame" />
+        {streak}
+      </span>
+      {sprintOpen && (
+        <span className={cx("p-daily__sprint", stickerPop && "is-pop")} aria-hidden="true">
+          <Icon name="bolt" />
         </span>
       )}
-      <span title="Points: spend them on streak freezes and repairs">
-        <span className="font-mono font-medium text-ink">{viewer.points}</span> points
-      </span>
+    </button>
+  );
+}
+
+// ── The Today panel: a tear-off calendar page, then the Sprint ticket ──
+function istNow() {
+  const now = new Date();
+  const p = {};
+  new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "long", day: "numeric", month: "long", year: "numeric" })
+    .formatToParts(now)
+    .forEach((x) => { p[x.type] = x.value; });
+  const short = new Intl.DateTimeFormat("en-GB", { timeZone: TZ, weekday: "short" }).format(now);
+  p.dow = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].indexOf(short);
+  return p;
+}
+
+function TodayPanel({ viewer, n, streak }) {
+  const ref = useRef(null);
+  useEffect(() => {
+    ref.current?.querySelector("button, a")?.focus({ preventScroll: true });
+  }, []);
+  // Start and "Enter the Sprint" disappear once pressed, so keep focus in
+  // the panel rather than letting it fall back to the page
+  const keepFocus = () => ref.current?.focus({ preventScroll: true });
+  return (
+    <div className="p-leaf-pop" id="today-panel" ref={ref} tabIndex={-1} role="region" aria-label="Today">
+      <Leaf viewer={viewer} n={n} streak={streak} keepFocus={keepFocus} />
+      <Ticket viewer={viewer} keepFocus={keepFocus} />
     </div>
   );
 }
 
-function BottomBar() {
+function Leaf({ viewer, n, streak, keepFocus }) {
+  const { done, fresh } = useDemo();
+  const t = istNow();
+  const guest = viewer.kind === "guest";
+  const left = DAILY.filter((d) => !done[d.key]).map((d) => d.label);
+  const allFresh = n === 3 && DAILY.some((d) => d.key === fresh);
+  let msg;
+  if (n === 3) msg = guest ? "All three done. Log in to keep this streak and see the solutions." : `All three done. That's ${streak} days in a row.`;
+  else if (n === 0) msg = "Do them in any order. Your streak goes up when all three are done.";
+  else msg = `${n} of 3 done. Finish ${left.join(" and ")} today ${guest ? "to start a streak." : `to make it ${STREAK_BEFORE_TODAY + 1} days in a row.`}`;
+  const before = guest ? 0 : STREAK_BEFORE_TODAY;
   return (
-    <nav
-      aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-sheet md:hidden"
-      style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
-    >
-      <ul className="grid grid-cols-4">
-        {LINKS.map(({ to, label, icon: Icon, end }) => (
-          <li key={to}>
-            <NavLink
-              to={to}
-              end={end}
-              className={({ isActive }) =>
-                cx(
-                  "relative flex h-[60px] flex-col items-center justify-center gap-1 text-[12px] no-underline",
-                  isActive
-                    ? "font-medium text-pen before:absolute before:inset-x-5 before:top-0 before:h-[2px] before:bg-pen"
-                    : "text-ink-soft"
-                )
-              }
-            >
-              <Icon size={21} strokeWidth={1.6} aria-hidden="true" />
-              {label}
-            </NavLink>
+    <div className="p-leaf">
+      <div className="p-leaf__date">
+        <span className="p-leaf__num">{t.day}</span>
+        <span>
+          <span className="p-leaf__month">{t.month} {t.year}</span>
+          <span className="p-leaf__day">{t.weekday}</span>
+        </span>
+        <span className="p-leaf__stampslot">
+          {n === 3 && <Stamp fresh={allFresh} small="in a row">{streak} days</Stamp>}
+        </span>
+      </div>
+      <ul className="p-leaf__rows" aria-label="Today's set">
+        {DAILY.map((d) => (
+          <li key={d.key} className="p-lrow">
+            <span className={cx("p-lrow__sw", d.paper, `p-sw--${d.key}`)} aria-hidden="true">{d.label}</span>
+            <span className="p-lrow__txt">
+              <span className="sr-only">{d.label}</span>
+              <span className="p-lrow__skill">{d.skill}</span>
+              <span className="p-lrow__est">{done[d.key] ? `Median ${d.median}` : d.est}</span>
+            </span>
+            {done[d.key] ? (
+              <span className="p-lrow__done"><Tick fresh={fresh === d.key} label="Done" />{d.time}</span>
+            ) : (
+              // TODO(M5): open the daily item. For now it marks it done so the panel can be reviewed.
+              <Button size="sm" onClick={() => { demo.finishDaily(d.key); keepFocus(); }}>Start</Button>
+            )}
           </li>
         ))}
       </ul>
+      <div className="p-leaf__foot">
+        <p className="p-leaf__msg">{msg}</p>
+        <ol className="p-week" aria-label="This week">
+          {["M", "T", "W", "T", "F", "S", "S"].map((L, i) => {
+            const isToday = i === t.dow;
+            const ticked = i < t.dow ? t.dow - i <= before : isToday && n === 3;
+            return (
+              <li key={i} className={cx(isToday && "is-today", i > t.dow && "is-future")}>
+                <span>{L}</span>
+                <span className="p-wk">{ticked && <Tick fresh={isToday && allFresh} />}</span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </div>
+  );
+}
+
+function nextSunday() {
+  const n = (6 - istNow().dow + 7) % 7 || 7;
+  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(Date.now() + n * 864e5));
+}
+
+function Ticket({ viewer, keepFocus }) {
+  const { sprint, sprintEntered, fresh } = useDemo();
+  const live = sprint && !sprintEntered;
+  let body;
+  if (!sprint) {
+    body = (
+      <>
+        <p className="p-ticket__s">Next one is on Sunday, {nextSunday()}</p>
+        <p className="p-ticket__r">Everyone gets the same 12 questions and 20 minutes to do them. It opens at midnight.</p>
+        <Button variant="line" size="sm" to="/sprint">Last week's results</Button>
+      </>
+    );
+  } else if (sprintEntered) {
+    body = (
+      <>
+        <p className="p-ticket__s">Your answers are in</p>
+        <p className="p-ticket__r">Results and solutions open at midnight, when the Sprint closes.</p>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <p className="p-ticket__s">On now, till midnight</p>
+        <p className="p-ticket__r">Everyone gets the same 12 questions and 20 minutes to do them. You get one try.</p>
+        {viewer.kind === "guest" ? (
+          <Button variant="ink" size="sm" to="/login?why=sprint">Log in to enter</Button>
+        ) : (
+          // TODO(M8): open the Sprint runner.
+          <Button variant="ink" size="sm" onClick={() => { demo.enterSprint(); keepFocus(); }}>Enter the Sprint</Button>
+        )}
+      </>
+    );
+  }
+  return (
+    <div className={cx("p-ticket", live && "is-live")}>
+      <Art name="watch" className="p-ticket__art" />
+      <div>
+        <p className="p-ticket__k"><Icon name="bolt" />Weekly Sprint</p>
+        {body}
+      </div>
+      {sprint && sprintEntered && <Stamp fresh={fresh === "sprint"}>Entered</Stamp>}
+    </div>
+  );
+}
+
+// ── Phone bottom bar ─────────────────────────────────────────────
+function BottomBar() {
+  const section = useSection();
+  return (
+    <nav className="p-bbar" aria-label="Sections">
+      <Link className="p-b-home" to="/" aria-current={section === "home" ? "page" : undefined}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" aria-hidden="true">
+          <path d="M4 10.5 12 4l8 6.5V20h-5v-6H9v6H4z" />
+        </svg>
+        Home
+      </Link>
+      {TABS.map((t) => (
+        <Link key={t.key} to={`/${t.key}`} className={cx(`p-tab--${t.key}`, t.paper)} aria-current={section === t.key ? "page" : undefined}>
+          {t.label}
+        </Link>
+      ))}
     </nav>
   );
 }
+

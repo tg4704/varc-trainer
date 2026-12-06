@@ -39,8 +39,10 @@ import NotFound from "./pages/NotFound.jsx";
 // ── Revamp (MVP_PLAN.md): the paper app. New screens live in src/screens,
 // the design system in src/paper. Old pages above stay until M14 deletes them.
 import PaperLayout from "./paper/PaperLayout.jsx";
-import Today from "./screens/today/Today.jsx";
+import Home from "./screens/home/Home.jsx";
+import Room from "./screens/rooms/Room.jsx";
 import DrillPage from "./screens/drill/DrillPage.jsx";
+import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import Placeholder from "./screens/Placeholder.jsx";
 
@@ -150,16 +152,19 @@ function AppShell() {
     <Routes>
       {/* ── Paper app (revamp, MVP_PLAN.md §3.17) ─────────────────────── */}
       <Route element={<PaperLayout />}>
-        <Route path="/" element={<Today />} />
-        <Route path="/practice" element={<Placeholder page="practice" />} />
-        <Route path="/daily" element={<Placeholder page="daily" />} />
-        <Route path="/sprint" element={<Placeholder page="sprint" />} />
-        <Route path="/mocks" element={<Placeholder page="mocks" />} />
-      </Route>
-      {/* full-screen paper pages: no main nav */}
-      <Route element={<PaperLayout bare />}>
+        <Route path="/" element={<Home />} />
+        <Route path="/qa" element={<Room section="qa" />} />
+        <Route path="/dilr" element={<Room section="dilr" />} />
+        <Route path="/varc" element={<Room section="varc" />} />
         <Route path="/drill/:skillId" element={<DrillPage />} />
+        <Route path="/drill/:skillId/result" element={<ResultPage />} />
         <Route path="/login" element={<PaperLogin />} />
+        <Route path="/sprint" element={<Placeholder page="sprint" />} />
+        {/* the skill list now lives in the section rooms; the daily and the
+            Sprint in the top bar's Today panel; Mock Doctor's home is open */}
+        <Route path="/practice" element={<Navigate to="/" replace />} />
+        <Route path="/daily" element={<Navigate to="/" replace />} />
+        <Route path="/mocks" element={<Navigate to="/" replace />} />
       </Route>
 
       {/* ── Legacy app (deleted in M14) ───────────────────────────────── */}
