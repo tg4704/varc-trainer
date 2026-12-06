@@ -380,9 +380,10 @@ Mock Doctor needs login (personal data). Guests see a sample report.
 
 ### 3.17 Pages and navigation
 
-**Top bar (revised 2026-12-05, drawn in `design/graspr-concept.html`):** the Graspr wordmark on the
-left, one tab per section (QA, DILR, VARC) in the centre, and on the right the CAT countdown button,
-the Today button and a profile chip (or "Log in"). There's no Today tab and no Today page, and no
+**Top bar (revised 2026-12-05, drawn in `design/graspr-concept.html`; countdown moved 2026-12-06):**
+on the left the Graspr wordmark and the CAT countdown button, one tab per section (QA, DILR, VARC)
+dead centre on the page, and on the right the Today button and a profile chip (or "Log in"). The
+left and right groups are about the same width, so the tabs look centred in the bar as well. There's no Today tab and no Today page, and no
 text links in the bar: Weekly Sprint moved into the Today panel and Mock Doctor's place is open
 (§3.12, §3.13).
 
@@ -1177,7 +1178,18 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     `/drill/:skillId/result`, so the wall's back button has somewhere to return to.
   - In the drill, a guest who picks wrong sees the cross but not the right option or the working
     (D5). The concept showed both to everyone.
-  - `/practice`, `/daily` and `/mocks` redirect to `/`. `/sprint` is a stand-in page until M8,
+  - `/practice`, `/daily` and `/mocks` redirect to `/`. `/sprint` is a stand-in page until M11,
     because the ticket's "Last week's results" button links to it.
   - The rough-work pad clears when the next question comes up.
   - The Sprint pop-out shows once per page load, not on every route change.
+- 2026-12-06: Top bar and grid-paper fixes after the user's review. (1) The CAT countdown moved
+  from the right group to sit beside the wordmark. With it on the right, the right group was about
+  450px against a 70px wordmark, so page-centred tabs looked off-balance and ran into the
+  countdown between 1280 and 1366px wide. Now both sides are about 265px and the tabs stay on the
+  page's centre line. The bar narrows in steps: slimmer tabs at 1080px, the word "Today" goes at
+  960px, the countdown folds onto two lines at 880px, and below 821px the tabs move to the bottom
+  bar. (2) Body text written straight onto graph paper is now Barlow 500 in ink, with a halo in
+  the paper's colour so the grid lines stop short of the letters (as map labels do over contour
+  lines). (3) Fixed while checking: on a 360px phone a guest's "Log in" button was cut off, and
+  the QA skill cards were forcing the page to 392px wide on phones; a narrow card now moves "Last
+  10" onto its own line.

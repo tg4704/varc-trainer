@@ -144,7 +144,12 @@ function TopBar({ open, setOpen }) {
   return (
     <header className="p-nav" ref={navRef}>
       <div className="p-nav__bar">
-        <Link className="p-wordmark" to="/">Graspr</Link>
+        {/* left: the brand and the exam clock. right: your day and your account.
+            The two sides weigh about the same, so the tabs can sit dead centre. */}
+        <div className="p-nav__left">
+          <Link className="p-wordmark" to="/">Graspr</Link>
+          <Countdown />
+        </div>
         <nav className="p-tabs" aria-label="Sections">
           {TABS.map((t) => (
             <Link
@@ -158,7 +163,6 @@ function TopBar({ open, setOpen }) {
           ))}
         </nav>
         <div className="p-nav__right">
-          <Countdown />
           <div className="p-daily-wrap">
             <TodayButton
               open={open}
