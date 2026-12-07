@@ -371,3 +371,100 @@ Expected: wide tables scroll horizontally within their card (no clipped
 Cost/Status columns) instead of overflowing the page.
 
 - [ ] Pass
+
+---
+
+# Revamp M2: platform core (2026-12-06)
+
+These cover the skill gym on the `revamp` branch: guest play, the login
+wall, email-code sign-in and moving a guest's progress into the account.
+Use a private window for the guest tests, so you start as a new guest. In
+dev, the 6-digit login code is printed in the server log (search for
+"login code").
+
+## 22. A guest plays a rapid-fire round
+
+1. In a private window, open `/drill/qa-squares`.
+2. Answer 10 questions. Get one or two wrong on purpose.
+
+Expected: no login is asked for. A right answer moves on by itself after a
+tick; a wrong one shows a cross and also moves on, without the answer. The
+result page shows your score in red pen, a tick or cross per question,
+"over par" on slow ones, and "Log in to see the answer" on wrong ones. The
+main button reads "Log in to keep practising".
+
+- [ ] Pass
+
+## 23. The guest limit holds
+
+1. Still as that guest, open `/drill/qa-squares` again.
+
+Expected: you go straight to the "Log in to solve more" wall, showing the
+skill's name and par. Other skills still play (try `/drill/qa-primes`).
+
+- [ ] Pass
+
+## 24. Email-code sign-in moves the guest's work into the account
+
+1. From the result page in test 22, click "Log in to see the answer".
+2. Enter a new email address and press "Send me a code".
+3. Type a wrong code, then the right one from the server log.
+
+Expected: the wrong code says how many tries are left and clears the
+boxes. The right one logs you in as soon as the sixth digit is in, and you
+land back on the same result page with "You're in" in pencil. Wrong
+answers now show the right answer and "The working". The level and the
+points from the guest round are still there.
+
+- [ ] Pass
+
+## 25. The three answer formats, signed in
+
+1. Play `/drill/qa-squares` (typed numbers), `/drill/qa-primes` (Y and N
+   keys) and `/drill/qa-trick-mul` (keys 1 to 4, then Enter).
+
+Expected: each checks your answer right away. Signed in, a wrong answer
+shows the working before you move on. Getting 8 of your last 10 right at a
+level, with a median time at or under par, stamps "Level N" in the top bar
+and adds 5 points. The result page offers
+"5 more" or "10 more" and a "Try next" note.
+
+- [ ] Pass
+
+## 26. Google sign-in comes back to the same page
+
+1. As a guest, play a round, then click "Log in to see the answer".
+2. Use "Continue with Google".
+
+Expected: after Google you land back on the result page with the answers
+shown, not on the home page or a username page. Cancelling at Google
+brings you to `/login` with a plain message about it.
+
+- [ ] Pass
+
+## 27. Phone layout of the drill
+
+1. At 375px, open `/drill/qa-primes` and a result page.
+
+Expected: the Prime and Not prime buttons both fit inside the sheet, the
+page doesn't scroll sideways, and the bottom bar is visible. The result's
+stats strip is a tidy two-by-two grid with no empty box.
+
+- [ ] Pass
+
+## 28. Every Mental Gym skill plays (M3)
+
+1. Open `/qa` and start each Mental Gym skill once: Squares, Cubes,
+   Fractions, Prime or not?, Factorise, Multiply fast, Divisibility, Unit
+   digits, Percent chains, Powers and logs, Triplets.
+2. Answer one question right and one wrong in each.
+
+Expected: no skill card says "Questions coming soon". Each skill marks your
+answer and, when signed in, shows working that uses that question's
+numbers. Wordy prompts ("Unit digit of 7¹³") show as a sentence, without an
+"=" after them. Percent chains shows a "%" after the box. On a phone, a +/−
+button sits beside Check on non-rapid typed questions and adds or removes a
+minus sign.
+
+- [ ] Pass
+

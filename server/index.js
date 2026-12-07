@@ -6,7 +6,7 @@ const compression = require("compression");
 const path = require("path");
 const fs = require("fs");
 const logger = require("./logger");
-const { apiLimiter } = require("./lib/rateLimiters");
+const { apiLimiter, guestIpLimiter } = require("./lib/rateLimiters");
 
 // ── Sentry (error monitoring) - init before anything else ────────────────────
 // @sentry/node v8: init() wires automatic instrumentation (uncaught exceptions,
@@ -362,6 +362,10 @@ app.use("/api/admin", require("./routes/admin"));
 app.use("/api/coach", require("./routes/coach"));
 app.use("/api/billing", require("./routes/billing"));
 app.use("/api/bulletins", require("./routes/bulletins"));
+// Skill-gym revamp (MVP_PLAN.md §3.20). Guests use these too, so each guest
+// IP also gets a ceiling of its own (rateLimiters.js, guestIpLimiter).
+app.use("/api/skills", guestIpLimiter, require("./routes/skills"));
+app.use("/api/drill", guestIpLimiter, require("./routes/drill"));
 
 // ── Serve React build in production ──────────────────────────────────────────
 // When Railway runs `npm run build` for the client, the output lands at client/dist/.

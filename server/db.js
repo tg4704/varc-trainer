@@ -587,6 +587,11 @@ async function schemaIsStale() {
       )
     `);
 
+    // Skill-gym revamp tables (MVP_PLAN.md §3.19), then the written items
+    // the bank skills need to be playable.
+    await require("./revampSchema").createRevampTables(db);
+    await require("./skills/bank").seedBankItems(db);
+
     await seedQuestions();
     await bootstrapAdmins();
     console.log("[db] Database initialised.");

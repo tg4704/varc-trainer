@@ -1,0 +1,262 @@
+// The drill runner's API (MVP_PLAN.md §3.4, §3.5, §3.20).
+//
+//   POST /api/drill/:skillId/next   a question and its signed rep token,
+//                                   or { gated: true } past a guest's limit
+//   POST /api/drill/answer          check one answer; users also get the
+//                                   answer and the working, guests only ✓/✗
+//   GET  /api/drill/reveal?repIds=  after logging in: the answers and the
+//                                   working for reps made as a guest
+//
+// Answers are always checked here. The client never gets an answer before it
+// submits, and a guest never gets one at all (D5).
+const express = require("express");
+const router = express.Router();
+const db = require("../db");
+const { identify, requireOwner, ownerCols, ownerWhere } = require("../lib/owner");
+const { validateBody, z } = require("../lib/validate");
+const repToken = require("../lib/repToken");
+const { makeRng, newSeed } = require("../lib/rng");
+const { getSkill, generatorFor, parFor, isRapid, guestLimit } = require("../skills/registry");
+const { check, answerText } = require("../skills/formats");
+const { pickItem } = require("../skills/bank");
+const { readyToLevelUp, isMastered, MAX_LEVEL } = require("../skills/levels");
+const points = require("../skills/points");
+const { guestUsage } = require("./skills");
+
+const nextSchema = z.object({
+  level: z.number().int().min(1).max(MAX_LEVEL).optional(),
+  // keys of the generated items already in this drill, so it doesn't repeat
+  avoid: z.array(z.string().max(40)).max(30).optional(),
+  // ids of the bank items already handed out in this drill
+  exclude: z.array(z.number().int().positive()).max(50).optional(),
+});
+
+const answerSchema = z.object({
+  token: z.string().min(10).max(600),
+  response: z.object({
+    index: z.number().int().optional(),
+    value: z.union([z.string().max(40), z.number()]).optional(),
+    yes: z.boolean().optional(),
+  }),
+  timeMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).optional(),
+});
+
+async function skillRow(owner, skillId) {
+  const w = ownerWhere(owner, 1);
+  return db.get(`SELECT * FROM user_skills WHERE ${w.sql} AND skill_id = $2`, [w.param, skillId]);
+}
+
+// Rebuild what a token points at: a generated item from its seed, or a
+// written item from its row.
+async function rebuild(p) {
+  if (p.i) {
+    const row = await db.get("SELECT id, format, payload_json, answer_json, explanation_json FROM items WHERE id = $1", [p.i]);
+    if (!row) return null;
+    return { format: row.format, prompt: row.payload_json, answer: row.answer_json, explanation: row.explanation_json };
+  }
+  const gen = generatorFor(p.s);
+  if (!gen || !p.l || p.r == null) return null;
+  return gen.generate(p.l, makeRng(p.r));
+}
+
+const solution = (item) => ({
+  answer: item.answer,
+  answerText: answerText(item.format, item.prompt, item.answer),
+  explanation: item.explanation || null,
+});
+
+// ── POST /api/drill/:skillId/next ────────────────────────────────────────────
+router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), async (req, res, next) => {
+  try {
+    const skill = getSkill(req.params.skillId);
+    if (!skill) return res.status(404).json({ error: "No such skill" });
+    const owner = req.owner;
+    const levelled = skill.kind === "levelled";
+    const us = levelled ? await skillRow(owner, skill.id) : null;
+    const unlocked = us?.unlocked_level || 1;
+    const level = levelled ? Math.min(req.body.level || unlocked, unlocked) : null;
+
+    const usage = await guestUsage(owner, skill, level);
+    if (usage && usage.left <= 0) return res.json({ gated: true, limit: usage.limit });
+
+    let item;
+    let payload;
+    if (levelled) {
+      const gen = generatorFor(skill.id);
+      if (!gen) return res.status(409).json({ error: "This skill's questions aren't written yet", notReady: true });
+      const avoid = new Set(req.body.avoid || []);
+      let seed;
+      for (let tries = 0; tries < 12; tries++) {
+        seed = newSeed();
+        item = gen.generate(level, makeRng(seed));
+        if (!avoid.has(item.key)) break;
+      }
+      payload = { s: skill.id, l: level, r: seed, i: null, c: "practice" };
+    } else {
+      const row = await pickItem(db, skill.id, owner, req.body.exclude || []);
+      if (!row) return res.status(409).json({ error: "This skill's questions aren't written yet", notReady: true });
+      item = { format: row.format, prompt: row.payload_json, itemId: row.id };
+      payload = { s: skill.id, l: null, r: null, i: row.id, c: "practice" };
+    }
+
+    const { token } = repToken.issue(payload);
+    res.json({
+      token,
+      skillId: skill.id,
+      format: item.format,
+      prompt: item.prompt,
+      key: item.key || null,
+      itemId: item.itemId || null,
+      level,
+      par: parFor(skill, level),
+      rapid: isRapid(skill, level),
+      guestLeft: usage ? usage.left : null,
+    });
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ── POST /api/drill/answer ───────────────────────────────────────────────────
+router.post("/answer", identify, requireOwner, validateBody(answerSchema), async (req, res, next) => {
+  try {
+    const p = repToken.verify(req.body.token);
+    if (!p) return res.status(400).json({ error: "This question has expired. Load a new one.", expired: true });
+    const skill = getSkill(p.s);
+    if (!skill) return res.status(400).json({ error: "No such skill" });
+    const owner = req.owner;
+
+    const item = await rebuild(p);
+    if (!item) return res.status(400).json({ error: "That question can't be found any more", expired: true });
+
+    const result = check(item.format, item.answer, req.body.response);
+    if (result.error) return res.status(400).json({ error: result.error });
+
+    // the guest limit, enforced here as well as in /next (D6)
+    if (owner.kind === "guest" && p.c === "practice") {
+      const usage = await guestUsage(owner, skill, p.l);
+      if (usage.left <= 0) return res.status(403).json({ gated: true, error: "Log in to keep practising" });
+    }
+
+    // The client times the question from when it showed it; it can't claim
+    // longer than the token has existed (the next question is prefetched, so
+    // the token can be older than what's on screen).
+    const elapsed = Math.max(0, Date.now() - p.t);
+    const timeMs = Math.min(req.body.timeMs ?? elapsed, elapsed + 1000);
+
+    const [u, g] = ownerCols(owner);
+    const ins = await db.get(
+      `INSERT INTO reps (user_id, guest_id, skill_id, level, item_id, seed, context, response_json, is_correct, time_ms, token_nonce)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+       ON CONFLICT (token_nonce) DO NOTHING
+       RETURNING id`,
+      [u, g, skill.id, p.l, p.i, p.r, p.c || "practice", JSON.stringify(result.response), result.ok, timeMs, p.n]
+    );
+    if (!ins) return res.status(409).json({ error: "That question was already answered" });
+    const repId = Number(ins.id);
+
+    let earned = result.ok ? await points.awardRep(owner, repId) : 0;
+    const progress = await afterRep(owner, skill, p.l);
+    earned += progress.points;
+
+    const body = {
+      repId,
+      correct: result.ok,
+      timeMs,
+      level: progress.level,
+      levelUp: progress.levelUp,
+      mastered: progress.mastered,
+      points: earned,
+    };
+    if (owner.kind === "user") Object.assign(body, solution(item));
+    res.json(body);
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Levels and mastery after a rep (§3.3). Levelled skills move up when the
+// last 10 at the unlocked level are good enough; replaying a lower level
+// never moves anything. Bank skills get marked mastered once.
+async function afterRep(owner, skill, repLevel) {
+  const [u, g] = ownerCols(owner);
+  const w = ownerWhere(owner, 1);
+  await db.run(
+    `INSERT INTO user_skills (user_id, guest_id, skill_id) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING`,
+    [u, g, skill.id]
+  );
+  const us = await skillRow(owner, skill.id);
+  const out = { level: skill.kind === "levelled" ? us.unlocked_level : null, levelUp: null, mastered: false, points: 0 };
+
+  if (skill.kind === "levelled") {
+    if (repLevel !== us.unlocked_level || us.unlocked_level >= MAX_LEVEL) return out;
+    const recent = await db.all(
+      `SELECT is_correct AS correct, time_ms AS "timeMs" FROM reps
+       WHERE ${w.sql} AND skill_id = $2 AND level = $3 ORDER BY id DESC LIMIT 10`,
+      [w.param, skill.id, repLevel]
+    );
+    if (!readyToLevelUp(recent, parFor(skill, repLevel))) return out;
+    const to = repLevel + 1;
+    // guarded so two answers landing together can't both level up
+    const up = await db.run(
+      `UPDATE user_skills SET unlocked_level = $3, level = $3, updated_at = NOW()
+       WHERE ${w.sql} AND skill_id = $2 AND unlocked_level = $4`,
+      [w.param, skill.id, to, repLevel]
+    );
+    if (up.rowCount) {
+      out.level = to;
+      out.levelUp = { from: repLevel, to };
+      out.points = await points.awardLevel(owner, skill.id, to);
+    }
+    return out;
+  }
+
+  if (us.mastered_at) return { ...out, mastered: true };
+  const rule = skill.mastery || { window: 15, need: 12 };
+  const recent = await db.all(
+    `SELECT is_correct AS correct, time_ms AS "timeMs" FROM reps
+     WHERE ${w.sql} AND skill_id = $2 ORDER BY id DESC LIMIT ${rule.window}`,
+    [w.param, skill.id]
+  );
+  if (!isMastered(recent, skill.par, rule)) return out;
+  const m = await db.run(
+    `UPDATE user_skills SET mastered_at = NOW(), updated_at = NOW()
+     WHERE ${w.sql} AND skill_id = $2 AND mastered_at IS NULL`,
+    [w.param, skill.id]
+  );
+  if (m.rowCount) {
+    out.mastered = true;
+    out.points = await points.awardMastered(owner, skill.id);
+  }
+  return out;
+}
+
+// ── GET /api/drill/reveal?repIds=1,2,3 ───────────────────────────────────────
+// Only for signed-in users, and only their own reps. Guest reps become the
+// user's when they sign in (skills/merge.js), so this is how the result page
+// shows the answers after the login wall.
+router.get("/reveal", identify, async (req, res, next) => {
+  try {
+    if (req.owner?.kind !== "user") return res.status(401).json({ error: "Log in to see the answers" });
+    const ids = String(req.query.repIds || "")
+      .split(",")
+      .map((x) => Number(x))
+      .filter((x) => Number.isSafeInteger(x) && x > 0)
+      .slice(0, 20);
+    if (!ids.length) return res.json({ reps: [] });
+    const rows = await db.all(
+      "SELECT id, skill_id, level, item_id, seed FROM reps WHERE user_id = $1 AND id = ANY($2::bigint[])",
+      [req.owner.userId, ids]
+    );
+    const reps = [];
+    for (const r of rows) {
+      const item = await rebuild({ s: r.skill_id, l: r.level, r: r.seed == null ? null : Number(r.seed), i: r.item_id });
+      if (item) reps.push({ repId: Number(r.id), prompt: item.prompt, format: item.format, ...solution(item) });
+    }
+    res.json({ reps });
+  } catch (e) {
+    next(e);
+  }
+});
+
+module.exports = router;

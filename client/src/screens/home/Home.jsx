@@ -7,13 +7,34 @@ import PageMeta from "../../components/PageMeta.jsx";
 import { useToday } from "../../paper/PaperLayout.jsx";
 import { Band, Button, Icon, Stamp, Torn, cx } from "../../paper/ui.jsx";
 import { Tick, Ring } from "../../paper/marks.jsx";
-import { QA, DILR, VARC } from "../demo.js";
+import { useSkills } from "../data.js";
 import { TitleBlock, PuzzleCard, CatalogueCard } from "../rooms/cards.jsx";
+
+// The cards shown in each band: the playable ones first.
+const BAND = {
+  qa: ["qa-squares", "qa-primes", "qa-trick-mul"],
+  dilr: ["dilr-translate", "dilr-grid"],
+  varc: ["varc-main-point", "varc-inference"],
+};
+
+// The example card in "Every skill works the same way". It's a drawing of a
+// card, not anyone's real progress.
+const EXAMPLE = {
+  id: "qa-squares",
+  name: "Squares and roots",
+  group: "Mental Gym",
+  kind: "levelled",
+  stats: { playable: true, state: "progress", par: 4, unlocked: 2, last10: [1, 1, 0, 1, 1, 1, 0, 1] },
+};
 
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
 export default function Home() {
   const { openToday } = useToday();
+  const { data } = useSkills();
+  const byId = new Map((data?.skills || []).map((x) => [x.id, x]));
+  const pick = (section) => BAND[section].map((id) => byId.get(id)).filter(Boolean);
+  const dilrAll = (data?.skills || []).filter((x) => x.section === "dilr");
   return (
     <>
       <PageMeta
@@ -54,7 +75,7 @@ export default function Home() {
               <Button variant="ink" to="/qa">See all 29 QA skills</Button>
             </div>
             <div className="p-band__items">
-              {[QA[0], QA[3], QA[1]].map((s) => <TitleBlock key={s.id} s={s} />)}
+              {pick("qa").map((s) => <TitleBlock key={s.id} s={s} />)}
             </div>
           </div>
         </Band>
@@ -73,8 +94,9 @@ export default function Home() {
             </div>
             <div className="p-band__items">
               <div className="p-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
-                <PuzzleCard s={DILR[1]} n={2} of={DILR.length} />
-                <PuzzleCard s={DILR[2]} n={3} of={DILR.length} />
+                {pick("dilr").map((s) => (
+                  <PuzzleCard key={s.id} s={s} n={dilrAll.findIndex((x) => x.id === s.id) + 1} of={dilrAll.length} />
+                ))}
               </div>
             </div>
           </div>
@@ -94,8 +116,7 @@ export default function Home() {
             </div>
             <div className="p-band__items">
               <div className="p-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
-                <CatalogueCard s={VARC[0]} />
-                <CatalogueCard s={VARC[3]} />
+                {pick("varc").map((s) => <CatalogueCard key={s.id} s={s} />)}
               </div>
             </div>
           </div>
@@ -126,7 +147,7 @@ export default function Home() {
                 five levels, each<br />a bit harder
                 <svg viewBox="0 0 30 112" aria-hidden="true"><path d="M6 2c12 26 14 58 10 98M9 92l7 9 6-8" /></svg>
               </p>
-              <TitleBlock s={QA[0]} />
+              <TitleBlock s={EXAMPLE} />
               <p className="p-callout p-co-last">
                 your last ten answers.<br />8 right means mastered
                 <svg viewBox="0 0 40 124" aria-hidden="true"><path d="M36 120C20 104 12 64 14 10M8 18l6-9 7 8" /></svg>

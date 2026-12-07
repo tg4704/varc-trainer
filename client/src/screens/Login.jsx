@@ -8,49 +8,48 @@
 // ?then= (or location.state.from) is where signing in goes back to.
 // The copy says what logging in gets you. It never counts free questions or
 // talks about what's saved on the device.
-import { useEffect, useState } from "react";
-import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState } from "react";
+import { Navigate, useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import PageMeta from "../components/PageMeta.jsx";
 import { BackButton } from "../paper/ui.jsx";
 import SignInPanel from "./auth/SignInPanel.jsx";
-import { DRILLS, useViewer } from "./demo.js";
+import { SECTION_LABEL, fmtPar, safePath, sectionOf, useSkill, useViewer } from "./data.js";
 
-const SAMPLE = DRILLS["percent-multipliers"].questions[4];
-
+// What the sheet lies on top of. `s` is the skill the wall is about, if any.
 const WALLS = {
   limit: {
     h: "Log in to solve more",
     p: "Logging in is free. You'll also get the answers, with the working, for the questions you've done.",
-    peek: (
-      <>
-        <p className="p-peek__n"><span>Question 5 of 5</span><span>par 90s</span></p>
-        <p className="p-peek__q">{SAMPLE.q}</p>
-        <div className="p-peek__o"><span>{SAMPLE.options[0]}</span><span>{SAMPLE.options[1]}</span></div>
-      </>
-    ),
-    back: { to: "/qa", lead: "Back to", label: "QA" },
+    peek: (s) =>
+      s && (
+        <>
+          <p className="p-peek__n"><span>Next question</span><span>par {fmtPar(s.par)}</span></p>
+          <p className="p-peek__q">{s.name}</p>
+          <p className="p-peek__q is-blur">{s.desc}</p>
+        </>
+      ),
   },
   answers: {
     h: "Log in to see the answers",
     p: "Each one comes with the working, so you can see where yours went off. It's free.",
-    peek: (
+    peek: (s) => (
       <>
-        <p className="p-peek__n"><span>Answers</span><span>Percent multipliers</span></p>
-        <p className="p-peek__q is-blur">1. Write each change as a multiplier and multiply them through, so the two steps become one number you can read off.</p>
+        <p className="p-peek__n"><span>Answers</span>{s && <span>{s.name}</span>}</p>
+        <p className="p-peek__q is-blur">1. {s ? s.desc : "Write each change as a multiplier and multiply them through."}</p>
       </>
     ),
-    back: { lead: "Back to", label: "your results" },
+    backLabel: "your results",
   },
   sprint: {
     h: "Log in to enter the Sprint",
     p: "Scores go on a leaderboard, so it needs to know who you are. It's free.",
-    peek: (
+    peek: () => (
       <>
         <p className="p-peek__n"><span>Weekly Sprint</span><span>20 minutes</span></p>
         <p className="p-peek__q">12 questions, the same for everyone: 4 from QA, 4 from DILR and 4 from VARC.</p>
       </>
     ),
-    back: { to: "/", lead: "Back to", label: "the home page" },
+    back: { to: "/", label: "the home page" },
     then: "/",
   },
   login: {
@@ -59,8 +58,13 @@ const WALLS = {
   },
 };
 
-// Only same-site paths, so ?then= can't send anyone off to another site.
-const safePath = (p) => (typeof p === "string" && p.startsWith("/") && !p.startsWith("//") ? p : null);
+// The server sends Google failures back here as ?error=<code>.
+const GOOGLE_ERRORS = {
+  google_cancelled: "Google sign-in was cancelled. Try again, or get a code by email.",
+  google_state_invalid: "That Google sign-in took too long. Try it again.",
+  google_no_email: "Google didn't share your email address, so we couldn't log you in. Get a code by email instead.",
+};
+const GOOGLE_FAILED = "Google sign-in didn't work. Try again, or get a code by email.";
 
 export default function Login() {
   const navigate = useNavigate();
@@ -70,7 +74,24 @@ export default function Login() {
   const why = WALLS[searchParams.get("why")] ? searchParams.get("why") : "login";
   const wall = WALLS[why];
   const then = safePath(location.state?.from) || safePath(searchParams.get("then")) || wall.then || "/";
-  const back = wall.back && { ...wall.back, to: wall.back.to || then };
+
+  // the skill the wall is about, read off where signing in goes back to
+  const skillId = /^\/drill\/([a-z0-9-]+)/.exec(then)?.[1] || null;
+  const { data } = useSkill(skillId);
+  const skill = data && { name: data.skill.name, desc: data.skill.desc, par: data.stats.par };
+  const section = skillId ? sectionOf(skillId) : null;
+  const back = wall.back || (why !== "login" && {
+    to: why === "answers" ? then : section ? `/${section}` : "/",
+    label: why === "answers" ? wall.backLabel : section ? SECTION_LABEL[section] : "the home page",
+  });
+
+  const errCode = searchParams.get("error");
+  const initialError = errCode ? GOOGLE_ERRORS[errCode] || GOOGLE_FAILED : null;
+
+  // Someone already logged in who lands here goes straight on. Decided once,
+  // on arrival, so it doesn't race the navigate after signing in below.
+  const arrivedIn = useRef(null);
+  if (arrivedIn.current === null && !viewer.loading) arrivedIn.current = viewer.kind === "user";
 
   // Set by api.js when a 401 mid-session means the token died. Read in an
   // effect, not a useState initializer: StrictMode double-invokes those and
@@ -84,26 +105,25 @@ export default function Login() {
   }, []);
 
   function signedIn() {
-    const wasGuest = viewer.kind === "guest";
-    navigate(then, {
-      replace: true,
-      state: { justIn: wasGuest && /\/result$/.test(then), openToday: why === "sprint" },
-    });
+    navigate(then, { replace: true, state: { justIn: /\/result$/.test(then), openToday: why === "sprint" } });
   }
+
+  if (arrivedIn.current) return <Navigate to={then} replace />;
+  const peek = wall.peek?.(skill);
 
   return (
     <section className="p-graph" aria-labelledby="wall-h" style={{ minHeight: "calc(100vh - 68px)" }}>
       <PageMeta title={`${wall.h} · Graspr`} description="Log in or sign up to Graspr with Google or an email code." />
       <div className="p-wall">
         <div className="p-wall__stack">
-          {wall.peek && <div className="p-peek p-graph" aria-hidden="true">{wall.peek}</div>}
+          {peek && <div className="p-peek p-graph" aria-hidden="true">{peek}</div>}
           <div className="p-wsheet">
             <h1 className="p-wall__h" id="wall-h">{wall.h}</h1>
             <p className="p-wall__p">{wall.p}</p>
             {sessionExpired && (
               <p className="p-wform__msg" role="status">You were logged out. Log back in to pick up where you left off.</p>
             )}
-            <SignInPanel initialError={searchParams.get("oauthError")} onSignedIn={signedIn} />
+            <SignInPanel then={then} initialError={initialError} onSignedIn={signedIn} />
             <p className="p-wall__legal">
               By continuing, you confirm you're 18 or older and agree to the{" "}
               <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and the{" "}
@@ -113,7 +133,7 @@ export default function Login() {
         </div>
         {back && (
           <div className="p-wall__out">
-            <BackButton to={back.to} lead={back.lead}>{back.label}</BackButton>
+            <BackButton to={back.to} lead="Back to">{back.label}</BackButton>
           </div>
         )}
       </div>

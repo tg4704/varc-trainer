@@ -20,7 +20,13 @@
 const { rateLimit, ipKeyGenerator } = require("express-rate-limit");
 const jwt = require("jsonwebtoken");
 const { getTier, DEFAULT_TIER, TIERS } = require("../config/tiers");
-const { SECRET } = require("../auth");
+const { SECRET } = require("./secret");
+
+const GUEST_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const guestIdFrom = (req) => {
+  const v = req.headers["x-guest-id"];
+  return typeof v === "string" && GUEST_RE.test(v) ? v.toLowerCase() : null;
+};
 
 // Keys by the authenticated user when available (all AI routes require
 // auth), falling back to a properly-normalized IP for the rare unauthenticated
@@ -59,6 +65,13 @@ function verifiedUserOrIpKey(req) {
       // Invalid/expired token - fall through to IP. authenticate() will 401 it.
     }
   }
+  // Guests (MVP_PLAN.md §3.1) get the same treatment for the same reason: a
+  // hostel full of students trying the app without logging in shouldn't share
+  // one 100/min budget. The guest id is client-made, so rotating it could
+  // dodge this key; guestIpLimiter below caps what one IP can do across all
+  // its guest ids.
+  const guest = guestIdFrom(req);
+  if (guest) return `${ipKeyGenerator(req.ip)}|g:${guest}`;
   return ipKeyGenerator(req.ip);
 }
 
@@ -142,4 +155,19 @@ const billingLimiter = rateLimit({
   message: { error: "Too many billing requests. Please wait a minute and try again." },
 });
 
-module.exports = { apiLimiter, authLimiter, aiLimiter, billingLimiter, aiLimitForRequest };
+// Guest traffic on the drill and skills routes, per IP, across every guest id
+// that IP uses. Signed-in requests skip it (they're keyed by account in the
+// global limiter). 600/min is several rapid-fire rounds at once for a whole
+// classroom, and still stops a script minting guest ids to flood the guests
+// table.
+const guestIpLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) => ipKeyGenerator(req.ip),
+  skip: (req) => (req.headers.authorization || "").startsWith("Bearer "),
+  message: { error: "Too many requests from this network. Please wait a minute and try again." },
+});
+
+module.exports = { apiLimiter, authLimiter, aiLimiter, billingLimiter, guestIpLimiter, aiLimitForRequest };

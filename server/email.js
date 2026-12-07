@@ -54,6 +54,22 @@ async function sendOtpEmail(to, otp, purpose) {
     );
   }
 
+  // Email-code sign-in (MVP_PLAN.md §3.16). Same email whether the address
+  // has an account yet or not: logging in for the first time creates one.
+  if (purpose === "login") {
+    return sendEmail(
+      to,
+      `${otp} is your ${APP} login code`,
+      `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:24px;color:#111">
+        <p style="font-size:20px;font-weight:700;margin:0 0 4px">${APP}</p>
+        <p style="color:#555;margin:0 0 12px">Enter this code to log in.</p>
+        ${boldOtp}
+        <p style="color:#555;font-size:14px">It works for <strong>10 minutes</strong>.<br>
+        If you didn't ask for it, you can ignore this email. Nobody can log in without the code.</p>
+      </div>`
+    );
+  }
+
   throw new Error(`Unknown OTP purpose: ${purpose}`);
 }
 

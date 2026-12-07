@@ -4,7 +4,7 @@
 import { useState } from "react";
 import PageMeta from "../../components/PageMeta.jsx";
 import { Art, cx } from "../../paper/ui.jsx";
-import { QA, DILR, VARC, NOTES } from "../demo.js";
+import { useSkills } from "../data.js";
 import { TitleBlock, PuzzleCard, CatalogueCard, Note } from "./cards.jsx";
 
 const ROOMS = {
@@ -37,11 +37,31 @@ const ROOMS = {
   },
 };
 
+// The note at the top of a room: the skill you practised last, or where to
+// start if you haven't yet.
+function roomNote(section, data) {
+  const r = data?.resume?.[section];
+  if (r) return { kicker: "Pick up where you left off", title: r.name, line: r.line, to: `/drill/${r.skillId}` };
+  const first = data?.skills.find((s) => s.stats?.playable);
+  if (first) return { kicker: "Start here", title: first.name, line: first.desc, to: `/drill/${first.id}`, cta: "Start" };
+  return {
+    kicker: "Coming soon",
+    title: `${ROOMS[section].title} drills`,
+    line: "The questions for this section are still being written. QA is open now.",
+    to: "/qa",
+    cta: "Go to QA",
+  };
+}
+
 export default function Room({ section }) {
   const r = ROOMS[section];
-  const note = NOTES[section];
+  const { data, error, reload } = useSkills(section);
+  const note = roomNote(section, data);
+  const skills = data?.skills || [];
   const [filter, setFilter] = useState("all");
   const headingId = `room-${section}`;
+  const shown = skills.filter((s) => filter === "all" || s.group === filter);
+  const here = data?.resume?.[section]?.skillId;
   return (
     <section className={cx("p-room", `p-room--${section}`, r.paper)} aria-labelledby={headingId}>
       <PageMeta title={`${r.title} skills · Graspr`} description={r.meta} />
@@ -54,9 +74,7 @@ export default function Room({ section }) {
             <p className="p-room__p">{r.p}</p>
           </div>
           <Art name={r.art} className={cx("p-room__art", `p-room__art--${section}`)} />
-          <div>
-            <Note kicker="Pick up where you left off" title={note.skill} line={note.line} to={note.to} />
-          </div>
+          <div>{data && <Note {...note} />}</div>
         </div>
 
         {r.filters && (
@@ -69,12 +87,17 @@ export default function Room({ section }) {
           </div>
         )}
 
-        <div className="p-grid">
-          {section === "qa" &&
-            QA.filter((s) => filter === "all" || s.group === filter).map((s) => <TitleBlock key={s.id} s={s} />)}
-          {section === "dilr" && DILR.map((s, i) => <PuzzleCard key={s.id} s={s} n={i + 1} of={DILR.length} />)}
-          {section === "varc" &&
-            VARC.filter((s) => filter === "all" || s.group === filter).map((s) => <CatalogueCard key={s.id} s={s} />)}
+        {error && !data && (
+          <p className="p-room__p" role="alert">
+            The skills didn't load. Check your connection and{" "}
+            <button className="p-linkbtn" type="button" onClick={reload}>try again</button>.
+          </p>
+        )}
+
+        <div className="p-grid" aria-busy={!data}>
+          {section === "qa" && shown.map((s) => <TitleBlock key={s.id} s={s} />)}
+          {section === "dilr" && skills.map((s, i) => <PuzzleCard key={s.id} s={s} n={i + 1} of={skills.length} here={s.id === here} />)}
+          {section === "varc" && shown.map((s) => <CatalogueCard key={s.id} s={s} />)}
         </div>
       </div>
     </section>

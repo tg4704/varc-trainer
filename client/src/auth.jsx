@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useState } from "react";
 import * as api from "./api.js";
+import { rotateGuestId } from "./guest.js";
 
 const AuthContext = createContext(null);
 
@@ -48,8 +49,18 @@ export function AuthProvider({ children }) {
       return { requiresVerification: true, email: result.email };
     }
     api.setToken(result.token);
+    rotateGuestId(); // the server merged the guest's progress into the account
     setUser(result.user);
     return { requiresVerification: false };
+  }
+
+  // Email-code sign-in: also how new accounts are made (MVP_PLAN.md §3.16).
+  async function loginWithCode(email, code) {
+    const result = await api.emailVerify(email, code);
+    api.setToken(result.token);
+    rotateGuestId();
+    setUser(result.user);
+    return result;
   }
 
   async function register(username, email, password, name) {
@@ -65,11 +76,13 @@ export function AuthProvider({ children }) {
   // Called after OTP verification or password reset succeeds
   function loginWithToken(token, user) {
     api.setToken(token);
+    rotateGuestId();
     setUser(user);
   }
 
   function logout() {
     api.setToken(null);
+    rotateGuestId(); // whoever uses this browser next starts as a new guest
     localStorage.removeItem("varc_active_session");
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const key = localStorage.key(i);
@@ -85,7 +98,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout, loginWithToken, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithCode, register, logout, loginWithToken, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

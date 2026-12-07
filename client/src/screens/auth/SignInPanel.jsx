@@ -3,19 +3,21 @@
 // instead" for existing password accounts. No separate sign-up: a new email
 // gets an account automatically.
 //
-// M1 state: Google and password sign-in work (existing endpoints). The email
-// code step is the finished design but isn't wired yet: M2 adds
-// POST /api/auth/email/start and /verify.
-import { useId, useRef, useState } from "react";
+// Either way, the guest's progress on this device moves into the account:
+// the email code carries X-Guest-Id like every request, and Google gets the
+// guest id (and where to come back to) in its signed state.
+import { useEffect, useId, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../../auth.jsx";
+import * as api from "../../api.js";
+import { getGuestId } from "../../guest.js";
 import { Button } from "../../paper/ui.jsx";
-import { clearDemoViewer } from "../demo.js";
 
-const GOOGLE_AUTH_URL = `${import.meta.env.VITE_API_URL || ""}/api/auth/google`;
+const API = import.meta.env.VITE_API_URL || "";
+const RESEND_SEC = 60;
 
-export default function SignInPanel({ onSignedIn, initialError = null }) {
-  const { login } = useAuth();
+export default function SignInPanel({ onSignedIn, then = "/", initialError = null }) {
+  const { login, loginWithCode } = useAuth();
   const navigate = useNavigate();
   const id = useId();
   const [mode, setMode] = useState("email"); // email | code | password
@@ -25,24 +27,63 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
   const [password, setPassword] = useState("");
   const [error, setError] = useState(initialError);
   const [busy, setBusy] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
   const boxes = useRef([]);
+  const tried = useRef("");
 
   const go = (m) => { setMode(m); setError(null); };
+  const google = `${API}/api/auth/google?guest=${encodeURIComponent(getGuestId())}&then=${encodeURIComponent(then)}`;
 
-  function sendCode(e) {
-    e.preventDefault();
+  // the "send a new code" countdown
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const t = setTimeout(() => setResendIn((n) => n - 1), 1000);
+    return () => clearTimeout(t);
+  }, [resendIn]);
+
+  async function sendCode(e) {
+    e?.preventDefault();
     setError(null);
-    // TODO(M2): POST /api/auth/email/start { email }
-    setDigits(["", "", "", "", "", ""]);
-    setMode("code");
-    setTimeout(() => boxes.current[0]?.focus(), 0);
+    setBusy(true);
+    try {
+      await api.emailStart(email.trim());
+      setDigits(["", "", "", "", "", ""]);
+      tried.current = "";
+      setMode("code");
+      setResendIn(RESEND_SEC);
+      setTimeout(() => boxes.current[0]?.focus(), 0);
+    } catch (err) {
+      if (err.body?.wait && mode === "code") setResendIn(err.body.wait);
+      setError(err.message || "The code didn't send. Try again.");
+    } finally {
+      setBusy(false);
+    }
   }
 
-  function verifyCode(e) {
-    e.preventDefault();
-    // TODO(M2): POST /api/auth/email/verify { email, code } → token, guest merge
-    setError("Email codes aren't switched on yet. Use Google or a password for now.");
+  async function verifyCode(e) {
+    e?.preventDefault();
+    const code = digits.join("");
+    if (code.length !== 6 || busy) return;
+    tried.current = code;
+    setError(null);
+    setBusy(true);
+    try {
+      const result = await loginWithCode(email.trim(), code);
+      onSignedIn?.(result);
+    } catch (err) {
+      setError(err.message || "That code didn't work. Check it and try again.");
+      setDigits(["", "", "", "", "", ""]);
+      setTimeout(() => boxes.current[0]?.focus(), 0);
+      setBusy(false);
+    }
   }
+
+  // log in as soon as the sixth digit is in (typed or pasted)
+  const code = digits.join("");
+  useEffect(() => {
+    if (mode === "code" && code.length === 6 && code !== tried.current && !busy) verifyCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [code, mode]);
 
   async function passwordLogin(e) {
     e.preventDefault();
@@ -54,8 +95,7 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
         navigate(`/verify-email?email=${encodeURIComponent(result.email)}`);
         return;
       }
-      clearDemoViewer();
-      onSignedIn?.();
+      onSignedIn?.(result);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -85,7 +125,7 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
     <div className="p-wform">
       {mode !== "code" && (
         <>
-          <a className="p-gbtn" href={GOOGLE_AUTH_URL}>
+          <a className="p-gbtn" href={google}>
             <GoogleG />
             Continue with Google
           </a>
@@ -107,7 +147,9 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
-          <Button variant="ink" type="submit">Send me a code</Button>
+          <Button variant="ink" type="submit" disabled={busy || !email.trim()}>
+            {busy ? "Sending…" : "Send me a code"}
+          </Button>
           <p className="p-wall__alt">
             <button className="p-linkbtn" type="button" onClick={() => go("password")}>Use a password instead</button>
           </p>
@@ -126,6 +168,7 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
                 autoComplete={i === 0 ? "one-time-code" : "off"}
                 aria-label={`Digit ${i + 1}`}
                 value={d}
+                disabled={busy}
                 onChange={(e) => setDigit(i, e.target.value)}
                 onKeyDown={(e) => {
                   if (e.key === "Backspace" && !d && i > 0) boxes.current[i - 1]?.focus();
@@ -133,8 +176,17 @@ export default function SignInPanel({ onSignedIn, initialError = null }) {
               />
             ))}
           </div>
-          <Button variant="ink" type="submit" disabled={digits.join("").length !== 6}>Log in</Button>
+          <Button variant="ink" type="submit" disabled={busy || code.length !== 6}>
+            {busy ? "Logging in…" : "Log in"}
+          </Button>
           <p className="p-wall__alt">
+            {resendIn > 0 ? (
+              <span className="p-wall__wait">You can ask for a new code in {resendIn}s.</span>
+            ) : (
+              <button className="p-linkbtn" type="button" disabled={busy} onClick={() => sendCode()}>Send a new code</button>
+            )}
+          </p>
+          <p className="p-wall__alt" style={{ marginTop: 4 }}>
             <button className="p-linkbtn" type="button" onClick={() => go("email")}>Use a different email</button>
           </p>
         </form>

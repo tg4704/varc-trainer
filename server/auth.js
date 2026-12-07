@@ -1,7 +1,7 @@
 const jwt = require("jsonwebtoken");
 const db = require("./db");
 
-const SECRET = process.env.JWT_SECRET || "dev-secret-change-me";
+const { SECRET } = require("./lib/secret");
 
 // 7 days (was 30d) - shortened as part of the pre-payments security pass:
 // once Razorpay billing is live (Roadmap Phase 6), a leaked/stolen token

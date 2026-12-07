@@ -1,4 +1,5 @@
 import { track } from "./analytics.js";
+import { getGuestId } from "./guest.js";
 
 // In dev, VITE_API_URL is unset and requests go to /api (proxied to :3001 by Vite).
 // In production, VITE_API_URL points at the deployed backend.
@@ -27,6 +28,9 @@ async function request(path, options = {}) {
   const res = await fetch(BASE + path, {
     headers: {
       "Content-Type": "application/json",
+      // every request says which guest this browser is, so a sign-in can
+      // bring the guest's progress along (MVP_PLAN.md §3.1)
+      "X-Guest-Id": getGuestId(),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
     ...options,
@@ -35,6 +39,7 @@ async function request(path, options = {}) {
     const body = await res.json().catch(() => ({}));
     const err = new Error(body.error || `Request failed: ${res.status}`);
     err.status = res.status;
+    err.body = body;
     // A 402 means a plan limit was hit (daily cap or monthly kill-switch).
     // Carry the structured upgrade info on the error, and fire an app-wide
     // event so a global upgrade prompt can react wherever the call came from.
@@ -58,6 +63,31 @@ async function request(path, options = {}) {
     throw err;
   }
   return res.json();
+}
+
+// ── Skill gym (MVP_PLAN.md §3.20) ─────────────────────
+export function getSkills(section) {
+  return request(`/api/skills${section ? `?section=${section}` : ""}`);
+}
+export function getSkill(id) {
+  return request(`/api/skills/${encodeURIComponent(id)}`);
+}
+export function drillNext(skillId, body = {}) {
+  return request(`/api/drill/${encodeURIComponent(skillId)}/next`, { method: "POST", body: JSON.stringify(body) });
+}
+export function drillAnswer(body) {
+  return request("/api/drill/answer", { method: "POST", body: JSON.stringify(body) });
+}
+export function drillReveal(repIds) {
+  return request(`/api/drill/reveal?repIds=${repIds.join(",")}`);
+}
+
+// Email-code sign-in (§3.16)
+export function emailStart(email) {
+  return request("/api/auth/email/start", { method: "POST", body: JSON.stringify({ email }) });
+}
+export function emailVerify(email, code) {
+  return request("/api/auth/email/verify", { method: "POST", body: JSON.stringify({ email, code }) });
 }
 
 // ── Auth ──────────────────────────────────────────────

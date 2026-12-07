@@ -12,7 +12,12 @@ const {
   registerSchema, loginSchema, verifyEmailSchema, resendOtpSchema,
   forgotPasswordSchema, resetPasswordSchema, usernamePatchSchema, namePatchSchema,
   avatarPatchSchema, profilePatchSchema, passwordPatchSchema,
+  emailStartSchema, emailVerifySchema,
 } = require("../lib/schemas");
+const { SECRET } = require("../lib/secret");
+const { uniqueUsername } = require("../lib/usernames");
+const { mergeFromRequest, mergeGuestIntoUser } = require("../skills/merge");
+const { isGuestId } = require("../lib/owner");
 
 // ── Google OAuth config ───────────────────────────────────────────────────────
 const GOOGLE_CLIENT_ID     = process.env.GOOGLE_CLIENT_ID;
@@ -20,23 +25,44 @@ const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const FRONTEND_URL = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
 const BACKEND_URL  = (process.env.BACKEND_URL  || "http://localhost:3001").replace(/\/$/, "");
 
-// Stateless CSRF state: timestamp.HMAC - no session/cookie storage needed
-function makeOAuthState() {
-  const ts  = Date.now().toString(36);
-  const sig = crypto.createHmac("sha256", process.env.JWT_SECRET || "dev-secret")
-    .update(ts).digest("hex").slice(0, 16);
-  return `${ts}.${sig}`;
+// Stateless CSRF state, signed so it can't be altered on the way through
+// Google: base64url(JSON { t: time, g: guest id, p: path to return to }) +
+// "." + HMAC. Carrying the guest id is how a guest's progress follows them
+// into the account (MVP_PLAN.md §3.16); carrying the path is how they land
+// back where they were.
+const stateKey = crypto.createHash("sha256").update(`graspr-oauth-state:${SECRET}`).digest();
+const signState = (body) => crypto.createHmac("sha256", stateKey).update(body).digest("base64url");
+
+// Same-site paths only, so nobody can use the round trip to send a user to
+// another site.
+function safePath(p) {
+  return typeof p === "string" && p.length <= 300 && p.startsWith("/") && !p.startsWith("//") && !p.includes("\\")
+    ? p
+    : null;
 }
+
+function makeOAuthState({ guestId, then } = {}) {
+  const body = Buffer.from(JSON.stringify({
+    t: Date.now(),
+    g: isGuestId(guestId) ? guestId.toLowerCase() : null,
+    p: safePath(then),
+  })).toString("base64url");
+  return `${body}.${signState(body)}`;
+}
+
+// Returns the payload, or null if it's forged, malformed or over 10 minutes old.
 function verifyOAuthState(state) {
-  if (!state || !state.includes(".")) return false;
+  if (typeof state !== "string" || state.length > 1000) return null;
   const dot = state.lastIndexOf(".");
-  const ts  = state.slice(0, dot);
-  const sig = state.slice(dot + 1);
-  const expected = crypto.createHmac("sha256", process.env.JWT_SECRET || "dev-secret")
-    .update(ts).digest("hex").slice(0, 16);
-  if (sig !== expected) return false;
-  // Expire after 10 minutes
-  return Date.now() - parseInt(ts, 36) < 10 * 60 * 1000;
+  if (dot < 1) return null;
+  const body = state.slice(0, dot);
+  const given = Buffer.from(state.slice(dot + 1));
+  const want = Buffer.from(signState(body));
+  if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) return null;
+  let p;
+  try { p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch { return null; }
+  if (!p || typeof p.t !== "number" || Date.now() - p.t > 10 * 60 * 1000) return null;
+  return p;
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
@@ -254,7 +280,8 @@ router.post("/login", authLimiter, validateBody(loginSchema), async (req, res, n
       });
     }
 
-    res.json({ token: signToken(user.id), user: publicUser(user) });
+    const merged = await mergeFromRequest(req, user.id);
+    res.json({ token: signToken(user.id), user: publicUser(user), merged });
   } catch (e) { next(e); }
 });
 
@@ -285,7 +312,8 @@ router.post("/verify-email", authLimiter, validateBody(verifyEmailSchema), async
 
     // Idempotent: a no-op when the account was already verified.
     await db.run("UPDATE users SET email_verified = 1 WHERE id = $1", [user.id]);
-    res.json({ token: signToken(user.id), user: publicUser(user) });
+    const merged = await mergeFromRequest(req, user.id);
+    res.json({ token: signToken(user.id), user: publicUser(user), merged });
   } catch (e) { next(e); }
 });
 
@@ -379,7 +407,8 @@ router.post("/reset-password", authLimiter, validateBody(resetPasswordSchema), a
       "UPDATE users SET password_hash = $1, email_verified = 1 WHERE id = $2",
       [bcrypt.hashSync(newPassword, 12), user.id]
     );
-    res.json({ token: signToken(user.id), user: publicUser(user) });
+    const merged = await mergeFromRequest(req, user.id);
+    res.json({ token: signToken(user.id), user: publicUser(user), merged });
   } catch (e) { next(e); }
 });
 
@@ -388,7 +417,7 @@ router.get("/google", (req, res) => {
   if (!GOOGLE_CLIENT_ID) {
     return res.status(503).json({ error: "Google OAuth is not configured on this server." });
   }
-  const state  = makeOAuthState();
+  const state  = makeOAuthState({ guestId: req.query.guest, then: req.query.then });
   const params = new URLSearchParams({
     client_id:     GOOGLE_CLIENT_ID,
     redirect_uri:  `${BACKEND_URL}/api/auth/google/callback`,
@@ -408,7 +437,8 @@ router.get("/google/callback", async (req, res) => {
   if (error === "access_denied") {
     return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`);
   }
-  if (!verifyOAuthState(state)) {
+  const st = verifyOAuthState(state);
+  if (!st) {
     return res.redirect(`${FRONTEND_URL}/login?error=google_state_invalid`);
   }
   if (!code) {
@@ -458,19 +488,13 @@ router.get("/google/callback", async (req, res) => {
           [googleId, user.id]
         );
       } else {
-        // New user - derive a unique username from their Google display name
-        const base = (name || email.split("@")[0])
-          .toLowerCase()
-          .replace(/[^a-z0-9]/g, "")
-          .slice(0, 20) || "user";
-        let username = base;
-        let suffix   = 1;
-        while (await db.get("SELECT 1 FROM users WHERE username = $1", [username])) {
-          username = `${base}${suffix++}`;
-        }
+        // New user. The username comes from their Google name and can be
+        // changed in Profile; the consent line under the sign-in buttons is
+        // their agreement to the Terms (§3.16), so it's stamped now.
+        const username = await uniqueUsername(name || email.split("@")[0], { digits: false });
         const ins = await db.run(
-          `INSERT INTO users (username, email, password_hash, google_id, name, email_verified, role)
-           VALUES ($1, $2, NULL, $3, $4, 1, 'user') RETURNING id`,
+          `INSERT INTO users (username, email, password_hash, google_id, name, email_verified, role, terms_accepted_at)
+           VALUES ($1, $2, NULL, $3, $4, 1, 'user', NOW()) RETURNING id`,
           [username, email, googleId, name || null]
         );
         user = await db.get("SELECT * FROM users WHERE id = $1", [ins.lastId]);
@@ -481,12 +505,17 @@ router.get("/google/callback", async (req, res) => {
     // Refresh user row (may have just been updated)
     user = await db.get("SELECT * FROM users WHERE id = $1", [user.id]);
 
-    // 4. Issue JWT and redirect to frontend
+    // 4. Bring the guest's progress along (it rode through Google in the state)
+    if (st.g) {
+      await mergeGuestIntoUser(st.g, user.id).catch((e) => console.error("[google oauth] guest merge failed:", e.message));
+    }
+
+    // 5. Issue JWT and redirect to frontend, back to where they started
     const token       = signToken(user.id);
     const userPayload = encodeURIComponent(JSON.stringify(publicUser(user)));
-    // Signal brand-new users so they can confirm/edit their derived username
     const newUserFlag = isNewUser ? "&newUser=1" : "";
-    res.redirect(`${FRONTEND_URL}/oauth-callback?token=${token}&user=${userPayload}${newUserFlag}`);
+    const thenParam   = st.p ? `&then=${encodeURIComponent(st.p)}` : "";
+    res.redirect(`${FRONTEND_URL}/oauth-callback?token=${token}&user=${userPayload}${newUserFlag}${thenParam}`);
   } catch (err) {
     console.error("[google oauth] callback error:", err);
     res.redirect(`${FRONTEND_URL}/login?error=google_failed`);
@@ -649,4 +678,105 @@ router.patch("/password", authenticate, validateBody(passwordPatchSchema), async
   } catch (e) { next(e); }
 });
 
+// ── Email-code sign-in (MVP_PLAN.md §3.16) ───────────────────────────────────
+// One flow for logging in and signing up: type an email, get a 6-digit code,
+// type it in. A new address gets an account when the code is right. Codes
+// live in otp_tokens under purpose 'login', keyed by email (there may be no
+// user yet), stored as an HMAC so a database leak doesn't hand out codes.
+const LOGIN_CODE_TTL_MS = 10 * 60 * 1000;
+const LOGIN_CODE_TRIES = 5;
+const LOGIN_CODES_PER_HOUR = 5; // per address, so one inbox can't be flooded
+const codeKey = crypto.createHash("sha256").update(`graspr-login-code:${SECRET}`).digest();
+const hashLoginCode = (email, code) => crypto.createHmac("sha256", codeKey).update(`${email}|${code}`).digest("hex");
+
+// POST /api/auth/email/start { email }
+// Says the same thing whether or not the address has an account.
+router.post("/email/start", authLimiter, validateBody(emailStartSchema), async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const recent = await db.all(
+      `SELECT created_at FROM otp_tokens
+       WHERE email = $1 AND purpose = 'login' AND created_at > NOW() - INTERVAL '1 hour'
+       ORDER BY id DESC`,
+      [email]
+    );
+    if (recent.length) {
+      const age = (Date.now() - new Date(recent[0].created_at).getTime()) / 1000;
+      if (age < 60) {
+        const wait = Math.ceil(60 - age);
+        return res.status(429).json({ error: `Wait ${wait} seconds before asking for another code.`, wait });
+      }
+    }
+    if (recent.length >= LOGIN_CODES_PER_HOUR) {
+      return res.status(429).json({ error: "That's a lot of codes for one address. Try again in an hour, or use Google." });
+    }
+
+    const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
+    await db.run("UPDATE otp_tokens SET used = 1 WHERE email = $1 AND purpose = 'login' AND used = 0", [email]);
+    await db.run(
+      "INSERT INTO otp_tokens (user_id, email, token_hash, purpose, expires_at) VALUES (NULL, $1, $2, 'login', $3)",
+      [email, hashLoginCode(email, code), new Date(Date.now() + LOGIN_CODE_TTL_MS).toISOString()]
+    );
+    try {
+      await sendOtpEmail(email, code, "login");
+    } catch (e) {
+      console.error("[auth] login code email failed:", e.message);
+      return res.status(502).json({ error: "We couldn't send the email. Try again, or use Google." });
+    }
+    res.json({ ok: true, expiresInSec: LOGIN_CODE_TTL_MS / 1000 });
+  } catch (e) { next(e); }
+});
+
+// POST /api/auth/email/verify { email, code }
+// Right code: log in, creating the account if the address is new, and bring
+// the guest's progress along (X-Guest-Id).
+router.post("/email/verify", authLimiter, validateBody(emailVerifySchema), async (req, res, next) => {
+  try {
+    const { email, code } = req.body;
+    const row = await db.get(
+      "SELECT * FROM otp_tokens WHERE email = $1 AND purpose = 'login' AND used = 0 ORDER BY id DESC LIMIT 1",
+      [email]
+    );
+    const wrong = (error) => res.status(400).json({ error });
+    if (!row) return wrong("That code has expired. Ask for a new one.");
+    if (new Date(row.expires_at) < new Date()) {
+      await db.run("UPDATE otp_tokens SET used = 1 WHERE id = $1", [row.id]);
+      return wrong("That code has expired. Ask for a new one.");
+    }
+    if (row.attempts >= LOGIN_CODE_TRIES) return wrong("Too many wrong tries. Ask for a new code.");
+    const given = Buffer.from(hashLoginCode(email, code));
+    const want = Buffer.from(row.token_hash);
+    if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+      await db.run("UPDATE otp_tokens SET attempts = attempts + 1 WHERE id = $1", [row.id]);
+      const left = LOGIN_CODE_TRIES - (row.attempts + 1);
+      return wrong(left > 0 ? `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : "Too many wrong tries. Ask for a new code.");
+    }
+    // Claim the code; if two requests race with the same code, only one wins.
+    const claimed = await db.run("UPDATE otp_tokens SET used = 1 WHERE id = $1 AND used = 0", [row.id]);
+    if (!claimed.rowCount) return wrong("That code has already been used. Ask for a new one.");
+
+    let user = await db.get("SELECT * FROM users WHERE LOWER(email) = $1 ORDER BY id LIMIT 1", [email]);
+    let isNew = false;
+    if (!user) {
+      const username = await uniqueUsername(email.split("@")[0]);
+      const ins = await db.run(
+        `INSERT INTO users (username, email, password_hash, email_verified, role, terms_accepted_at)
+         VALUES ($1, $2, NULL, 1, 'user', NOW()) RETURNING id`,
+        [username, email]
+      );
+      user = await db.get("SELECT * FROM users WHERE id = $1", [ins.lastId]);
+      isNew = true;
+    } else if (!user.email_verified) {
+      // they've just shown they own the inbox
+      await db.run("UPDATE users SET email_verified = 1 WHERE id = $1", [user.id]);
+    }
+    db.run("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [user.id]).catch(() => {});
+
+    const merged = await mergeFromRequest(req, user.id);
+    res.json({ token: signToken(user.id), user: publicUser(user), isNew, merged });
+  } catch (e) { next(e); }
+});
+
 module.exports = router;
+module.exports.makeOAuthState = makeOAuthState;
+module.exports.verifyOAuthState = verifyOAuthState;

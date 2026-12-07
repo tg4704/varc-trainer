@@ -8,7 +8,8 @@ import Sprite from "./Sprite.jsx";
 import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
 import { Tick } from "./marks.jsx";
-import { DAILY, STREAK_BEFORE_TODAY, TZ, demo, findSkill, getDemo, useDemo, useDemoParams, useViewer } from "../screens/demo.js";
+import { DAILY, STREAK_BEFORE_TODAY, TZ, demo, getDemo, useDemo, useDemoParams } from "../screens/demo.js";
+import { sectionOf, useViewer } from "../screens/data.js";
 
 // While a paper route is mounted, switch the page itself (body background,
 // colour scheme, selection colour) to paper. theme.jsx still forces the old
@@ -57,7 +58,7 @@ function useSection() {
   const m = pathname.match(/^\/(qa|dilr|varc)\b/);
   if (m) return m[1];
   const d = pathname.match(/^\/drill\/([^/]+)/);
-  return d ? findSkill(d[1])?.section || null : pathname === "/" ? "home" : null;
+  return d ? sectionOf(d[1]) : pathname === "/" ? "home" : null;
 }
 
 const TABS = [

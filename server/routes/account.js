@@ -10,7 +10,7 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
                 tier, daily_goal, created_at
@@ -32,6 +32,14 @@ router.get("/export", authenticate, async (req, res, next) => {
         [userId]
       ),
       db.all("SELECT * FROM sr_cards WHERE user_id = $1 ORDER BY id", [userId]),
+      // the skill gym (revamp)
+      db.all(
+        `SELECT id, skill_id, level, item_id, context, response_json, is_correct, time_ms, created_at
+         FROM reps WHERE user_id = $1 ORDER BY id`,
+        [userId]
+      ),
+      db.all("SELECT skill_id, level, unlocked_level, mastered_at, updated_at FROM user_skills WHERE user_id = $1 ORDER BY skill_id", [userId]),
+      db.all("SELECT * FROM points_ledger WHERE user_id = $1 ORDER BY id", [userId]),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -43,6 +51,9 @@ router.get("/export", authenticate, async (req, res, next) => {
       coachSessions,
       coachAttempts,
       spacedRepetitionCards: srCards,
+      skillReps: reps,
+      skills,
+      points,
     });
   } catch (e) { next(e); }
 });
@@ -81,6 +92,11 @@ router.delete("/reset", authenticate, async (req, res, next) => {
       await client.query("DELETE FROM coach_sessions WHERE user_id = $1", [userId]);
 
       await client.query("DELETE FROM sr_cards WHERE user_id = $1", [userId]);
+
+      // the skill gym (revamp): answers, levels and points
+      await client.query("DELETE FROM points_ledger WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM user_skills WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM reps WHERE user_id = $1", [userId]);
     });
 
     res.json({ ok: true, message: "All practice data has been reset." });

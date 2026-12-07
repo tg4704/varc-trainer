@@ -69,6 +69,16 @@ const passwordPatchSchema = z.object({
   newPassword: z.string().min(6).max(72),
 });
 
+// Email-code sign-in (MVP_PLAN.md §3.16)
+const emailStartSchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+});
+
+const emailVerifySchema = z.object({
+  email: z.string().trim().toLowerCase().email().max(254),
+  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code"),
+});
+
 // ── evaluate.js ──────────────────────────────────────────────────────────────
 const evaluateSchema = z.object({
   sessionId: z.union([z.string(), z.number()]),
@@ -132,6 +142,7 @@ module.exports = {
   registerSchema, loginSchema, verifyEmailSchema, resendOtpSchema,
   forgotPasswordSchema, resetPasswordSchema, usernamePatchSchema, namePatchSchema,
   avatarPatchSchema, profilePatchSchema, passwordPatchSchema,
+  emailStartSchema, emailVerifySchema,
   evaluateSchema,
   coachCreateSessionSchema, coachReadingMapSchema, coachAttemptSchema, coachExchangeSchema,
   createSessionSchema,

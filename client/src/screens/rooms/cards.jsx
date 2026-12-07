@@ -4,37 +4,50 @@
 // says where you left off.
 import { Button, Icon, Stamp, cx } from "../../paper/ui.jsx";
 import { Tick, TenBoxes } from "../../paper/marks.jsx";
+import { fmtDay, fmtPar } from "../data.js";
+
+// Every card gets a skill from GET /api/skills: { id, name, group, desc,
+// kind, noLevels, stats }. Skills whose questions aren't written yet say so
+// instead of offering a drill that has nothing in it.
+const SOON = "Questions coming soon";
 
 export function TitleBlock({ s }) {
-  const done = s.state === "mastered";
+  const st = s.stats || {};
+  const done = st.state === "mastered";
+  const levelled = s.kind === "levelled";
+  const action = !st.playable ? null : st.state === "progress" ? "Continue" : "Start";
   return (
-    <article className={cx("p-tb", done && "p-tb--done")}>
+    <article className={cx("p-tb", done && "p-tb--done", !st.playable && "is-soon")}>
       <div className="p-tb__top">
         <h3 className="p-tb__name">{s.name}</h3>
         <div className="p-tb__grp"><span className="p-tl">Group</span><span className="p-tv-s">{s.group}</span></div>
       </div>
       <div className="p-tb__row">
-        <div className="p-tb__c"><span className="p-tl">Par</span><span className="p-tv">{s.par}</span></div>
-        {s.level ? (
-          <div className="p-tb__c"><span className="p-tl">Level</span><span className="p-tv">{s.level}/5</span></div>
+        <div className="p-tb__c"><span className="p-tl">Par</span><span className="p-tv">{fmtPar(st.par)}</span></div>
+        {levelled ? (
+          <div className="p-tb__c"><span className="p-tl">Level</span><span className="p-tv">{st.unlocked || 1}/5</span></div>
         ) : (
-          <div className="p-tb__c"><span className="p-tl">Questions</span><span className="p-tv">{s.qs}</span></div>
+          <div className="p-tb__c"><span className="p-tl">Questions</span><span className="p-tv">{st.bank?.total || "–"}</span></div>
         )}
-        <div className="p-tb__c"><span className="p-tl">Last 10</span><TenBoxes last={s.last} /></div>
+        <div className="p-tb__c"><span className="p-tl">Last 10</span><TenBoxes last={st.last10 || []} /></div>
       </div>
       <div className="p-tb__foot">
         {done ? (
-          <p>Mastered on {s.masteredOn}.</p>
-        ) : s.state === "progress" ? (
           <>
-            <Button variant="ink" size="sm" to={`/drill/${s.id}`}>Continue</Button>
-            <p>{s.level ? `Level ${s.level} of 5` : "Past CAT questions"}</p>
+            {action && <Button variant="line" size="sm" to={`/drill/${s.id}`}>Practise</Button>}
+            <p>{levelled ? "Level 5 reached" : st.masteredAt ? `Mastered on ${fmtDay(st.masteredAt)}` : "Mastered"}</p>
+          </>
+        ) : action ? (
+          <>
+            <Button variant={action === "Continue" ? "ink" : "line"} size="sm" to={`/drill/${s.id}`}>{action}</Button>
+            <p>
+              {action === "Continue"
+                ? levelled ? `Level ${st.unlocked} of 5` : `${st.bank.right} of ${st.bank.total} solved`
+                : s.group === "Mental Gym" ? "Rounds of ten" : "Past CAT questions"}
+            </p>
           </>
         ) : (
-          <>
-            <Button variant="line" size="sm" to={`/drill/${s.id}`}>Start</Button>
-            <p>{s.group === "Mental Gym" ? "Rounds of ten" : "Past CAT questions"}</p>
-          </>
+          <p>{SOON}</p>
         )}
       </div>
       {done && <Stamp tone="green">Mastered</Stamp>}
@@ -42,31 +55,37 @@ export function TitleBlock({ s }) {
   );
 }
 
-export function PuzzleCard({ s, n, of }) {
-  const doing = s.state === "doing";
+// DILR cards are numbered: the skills go in order (§3.17).
+export function PuzzleCard({ s, n, of, here }) {
+  const st = s.stats || {};
+  const state = st.state === "mastered" ? "done" : st.state === "progress" ? "doing" : "new";
+  const doing = state === "doing";
+  const passed = Math.max(0, (st.unlocked || 1) - 1);
+  const right = (st.last10 || []).filter(Boolean).length;
+  const stat = st.last10?.length ? `${right} of the last ${st.last10.length} right` : `Level ${st.unlocked || 1}`;
   return (
-    <article className={cx("p-pz p-dots p-cutout", `is-${s.state}`, s.here && "is-here")}>
+    <article className={cx("p-pz p-dots p-cutout", `is-${state}`, here && "is-here", !st.playable && "is-soon")}>
       <Icon name="scissors" className="p-cutout__sc" />
       <span className="p-pz__n"><span className="sr-only">Skill </span>{n}<span className="sr-only"> of {of}</span></span>
       <div className="p-pz__main">
         <div className="p-pz__head">
           <h3 className="p-pz__name"><span>{s.name}</span></h3>
-          <span className="p-pz__par">Par {s.par}</span>
+          <span className="p-pz__par">Par {fmtPar(st.par)}</span>
         </div>
-        <p className="p-pz__note">{s.note}</p>
+        <p className="p-pz__note">{s.desc}</p>
         {s.noLevels ? (
-          <p className="p-pz__na">{s.noLevels}</p>
+          <p className="p-pz__na">24 sets from past CAT papers, no levels</p>
         ) : (
           <div className="p-pz__lv">
             <span className="p-pz__lvl">Levels</span>
             <span className="p-pz__cells">
               {[1, 2, 3, 4, 5].map((k) => {
-                const passed = k <= (s.passed || 0);
-                const now = doing && k === (s.passed || 0) + 1;
+                const ok = k <= passed;
+                const now = doing && k === passed + 1;
                 return (
                   <span key={k} className={now ? "is-now" : undefined}>
-                    {passed && <Tick />}
-                    <span className="sr-only">Level {k}{passed ? ", passed" : now ? ", you're on it" : ""}</span>
+                    {ok && <Tick />}
+                    <span className="sr-only">Level {k}{ok ? ", passed" : now ? ", you're on it" : ""}</span>
                   </span>
                 );
               })}
@@ -74,16 +93,18 @@ export function PuzzleCard({ s, n, of }) {
           </div>
         )}
         <div className="p-pz__foot">
-          {s.state === "done" ? (
+          {state === "done" ? (
             <>
-              <span className="p-pz__stat">{s.stat}</span>
+              <span className="p-pz__stat">{stat}</span>
               <Stamp>Mastered</Stamp>
             </>
-          ) : (
+          ) : st.playable ? (
             <>
               <Button variant={doing ? "ink" : "line"} size="sm" to={`/drill/${s.id}`}>{doing ? "Continue" : "Start"}</Button>
-              {doing && <span className="p-pz__stat">{s.stat}</span>}
+              {doing && <span className="p-pz__stat">{stat}</span>}
             </>
+          ) : (
+            <span className="p-pz__stat">{SOON}</span>
           )}
         </div>
       </div>
@@ -92,19 +113,23 @@ export function PuzzleCard({ s, n, of }) {
 }
 
 export function CatalogueCard({ s }) {
-  const practised = s.dates.length > 0;
+  const st = s.stats || {};
+  const days = st.days || [];
+  const practised = days.length > 0;
   return (
-    <article className="p-cc">
-      <div className="p-cc__top"><span>{s.group}</span><span>Par {s.par}</span></div>
+    <article className={cx("p-cc", !st.playable && "is-soon")}>
+      <div className="p-cc__top"><span>{s.group}</span><span>Par {fmtPar(st.par)}</span></div>
       <h3 className="p-cc__name">{s.name}</h3>
       <p className="p-cc__desc">{s.desc}</p>
       <div className="p-cc__stamps" aria-label="Days practised">
-        {practised ? s.dates.map((d) => <span key={d} className="p-dstamp">{d}</span>) : <span className="p-cc__none">Not practised yet</span>}
+        {practised ? days.map((d) => <span key={d} className="p-dstamp">{fmtDay(d)}</span>) : <span className="p-cc__none">{st.playable ? "Not practised yet" : SOON}</span>}
       </div>
-      <Button variant={practised ? "ink" : "line"} size="sm" className="p-cc__go" to={`/drill/${s.id}`}>
-        {practised ? "Practise" : "Start"}
-      </Button>
-      {s.mastered && <Stamp tone="violet">Mastered</Stamp>}
+      {st.playable && (
+        <Button variant={practised ? "ink" : "line"} size="sm" className="p-cc__go" to={`/drill/${s.id}`}>
+          {practised ? "Practise" : "Start"}
+        </Button>
+      )}
+      {st.state === "mastered" && <Stamp tone="violet">Mastered</Stamp>}
       <span className="p-cc__hole" aria-hidden="true" />
     </article>
   );

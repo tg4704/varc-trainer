@@ -1,55 +1,111 @@
-// /drill/:skillId/result : the answer sheet, marked (MVP_PLAN.md §3.18
-// "Drill result"). A pen tick or red cross in the margin for each answer,
-// the score in red pen, progress towards the next level, a stats strip,
-// then "5 more". Guests see "Log in to see the answer" on wrong answers.
+// /drill/:skillId/result : the answer sheet, marked (MVP_PLAN.md §3.4,
+// §3.18 "Drill result"). A pen tick or red cross in the margin for each
+// answer, the score in red pen, progress towards the next level, a stats
+// strip, then "5 more".
+//
+// The round comes from sessionStorage (saved by DrillPage), the progress
+// from the server. Guests see right or wrong only (D5). After the login
+// wall the guest's reps belong to the account, so the answers and the
+// working are fetched then (GET /api/drill/reveal).
+import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Icon, Stamp, cx } from "../../paper/ui.jsx";
 import { Tick, Cross, Ring, TenBoxes } from "../../paper/marks.jsx";
 import { Note } from "../rooms/cards.jsx";
-import { BEFORE_ROUND, DRILLS, GUEST_REPS, SAMPLE_ANSWERS, SECTIONS, findSkill, useDemo, useViewer } from "../demo.js";
+import * as api from "../../api.js";
+import { SECTION_LABEL, fmtPar, fmtTime, loadRound, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
+import { Working } from "./DrillPage.jsx";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
-function fmtT(sec) {
-  const t = Math.round(sec);
-  return t < 60 ? `${t}s` : `${Math.floor(t / 60)}m ${t % 60}s`;
-}
 function median(xs) {
+  if (!xs.length) return 0;
   const s = [...xs].sort((a, b) => a - b);
   return s.length % 2 ? s[(s.length - 1) / 2] : (s[s.length / 2 - 1] + s[s.length / 2]) / 2;
 }
 
+// What the student put down, as they'd read it.
+function theirAnswer(a) {
+  if (a.format === "mcq") return a.prompt.options?.[a.response.index] ?? "";
+  if (a.format === "yes-no") return a.response.yes ? a.prompt.yes : a.prompt.no;
+  const u = a.prompt.suffix || "";
+  return `${a.response.value}${/^[a-z]/i.test(u) ? ` ${u}` : u}`;
+}
+
+// Keyed by skill, so going from one skill's result to another's starts clean.
 export default function ResultPage() {
   const { skillId } = useParams();
-  const { search, state: navState } = useLocation();
-  const viewer = useViewer();
-  const { run } = useDemo();
-  const guest = viewer.kind === "guest";
-  const skill = findSkill(skillId) || findSkill("percent-multipliers");
-  const drill = DRILLS[skillId] || DRILLS["percent-multipliers"];
-  const section = skill.section;
-  const justIn = navState?.justIn || new URLSearchParams(search).has("justin");
+  return <Result key={skillId} skillId={skillId} />;
+}
 
-  // the round just played in this tab, or a sample one if the page was opened directly
-  const played = run.skillId === skillId && run.answers.length ? run.answers : null;
-  const answers = played || (guest ? SAMPLE_ANSWERS.slice(0, GUEST_REPS) : SAMPLE_ANSWERS);
-  const right = answers.filter((a) => a.ok).length;
-  const med = median(answers.map((a) => a.sec));
-  const window10 = guest ? answers.map((a) => (a.ok ? 1 : 0)) : [...BEFORE_ROUND, ...answers.map((a) => (a.ok ? 1 : 0))].slice(-10);
-  const inWindow = window10.filter(Boolean).length;
+function Result({ skillId }) {
+  const section = sectionOf(skillId);
+  const { state: navState } = useLocation();
+  const viewer = useViewer();
+  const { data } = useSkill(skillId);
+  const [round] = useState(() => loadRound(skillId));
+  const [answers, setAnswers] = useState(() => round?.answers || []);
+  const [reveal, setReveal] = useState("idle"); // idle | loading | failed
+  const guest = viewer.kind === "guest";
+  const justIn = !!navState?.justIn;
+  const name = round?.name || data?.skill?.name || "Drill";
   const here = `/drill/${skillId}/result`;
+
+  // Signed in, but the round was played as a guest: fetch what was held back.
+  const missing = !guest && !viewer.loading ? answers.filter((a) => a.answerText == null).map((a) => a.repId) : [];
+  const missingKey = missing.join(",");
+  function fetchReveal() {
+    if (!missingKey) return () => {};
+    let live = true;
+    setReveal("loading");
+    api
+      .drillReveal(missingKey.split(",").map(Number))
+      .then(({ reps }) => {
+        if (!live) return;
+        const by = new Map(reps.map((r) => [r.repId, r]));
+        setAnswers((list) => {
+          const next = list.map((a) => {
+            const r = by.get(a.repId);
+            return r ? { ...a, answerText: r.answerText, explanation: r.explanation } : a;
+          });
+          if (round) saveRound({ ...round, guest: false, answers: next });
+          return next;
+        });
+        setReveal("idle");
+      })
+      .catch(() => live && setReveal("failed"));
+    return () => { live = false; };
+  }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(fetchReveal, [missingKey]);
+
+  if (!round || !answers.length) return <NothingYet skillId={skillId} section={section} name={data?.skill?.name} />;
+
+  const right = answers.filter((a) => a.correct).length;
+  const med = median(answers.map((a) => a.timeMs));
+  const par = answers[0].par;
+  const pts = answers.reduce((n, a) => n + (a.points || 0), 0);
+  const stats = data?.stats;
+  const levelled = data?.skill?.kind === "levelled";
+  const outOfReps = guest && (round.gated || (data?.guest && data.guest.left <= 0));
+  const more = data ? (guest && data.guest ? Math.min(data.drillSize, data.guest.left) : data.drillSize) : null;
+  const stamp = round.levelUp ? (
+    <Stamp tone="green" fresh>Level {round.levelUp.to}</Stamp>
+  ) : med <= par * 1000 && right > answers.length / 2 ? (
+    <Stamp tone="green" fresh>Under par</Stamp>
+  ) : null;
 
   return (
     <section className={PAPER[section]} aria-labelledby="res-h" style={{ minHeight: "calc(100vh - 68px)" }}>
-      <PageMeta title={`Your answers · ${skill.name} · Graspr`} description="Your answers for this round." />
+      <PageMeta title={`Your answers · ${name} · Graspr`} description="Your answers for this round." />
       <div className="p-drillbar">
-        <BackButton to={`/${section}`} lead="Back to">{SECTIONS[section].label}</BackButton>
-        <span className="p-drillbar__name">{skill.name}</span>
-        <span className="p-drillbar__n">{answers.length} of {answers.length}<span className="p-hide-sm"> done</span></span>
+        <BackButton to={`/${section}`} lead="Back to">{SECTION_LABEL[section]}</BackButton>
+        <span className="p-drillbar__name">{name}</span>
+        <span className="p-drillbar__n">{answers.length}<span className="p-hide-sm"> answered</span></span>
       </div>
       <div className="p-drill p-res">
-        {justIn && <p className="p-pencil p-res__done">You're in. Your answers, points and streak are saved to your account now.</p>}
+        {justIn && <p className="p-pencil p-res__done">You're in. This round and your progress are on your account now.</p>}
         <div className="p-qsheet p-res__sheet">
           <div className="p-res__top">
             <h1 className="p-res__h" id="res-h">Your answers</h1>
@@ -59,35 +115,45 @@ export default function ResultPage() {
             </div>
           </div>
 
+          {reveal === "failed" && (
+            <p className="p-err" role="alert">
+              The answers didn't load.{" "}
+              <button type="button" className="p-linkbtn" onClick={fetchReveal}>Try again</button>
+            </p>
+          )}
+
           <ol className="p-ans">
             {answers.map((a, n) => {
-              const q = drill.questions[a.i];
+              const slow = a.timeMs > a.par * 1000;
               return (
-                <li key={a.i} className={cx("p-ans__row", a.ok ? "is-ok" : "is-no")}>
+                <li key={a.repId || n} className={cx("p-ans__row", a.correct ? "is-ok" : "is-no")}>
                   <span className="p-ans__mark">
-                    {a.ok ? <Tick fresh /> : <Cross fresh />}
-                    <span className="sr-only">{a.ok ? "Right" : "Wrong"}</span>
+                    {a.correct ? <Tick fresh /> : <Cross fresh />}
+                    <span className="sr-only">{a.correct ? "Right" : "Wrong"}</span>
                   </span>
                   <span className="p-ans__n">{n + 1}</span>
-                  <p className="p-ans__q">{q.q}</p>
+                  <p className="p-ans__q">{a.prompt.text}</p>
                   <span className="p-ans__t">
-                    {fmtT(a.sec)}
-                    {a.sec > drill.par && <small>over par</small>}
+                    {fmtTime(a.timeMs)}
+                    {slow && <small>over par</small>}
                   </span>
                   <p className="p-ans__meta">
-                    <span>You: <b>{q.options[a.picked]}</b></span>
-                    {!a.ok && (guest ? (
-                      <Link className="p-ans__lock" to={`/login?why=answers&then=${encodeURIComponent(here)}`}>
-                        <Icon name="lock" />Log in to see the answer
-                      </Link>
-                    ) : (
-                      <span className="p-ans__key">Answer: <b>{q.options[q.right]}</b></span>
-                    ))}
+                    <span>You: <b>{theirAnswer(a)}</b></span>
+                    {!a.correct &&
+                      (guest ? (
+                        <Link className="p-ans__lock" to={`/login?why=answers&then=${encodeURIComponent(here)}`}>
+                          <Icon name="lock" />Log in to see the answer
+                        </Link>
+                      ) : (
+                        <span className="p-ans__key">
+                          Answer: <b>{a.answerText ?? (reveal === "loading" ? "…" : "")}</b>
+                        </span>
+                      ))}
                   </p>
-                  {!a.ok && !guest && (
+                  {!a.correct && !guest && a.explanation && (
                     <details className="p-ans__work">
                       <summary>The working</summary>
-                      <p>{q.work.join("")}</p>
+                      <p><Working parts={a.explanation} /></p>
                     </details>
                   )}
                 </li>
@@ -95,33 +161,88 @@ export default function ResultPage() {
             })}
           </ol>
 
-          <div className="p-lvlup">
-            <h2 className="p-lvlup__t">Towards level {drill.level + 1}</h2>
-            <TenBoxes last={window10} />
-            <p>You need 8 of your last 10 right, with a median under {drill.par}s. You're on {inWindow}.</p>
-          </div>
+          {stats && <Progress levelled={levelled} stats={stats} rule={data.rule} levelUp={round.levelUp} />}
 
           <div className="p-rtb">
-            <div><span className="p-tl">Median time</span><span className="p-tv">{fmtT(med)}</span></div>
-            <div><span className="p-tl">Par</span><span className="p-tv">{drill.par}s</span></div>
-            <div><span className="p-tl">Points</span><span className="p-tv">+{right}</span></div>
-            <div><span className="p-tl">Level</span><span className="p-tv">{drill.level}/5</span></div>
-            <div className="p-rtb__stamp">{med <= drill.par && <Stamp tone="green" fresh>Under par</Stamp>}</div>
+            <div><span className="p-tl">Median time</span><span className="p-tv">{fmtTime(med)}</span></div>
+            <div><span className="p-tl">Par</span><span className="p-tv">{fmtPar(par)}</span></div>
+            <div><span className="p-tl">Points</span><span className="p-tv">+{pts}</span></div>
+            {levelled && stats && <div><span className="p-tl">Level</span><span className="p-tv">{stats.unlocked}/5</span></div>}
+            {!levelled && stats?.bank && (
+              <div><span className="p-tl">Questions right</span><span className="p-tv">{stats.bank.right}/{stats.bank.total}</span></div>
+            )}
+            {stamp && <div className="p-rtb__stamp">{stamp}</div>}
           </div>
 
           <div className="p-res__act">
-            {guest ? (
+            {outOfReps ? (
               <Button to={`/login?why=limit&then=${encodeURIComponent(here)}`}>Log in to keep practising</Button>
             ) : (
-              <Button to={`/drill/${skillId}`}>5 more</Button>
+              <Button to={`/drill/${skillId}`}>{more ? `${more} more` : "Play again"}</Button>
             )}
             <Button variant="line" to={`/${section}`}>Try another skill</Button>
           </div>
         </div>
 
-        <aside className="p-res__side">
-          <Note kicker="Try next" title={drill.next.skill} line={drill.next.line} to={drill.next.to} cta="Open it" />
-        </aside>
+        {data?.next && (
+          <aside className="p-res__side">
+            <Note kicker="Try next" title={data.next.name} line={data.next.desc} to={`/drill/${data.next.id}`} cta="Start" />
+          </aside>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// Where the skill stands after this round: the last 10 at the level being
+// worked on, and what it takes to move up (or to master a bank skill).
+function Progress({ levelled, stats, rule, levelUp }) {
+  const onWindow = stats.last10.filter((x) => x === 1).length;
+  if (levelled) {
+    const top = stats.unlocked >= 5;
+    return (
+      <div className="p-lvlup">
+        <h2 className="p-lvlup__t">{top ? "Top level" : `Towards level ${stats.unlocked + 1}`}</h2>
+        <TenBoxes last={stats.last10} />
+        <p>
+          {levelUp && `You moved up to level ${levelUp.to} this round. `}
+          {top
+            ? "This is the last level. Rounds here keep your speed up."
+            : `You need ${rule.need} of your last ${rule.window} right at level ${stats.unlocked}, with a median under ${fmtPar(stats.par)}. You're on ${onWindow}.`}
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="p-lvlup">
+      <h2 className="p-lvlup__t">{stats.masteredAt ? "Mastered" : "Towards mastering it"}</h2>
+      <TenBoxes last={stats.last10} />
+      <p>
+        {stats.masteredAt
+          ? "You've mastered this one. Come back to it now and then so it stays quick."
+          : `Get ${rule.need} of your last ${rule.window} right to master it.`}
+        {stats.bank && ` You've got ${stats.bank.right} of its ${stats.bank.total} questions right so far.`}
+      </p>
+    </div>
+  );
+}
+
+function NothingYet({ skillId, section, name }) {
+  return (
+    <section className={PAPER[section]} aria-labelledby="res-h" style={{ minHeight: "calc(100vh - 68px)" }}>
+      <PageMeta title="Your answers · Graspr" description="Your answers for this round." />
+      <div className="p-drillbar">
+        <BackButton to={`/${section}`} lead="Back to">{SECTION_LABEL[section]}</BackButton>
+        {name && <span className="p-drillbar__name">{name}</span>}
+      </div>
+      <div className="p-drill p-drill--solo">
+        <div className="p-qsheet">
+          <h1 className="p-res__h" id="res-h">Nothing to mark yet</h1>
+          <p className="p-qhint" style={{ margin: "10px 0 22px" }}>
+            Play a round{name ? ` of ${name}` : ""} and your answers show up here.
+          </p>
+          <Button to={`/drill/${skillId}`}>Start</Button>
+        </div>
       </div>
     </section>
   );

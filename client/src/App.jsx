@@ -21,7 +21,7 @@ import Register from "./pages/Register.jsx";
 import VerifyEmail from "./pages/VerifyEmail.jsx";
 import ForgotPassword from "./pages/ForgotPassword.jsx";
 import ResetPassword from "./pages/ResetPassword.jsx";
-import OAuthCallback from "./pages/OAuthCallback.jsx";
+import OAuthCallback from "./screens/auth/OAuthCallback.jsx";
 import SessionSetup from "./pages/SessionSetup.jsx";
 import Results from "./pages/Results.jsx";
 import SessionReview from "./pages/SessionReview.jsx";
@@ -97,7 +97,7 @@ const AdminLoading = (
 // The paper screens use PaperLayout instead and never see this.
 const NO_NAV_ROUTES = [
   "/register", "/verify-email", "/forgot-password", "/reset-password",
-  "/choose-username", "/oauth-callback",
+  "/choose-username",
   "/coach/practice",
 ];
 
@@ -159,6 +159,7 @@ function AppShell() {
         <Route path="/drill/:skillId" element={<DrillPage />} />
         <Route path="/drill/:skillId/result" element={<ResultPage />} />
         <Route path="/login" element={<PaperLogin />} />
+        <Route path="/oauth-callback" element={<OAuthCallback />} />
         <Route path="/sprint" element={<Placeholder page="sprint" />} />
         {/* the skill list now lives in the section rooms; the daily and the
             Sprint in the top bar's Today panel; Mock Doctor's home is open */}
@@ -180,7 +181,6 @@ function AppShell() {
           <Route path="/verify-email" element={<VerifyEmail />} />
           <Route path="/forgot-password" element={<ForgotPassword />} />
           <Route path="/reset-password" element={<ResetPassword />} />
-          <Route path="/oauth-callback" element={<OAuthCallback />} />
           <Route path="/setup"     element={<ProtectedRoute><SessionSetup /></ProtectedRoute>} />
           <Route path="/results"        element={<ProtectedRoute><Results /></ProtectedRoute>} />
           <Route path="/session-review" element={<ProtectedRoute><SessionReview /></ProtectedRoute>} />

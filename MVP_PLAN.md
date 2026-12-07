@@ -688,7 +688,7 @@ Every skill below: `levelled`, generated live, explanation from a template, 5 le
 | Level | Items | Par |
 |---|---|---|
 | L1 | 2–50 | 2.5s |
-| L2 | 51–100, half of them traps that are divisible by 3 (51, 57, 87, 91) | 3s |
+| L2 | 51–100, half of them traps that are divisible by 3 or 7 (51, 57, 87, 91) | 3s |
 | L3 | 101–200 (46 primes up to 200 in total), traps weighted: 111, 119, 133, 143, 161, 169, 187 | 4s |
 | L4 | 201–500, at least half "look-prime" composites (odd, not ending in 5, smallest factor 7 or more: 221, 247, 253, 289, 299, 323, 341, 361, 377, 391, 403, 437, 451, 473, 481, 493) | 5s |
 | L5 | Year numbers (2000–2050: 2024 = 2³·11·23, 2025 = 45², 2026 = 2·1013, 2027 prime) and products of two primes over 10 | 6s |
@@ -1114,9 +1114,9 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | Milestone | Status | Notes |
 |---|---|---|
 | M0 Prep | ✅ 2026-12-05 | Security fixes committed on `main` (6655bdd) after the 56-test API suite passed locally; plan docs on `main` (9332272); `revamp` branch created; `npm run test:unit` + CI `unit-tests` job; CI runs on `revamp` pushes. Nothing pushed yet |
-| M1 Paper design system + shell | 🚧 2026-12-05 | First build on `revamp` (f4460ef): design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (now all in `screens/demo.js`; delete in M2/M5). **Rejected as too plain.** Redesigned as an HTML concept (`design/graspr-concept.html`); settled with the user: skills-first landing, section tabs, countdown and Today buttons in the top bar, fonts, the DILR puzzle card (§3.17, §3.18). The drill result and login wall were then drawn in the same style, so all 4 reference screens are in the concept. Then: tabs centred, Sprint moved into the Today panel, Mock Doctor out of the top bar, real buttons for back links, printed spot art per section. **2026-12-06:** the React code was reworked to the concept: landing, the three rooms, the shell with the Today panel and Sprint pop-out, the drill, the result and the login walls, at desktop and 390px. **Next:** the user reviews the reworked screens |
-| M2 Platform core | ⬜ | |
-| M3 QA Mental Gym | ⬜ | |
+| M1 Paper design system + shell | ✅ 2026-12-06 | First build on `revamp` (f4460ef): design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (now all in `screens/demo.js`; delete in M2/M5). **Rejected as too plain.** Redesigned as an HTML concept (`design/graspr-concept.html`); settled with the user: skills-first landing, section tabs, countdown and Today buttons in the top bar, fonts, the DILR puzzle card (§3.17, §3.18). The drill result and login wall were then drawn in the same style, so all 4 reference screens are in the concept. Then: tabs centred, Sprint moved into the Today panel, Mock Doctor out of the top bar, real buttons for back links, printed spot art per section. **2026-12-06:** the React code was reworked to the concept: landing, the three rooms, the shell with the Today panel and Sprint pop-out, the drill, the result and the login walls, at desktop and 390px. Then the top bar was rebalanced (countdown beside the wordmark) and text on graph paper made readable (ebb7c99). **Approved by the user on 2026-12-06** |
+| M2 Platform core | ✅ 2026-12-06 | Server: `guests`, `items`, `reps`, `user_skills` and `points_ledger` tables (`server/revampSchema.js`); owner middleware for users and guests (`X-Guest-Id`); signed one-use rep tokens; the skills registry (all 52 skills, `server/skills/registry.js`); generators for `qa-squares` and `qa-primes`; the 5 percent-multiplier questions as the first bank items; levels, bank mastery and the M2 part of the points ledger; `/api/skills` and `/api/drill` (next, answer, reveal); guest limits; guest-to-account merge on every sign-in path; email-code sign-in that also creates accounts, with auto usernames; Google sign-in that carries the guest id and the return path. Client: real rooms, home band, drill runner (`mcq`, `tita-number`, `yes-no`, rapid fire), result page, login walls, email-code step, paper OAuth return page; `demo.js` cut down to the Today panel. 94 unit tests (`npm run test:unit`). Checked in the browser at desktop and 375px: a guest round, the wall, email-code sign-in landing back on the result with the answers, and all three formats as a user. M2 manual tests are 22 to 27 in `TESTING.md`. Not committed yet |
+| M3 QA Mental Gym | 🚧 2026-12-06 | All 11 generators are built, registered and playable (`server/skills/generators/`), each with a 1,000-items-per-level test, plus `contract.test.js` over every generator: 169 unit tests pass. Every skill was played in the browser. Left: the technique cards. Not committed yet |
 | M4 QA Shortcuts | ⬜ | |
 | M5 Habit layer | ⬜ | |
 | M6 DILR engine + skills | ⬜ | |
@@ -1193,3 +1193,41 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   lines). (3) Fixed while checking: on a 360px phone a guest's "Log in" button was cut off, and
   the QA skill cards were forcing the page to 392px wide on phones; a narrow card now moves "Last
   10" onto its own line.
+- 2026-12-06: M2 built. Choices made while building (mine, not yet confirmed):
+  - Part of the points ledger (§3.7) came in early, because the result page shows points: +1 per
+    right rep (40 a day at most, IST), +5 per level up, +20 for reaching L5 or mastering a bank
+    skill. Streaks, the Daily Three and the rest stay in M5.
+  - Auto usernames are the email's first part (or the Google name) cut to 12 letters and digits,
+    plus 3 random digits; Google names are tried bare first.
+  - A skill with no generator or bank items yet shows "Questions coming soon" on its card, with no
+    button, instead of being hidden.
+  - Every request sends `X-Guest-Id`, even when signed in, and the client makes a new guest id on
+    every sign-in and sign-out, so the next person on a shared device starts fresh.
+  - Guests are rate-limited per guest id within each IP, plus 600 a minute per IP on the drill
+    routes, so one college Wi-Fi doesn't share one bucket.
+  - Login codes work for 10 minutes and allow 5 tries. One address can get a new code every 60s,
+    and 5 an hour.
+  - Google's signed OAuth state carries the guest id and the page to return to, so a guest's work
+    moves into the account and they land back where they were. New Google users no longer get the
+    pick-a-username page.
+  - Typed-number prompts can set `sentence: true` (shown as a question, with no "=") and `suffix`
+    (like "%" after the box), for the M3 generators.
+  - A password reset that logs you in also merges the guest's work. Account reset and data export
+    now cover reps, skill levels and points (account deletion already cascades).
+- 2026-12-06: M3 generators built (by a background agent, checked here). Calls made against the
+  spec (mine, not yet confirmed):
+  - Rapid-fire levels only use typed numbers or yes/no, never multiple choice. So fractions L4
+    and L5, which the spec made multiple choice, are typed ("37.5% = 3/?", type the bottom
+    number).
+  - Divisibility L5 is half yes/no (composite divisors like 12 and 88) and half "smallest digit
+    for the box". Triplets L4 is mostly yes/no ("6, 8, 11") with some typed word problems
+    (ladders, diagonals). Logs are asked to 2 decimal places.
+  - Typed answers can be negative (percent chains), and phone number pads have no minus key, so
+    touch screens get a +/− button beside Check on non-rapid questions.
+  - Long expressions like "log₁₀ 40 + log₁₀ 25" show smaller than other prompts, so they don't
+    collide when they wrap on a phone. A unit like "years" sits beside the answer box, and the
+    answer text reads "12 years".
+  - Known limits: cubes L1 has only 9 values and L2 only 5, so a 10-question round repeats some.
+    In squares, the (50 ± x) trick for 31 to 39 and 61 to 87 needs x² up to 37², which is no
+    faster than squaring directly; worth a look when writing the technique cards.
+

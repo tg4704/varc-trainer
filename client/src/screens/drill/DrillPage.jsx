@@ -1,167 +1,447 @@
-// /drill/:skillId : a round of questions on the section's paper, with a
-// rough-work pad beside it (MVP_PLAN.md §3.18 "Drill rep").
-// Guests see right or wrong only (D5) and get 4 reps per skill (D6); the
-// result screen then offers the login wall.
+// /drill/:skillId : a round of questions on the section's paper
+// (MVP_PLAN.md §3.4, §3.18 "Drill rep").
 //
-// M1: runs the sample round in demo.js. M2 swaps in the real runner
-// (POST /api/drill/:skillId/next, rep tokens, levels).
+// The server hands out one question at a time with a signed rep token and
+// checks every answer (§3.5). The next question is fetched while you answer
+// this one, so the only wait is the tick or cross. A round is 5 questions, or
+// 10 for rapid-fire skills. Guests see right or wrong only (D5) and get 4
+// questions per skill, or one round of 10 for rapid fire (D6); then the
+// result screen offers the login wall.
+//
+// Formats built so far: mcq, tita-number (typed numbers) and yes-no.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
-import { BackButton, Button, fmtClock, cx } from "../../paper/ui.jsx";
+import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
-import { DRILLS, GUEST_REPS, SECTIONS, demo, findSkill, useViewer } from "../demo.js";
+import * as api from "../../api.js";
+import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
+// Explanation parts: strings, and { hl } for the line of working.
+export function Working({ parts }) {
+  if (!parts) return null;
+  return parts.map((p, i) => (typeof p === "string" ? <span key={i}>{p}</span> : <span key={i} className="p-hlx">{p.hl}</span>));
+}
+
 export default function DrillPage() {
   const { skillId } = useParams();
-  const skill = findSkill(skillId);
-  const drill = DRILLS[skillId];
-  const section = skill?.section || "qa";
+  const section = sectionOf(skillId);
+  const { data, error } = useSkill(skillId);
+  const viewer = useViewer();
+  const name = data?.skill?.name;
+
+  let body;
+  if (error?.status === 404) body = <NotFound section={section} />;
+  else if (error) body = <LoadError section={section} />;
+  else if (!data || viewer.loading) body = <div className="p-drillbar" aria-busy="true" />;
+  else if (!data.stats.playable) body = <NotWritten name={name} section={section} />;
+  else if (data.guest && data.guest.left <= 0)
+    body = (
+      <Navigate
+        replace
+        to={`/login?why=limit&then=${encodeURIComponent(`/drill/${skillId}`)}`}
+        state={{ peek: { name, par: data.stats.par } }}
+      />
+    );
+  else body = <Round key={`${data.skill.id}:${viewer.kind}`} info={data} section={section} guest={viewer.kind === "guest"} />;
+
   return (
     <section className={PAPER[section]} aria-labelledby="drill-name" style={{ minHeight: "calc(100vh - 68px)" }}>
-      <PageMeta title={`${skill?.name || "Drill"} · Graspr`} description="A Graspr drill." />
-      {drill ? (
-        <Round skillId={skillId} name={skill.name} section={section} drill={drill} />
-      ) : (
-        <NotWritten name={skill?.name} section={section} />
-      )}
+      <PageMeta title={`${name || "Drill"} · Graspr`} description="A Graspr drill." />
+      {body}
     </section>
   );
 }
 
-function Round({ skillId, name, section, drill }) {
+function Round({ info, section, guest }) {
   const navigate = useNavigate();
-  const viewer = useViewer();
-  const guest = viewer.kind === "guest";
-  const total = drill.questions.length;
-  const stopAt = guest ? Math.min(GUEST_REPS, total) : total;
+  const skill = info.skill;
+  const size = guest && info.guest ? Math.min(info.drillSize, info.guest.left) : info.drillSize;
 
+  const [q, setQ] = useState(null); // the question on screen
   const [idx, setIdx] = useState(0);
-  const [picked, setPicked] = useState(null);
-  const [checked, setChecked] = useState(false);
+  const [phase, setPhase] = useState("loading"); // loading | answering | checking | checked
+  const [res, setRes] = useState(null); // the server's verdict on q
+  const [picked, setPicked] = useState(null); // mcq index
+  const [typed, setTyped] = useState(""); // tita-number
+  const [said, setSaid] = useState(null); // yes-no
+  const [err, setErr] = useState(null);
   const [elapsed, setElapsed] = useState(0);
-  const startedAt = useRef(Date.now());
+  const [level, setLevel] = useState(info.stats.unlocked);
+  const [levelUp, setLevelUp] = useState(null);
+  const levelUpRef = useRef(null);
+  const started = useRef(false);
+
+  const shownAt = useRef(0);
+  const ahead = useRef(null); // promise of the prefetched next question
+  const asked = useRef({ keys: [], items: [] }); // so the round doesn't repeat itself
+  const answers = useRef([]);
   const padRef = useRef(null);
-  const q = drill.questions[idx];
-  const ok = checked && picked === q.right;
-  const last = idx + 1 >= stopAt;
+  const inputRef = useRef(null);
+  const nextRef = useRef(null);
+  const rapid = q?.rapid ?? info.rapid;
+  const last = idx + 1 >= size;
 
-  useEffect(() => { demo.startRun(skillId); }, [skillId]);
+  const fetchOne = useCallback(async () => {
+    const r = await api.drillNext(skill.id, { avoid: asked.current.keys.slice(-20), exclude: asked.current.items });
+    if (r.key) asked.current.keys.push(r.key);
+    if (r.itemId) asked.current.items.push(r.itemId);
+    return r;
+  }, [skill.id]);
 
-  // the par line: seconds on this question, frozen once you check
-  useEffect(() => {
-    if (checked) return;
-    startedAt.current = Date.now();
-    setElapsed(0);
-    const t = setInterval(() => setElapsed((Date.now() - startedAt.current) / 1000), 500);
-    return () => clearInterval(t);
-  }, [idx, checked]);
-
-  const check = useCallback(() => {
-    if (picked === null || checked) return;
-    const sec = (Date.now() - startedAt.current) / 1000;
-    setElapsed(sec);
-    setChecked(true);
-    demo.answer({ i: idx, picked, ok: picked === q.right, sec });
-  }, [picked, checked, idx, q]);
-
-  const next = useCallback(() => {
-    if (last) {
-      navigate(`/drill/${skillId}/result`);
+  const show = useCallback((next) => {
+    if (next.gated) {
+      finish(true);
       return;
     }
-    setIdx((i) => i + 1);
+    setQ(next);
+    setRes(null);
     setPicked(null);
-    setChecked(false);
+    setTyped("");
+    setSaid(null);
+    setErr(null);
+    setPhase("answering");
+    shownAt.current = performance.now();
     padRef.current?.clear();
-  }, [last, navigate, skillId]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  // 1 to 4 picks, Enter checks, then Enter again moves on
+  const load = useCallback(async (useAhead) => {
+    setPhase("loading");
+    setErr(null);
+    try {
+      const next = await (useAhead && ahead.current ? ahead.current : fetchOne());
+      ahead.current = null;
+      show(next);
+    } catch (e) {
+      ahead.current = null;
+      setErr(e.message || "The question didn't load.");
+      setPhase("error");
+    }
+  }, [fetchOne, show]);
+
+  // the first question (once, even when StrictMode runs effects twice)
+  useEffect(() => {
+    if (started.current) return;
+    started.current = true;
+    load(false);
+  }, [load]);
+
+  // fetch the next one while this one is being answered
+  useEffect(() => {
+    if (phase === "answering" && !last && !ahead.current) {
+      const p = fetchOne();
+      p.catch(() => {}); // a failed prefetch is retried when it's needed
+      ahead.current = p;
+    }
+  }, [phase, last, fetchOne]);
+
+  // the par line: seconds on this question, frozen once answered
+  useEffect(() => {
+    if (phase !== "answering") return;
+    const t = setInterval(() => setElapsed((performance.now() - shownAt.current) / 1000), rapid ? 100 : 500);
+    setElapsed(0);
+    return () => clearInterval(t);
+  }, [phase, q, rapid]);
+
+  function finish(gated = false) {
+    forgetSkills();
+    saveRound({
+      skillId: skill.id,
+      name: skill.name,
+      section,
+      at: Date.now(),
+      guest,
+      gated,
+      levelUp: levelUpRef.current,
+      answers: answers.current,
+    });
+    navigate(`/drill/${skill.id}/result`);
+  }
+
+  async function submit(response) {
+    if (phase !== "answering" || !q) return;
+    const timeMs = Math.round(performance.now() - shownAt.current);
+    setElapsed(timeMs / 1000);
+    setPhase("checking");
+    try {
+      const r = await api.drillAnswer({ token: q.token, response, timeMs });
+      setRes(r);
+      setPhase("checked");
+      answers.current.push({
+        repId: r.repId,
+        prompt: q.prompt,
+        format: q.format,
+        response,
+        correct: r.correct,
+        timeMs: r.timeMs,
+        par: q.par,
+        points: r.points,
+        answerText: r.answerText,
+        explanation: r.explanation,
+      });
+      if (r.levelUp) {
+        setLevel(r.levelUp.to);
+        setLevelUp(r.levelUp);
+        levelUpRef.current = r.levelUp;
+        ahead.current = null; // it was made at the old level
+      }
+      // rapid fire keeps moving: straight on after a right answer, and after
+      // a wrong one for guests (who aren't shown the answer anyway)
+      if (rapid && (r.correct || guest)) setTimeout(() => advanceRef.current(), r.correct ? 450 : 900);
+    } catch (e) {
+      if (e.body?.gated) return finish(true);
+      if (e.body?.expired) return load(false);
+      setErr(e.message || "That didn't go through. Try again.");
+      setPhase("answering");
+    }
+  }
+
+  function advance() {
+    if (last) return finish(false);
+    setIdx((i) => i + 1);
+    load(true);
+  }
+  const advanceRef = useRef(advance);
+  advanceRef.current = advance;
+
+  // keyboard: 1-4 pick, Y/N answer, Enter checks and then moves on
   useEffect(() => {
     const onKey = (e) => {
-      if (/INPUT|TEXTAREA/.test(e.target.tagName) || e.metaKey || e.ctrlKey || e.altKey) return;
-      const n = Number(e.key);
-      if (!checked && n >= 1 && n <= q.options.length) {
-        setPicked(n - 1);
+      if (e.metaKey || e.ctrlKey || e.altKey || !q) return;
+      const typing = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA";
+      if (phase === "answering" && q.format === "mcq" && !typing) {
+        const n = Number(e.key);
+        if (n >= 1 && n <= q.prompt.options.length) { setPicked(n - 1); e.preventDefault(); return; }
+        if (e.key === "Enter" && picked !== null && e.target.tagName !== "BUTTON") { submit({ index: picked }); e.preventDefault(); }
+      }
+      if (phase === "answering" && q.format === "yes-no" && !typing) {
+        const k = e.key.toLowerCase();
+        if (k === "y" || k === "1") { setSaid(true); submit({ yes: true }); }
+        if (k === "n" || k === "2") { setSaid(false); submit({ yes: false }); }
+      }
+      if (phase === "checked" && e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") {
         e.preventDefault();
-      } else if (e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") {
-        checked ? next() : check();
+        advance();
       }
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
-  }, [checked, q, check, next]);
+  });
 
-  // focus the next step so keyboard users land on it
-  const nextRef = useRef(null);
-  useEffect(() => { if (checked) nextRef.current?.focus({ preventScroll: true }); }, [checked]);
+  // focus: the typing box for a new TITA question, the next button after
+  useEffect(() => {
+    if (phase === "answering" && q?.format === "tita-number") inputRef.current?.focus({ preventScroll: true });
+    if (phase === "checked") nextRef.current?.focus({ preventScroll: true });
+  }, [phase, q]);
+
+  const par = q?.par ?? info.stats.par;
+  const ok = res?.correct;
+  const checked = phase === "checked";
 
   return (
     <>
       <div className="p-drillbar">
         <BackButton to={`/${section}`} icon="x">Exit</BackButton>
-        <span className="p-drillbar__name" id="drill-name">{name}</span>
-        <span className="p-drillbar__n"><span className="p-hide-sm">Question </span>{idx + 1} of {total}</span>
+        <span className="p-drillbar__name" id="drill-name">{skill.name}</span>
+        {skill.kind === "levelled" && <span className="p-drillbar__lv">Level {level}</span>}
+        {levelUp && <Stamp tone="green" fresh className="p-drillbar__stamp">Level {levelUp.to}</Stamp>}
+        <span className="p-drillbar__n"><span className="p-hide-sm">Question </span>{idx + 1} of {size}</span>
       </div>
-      <div className="p-parline" aria-label={`${fmtClock(elapsed)} on this question. Par is ${drill.par} seconds.`}>
-        <span aria-hidden="true">{fmtClock(elapsed)}</span>
+      <div className="p-parline" aria-label={`${fmtClock(elapsed)} on this question. Par is ${fmtPar(par)}.`}>
+        <span aria-hidden="true">{rapid ? `${elapsed.toFixed(1)}s` : fmtClock(elapsed)}</span>
         <div className="p-parline__track" aria-hidden="true">
-          <div className="p-parline__fill" style={{ width: `${Math.min(100, (elapsed / drill.par) * 75)}%` }} />
+          <div className="p-parline__fill" style={{ width: `${Math.min(100, (elapsed / par) * 75)}%` }} />
           <div className="p-parline__par" />
         </div>
-        <span aria-hidden="true">par {drill.par}s</span>
+        <span aria-hidden="true">par {fmtPar(par)}</span>
       </div>
 
-      <div className="p-drill">
+      <div className={cx("p-drill", rapid && "p-drill--solo")}>
         <div className="p-qsheet">
-          <p className="p-qtext">{q.q}</p>
-          <div className="p-opts" role="group" aria-label="Options">
-            {q.options.map((text, i) => {
-              // a guest who picks wrong isn't shown the right option (D5)
-              const showRight = checked && i === q.right && (ok || !guest);
-              const wrong = checked && i === picked && !ok;
-              return (
-                <button
-                  key={`${idx}-${i}`}
-                  className={cx("p-opt", showRight && "is-right", wrong && "is-wrong", checked && !showRight && !wrong && "is-dim")}
-                  type="button"
-                  aria-pressed={!checked && picked === i}
-                  disabled={checked}
-                  onClick={() => setPicked(i)}
-                >
-                  <span className="p-opt__k">{i + 1}</span>
-                  {text}
-                  {showRight && <span className="p-opt__mark"><Tick fresh label={i === picked ? "Your answer, right" : "The right answer"} /></span>}
-                  {wrong && <span className="p-opt__mark"><Cross fresh label="Your answer, wrong" /></span>}
-                </button>
-              );
-            })}
-          </div>
-
-          {!checked ? (
-            <div className="p-qactions">
-              <Button disabled={picked === null} onClick={check}>Check</Button>
-              <span className="p-qhint">Press 1 to {q.options.length} to pick and Enter to check.</span>
+          {phase === "error" ? (
+            <div role="alert">
+              <p className="p-qtext">The question didn't load.</p>
+              <p className="p-qhint" style={{ marginBottom: 20 }}>{err}</p>
+              <Button onClick={() => load(false)}>Try again</Button>
             </div>
+          ) : !q ? (
+            <p className="p-qtext p-qtext--wait" aria-busy="true">Getting a question ready…</p>
           ) : (
-            <div className="p-feedback" role="status">
-              <p className={cx("p-feedback__v", ok ? "ok" : "bad")}>{ok ? "Right." : "Not quite."}</p>
-              {!guest && (
-                <p>{q.work[0]}<span className="p-hlx">{q.work[1]}</span>{q.work[2]}</p>
+            <>
+              {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={guest} />}
+              {q.format === "tita-number" && (
+                <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
               )}
-              {guest && !ok && <p>Log in after this round to see the answer and how to get it.</p>}
-              <p style={{ marginTop: 20 }}>
-                <Button ref={nextRef} onClick={next}>{last ? "See how you did" : "Next question"}</Button>
-              </p>
-            </div>
+              {q.format === "yes-no" && (
+                <YesNo q={q} said={said} res={res} phase={phase} onSay={(v) => { setSaid(v); submit({ yes: v }); }} />
+              )}
+
+              {err && phase === "answering" && <p className="p-err" role="alert">{err}</p>}
+
+              {!checked ? (
+                q.format === "mcq" && (
+                  <div className="p-qactions">
+                    <Button disabled={picked === null || phase !== "answering"} onClick={() => submit({ index: picked })}>
+                      {phase === "checking" ? "Checking…" : "Check"}
+                    </Button>
+                    <span className="p-qhint">Press 1 to {q.prompt.options.length} to pick and Enter to check.</span>
+                  </div>
+                )
+              ) : (
+                <div className={cx("p-feedback", rapid && "p-feedback--rapid")} role="status">
+                  <p className={cx("p-feedback__v", ok ? "ok" : "bad")}>{ok ? "Right." : "Not quite."}</p>
+                  {!guest && res?.explanation && (!rapid || !ok) && (
+                    <p>
+                      {q.format === "tita-number" && !ok && <>The answer is <b>{res.answerText}</b>. </>}
+                      <Working parts={res.explanation} />
+                    </p>
+                  )}
+                  {guest && !ok && <p>Log in after this round to see the answer and how to get it.</p>}
+                  {!(rapid && (ok || guest)) && (
+                    <p style={{ marginTop: 20 }}>
+                      <Button ref={nextRef} onClick={advance}>{last ? "See how you did" : "Next question"}</Button>
+                    </p>
+                  )}
+                </div>
+              )}
+            </>
           )}
         </div>
 
-        <RoughPad ref={padRef} />
+        {!rapid && <RoughPad ref={padRef} />}
       </div>
     </>
+  );
+}
+
+function Mcq({ q, picked, setPicked, res, phase, guest }) {
+  const checked = phase === "checked";
+  const ok = res?.correct;
+  return (
+    <>
+      <p className="p-qtext">{q.prompt.text}</p>
+      <div className="p-opts" role="group" aria-label="Options">
+        {q.prompt.options.map((text, i) => {
+          // the right option is only shown to users (D5); a guest who picks
+          // wrong sees the cross and nothing else
+          const isAnswer = checked && !guest && res?.answer?.index === i;
+          const showRight = checked && ((ok && i === picked) || isAnswer);
+          const wrong = checked && i === picked && !ok;
+          return (
+            <button
+              key={`${q.token.slice(-8)}-${i}`}
+              className={cx("p-opt", showRight && "is-right", wrong && "is-wrong", checked && !showRight && !wrong && "is-dim")}
+              type="button"
+              aria-pressed={!checked && picked === i}
+              disabled={phase !== "answering"}
+              onClick={() => setPicked(i)}
+            >
+              <span className="p-opt__k">{i + 1}</span>
+              {text}
+              {showRight && <span className="p-opt__mark"><Tick fresh label={i === picked ? "Your answer, right" : "The right answer"} /></span>}
+              {wrong && <span className="p-opt__mark"><Cross fresh label="Your answer, wrong" /></span>}
+            </button>
+          );
+        })}
+      </div>
+    </>
+  );
+}
+
+// Long expressions ("log₁₀ 40 + log₁₀ 25") get a smaller size, and room
+// between lines in case they wrap on a phone.
+const isLong = (text) => [...text].length > 12;
+
+// A typed number, CAT's TITA. Enter submits.
+function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit }) {
+  const checked = phase === "checked";
+  return (
+    <form
+      className="p-rapid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (typed.trim()) onSubmit();
+      }}
+    >
+      {q.prompt.sentence ? (
+        <p className="p-qtext">{q.prompt.text}</p>
+      ) : (
+        <p className={cx("p-rapid__q", isLong(q.prompt.text) && "p-rapid__q--long")} aria-label={`What is ${q.prompt.text}?`}>
+          {q.prompt.text}{"\u00a0"}<span aria-hidden="true">=</span>
+        </p>
+      )}
+      <div className="p-rapid__row">
+        <div className={cx("p-rapid__a", checked && (res.correct ? "is-ok" : "is-no"))}>
+          <input
+            ref={inputRef}
+            className="p-rapid__in"
+            inputMode="decimal"
+            autoComplete="off"
+            enterKeyHint="go"
+            aria-label={q.prompt.suffix ? `Your answer, in ${q.prompt.suffix}` : "Your answer"}
+            value={typed}
+            readOnly={phase !== "answering"}
+            onChange={(e) => setTyped(e.target.value.replace(/[^0-9.,\- ]/g, "").slice(0, 12))}
+          />
+          {checked && <span className="p-rapid__mark">{res.correct ? <Tick fresh label="Right" /> : <Cross fresh label="Wrong" />}</span>}
+        </div>
+        {q.prompt.suffix && <span className="p-rapid__suffix" aria-hidden="true">{q.prompt.suffix}</span>}
+      </div>
+      {!checked && (
+        <div className="p-qactions">
+          <Button type="submit" disabled={!typed.trim() || phase !== "answering"}>{phase === "checking" ? "Checking…" : "Check"}</Button>
+          {/* phone number pads have no minus key, and some answers are negative */}
+          {!q.rapid && (
+            <Button
+              variant="line"
+              size="sm"
+              className="p-signbtn"
+              aria-label="Switch between plus and minus"
+              disabled={phase !== "answering"}
+              onClick={() => {
+                setTyped((t) => (t.startsWith("-") ? t.slice(1) : `-${t}`));
+                inputRef.current?.focus({ preventScroll: true });
+              }}
+            >
+              +/−
+            </Button>
+          )}
+          <span className="p-qhint">Type the number and press Enter.</span>
+        </div>
+      )}
+    </form>
+  );
+}
+
+// Rapid yes or no ("Prime" / "Not prime"). Y and N on a keyboard.
+function YesNo({ q, said, res, phase, onSay }) {
+  const checked = phase === "checked";
+  return (
+    <div className="p-rapid">
+      <p className={cx("p-rapid__q", isLong(q.prompt.text) && "p-rapid__q--long")}>{q.prompt.text}</p>
+      <div className="p-yn" role="group" aria-label="Your answer">
+        {[true, false].map((v) => {
+          const mine = said === v;
+          return (
+            <button
+              key={String(v)}
+              type="button"
+              className={cx("p-yn__b", mine && "is-mine", checked && mine && (res.correct ? "is-right" : "is-wrong"))}
+              disabled={phase !== "answering"}
+              onClick={() => onSay(v)}
+            >
+              <span className="p-opt__k">{v ? "Y" : "N"}</span>
+              {v ? q.prompt.yes : q.prompt.no}
+              {checked && mine && <span className="p-opt__mark">{res.correct ? <Tick fresh label="Right" /> : <Cross fresh label="Wrong" />}</span>}
+            </button>
+          );
+        })}
+      </div>
+      {!checked && <p className="p-qhint" style={{ marginTop: 18 }}>Press Y or N.</p>}
+    </div>
   );
 }
 
@@ -240,22 +520,53 @@ const RoughPad = forwardRef(function RoughPad(_, ref) {
   );
 });
 
-// Skills whose questions aren't written yet (everything but the sample).
+// A skill whose questions aren't written yet.
 function NotWritten({ name, section }) {
-  const label = SECTIONS[section]?.label || "QA";
   return (
     <>
       <div className="p-drillbar">
-        <BackButton to={`/${section}`} lead="Back to">{label}</BackButton>
+        <BackButton to={`/${section}`} lead="Back to">{LABEL[section]}</BackButton>
         <span className="p-drillbar__name" id="drill-name">{name || "This skill"}</span>
       </div>
-      <div className="p-drill" style={{ gridTemplateColumns: "minmax(0, 680px)" }}>
+      <div className="p-drill p-drill--solo">
         <div className="p-qsheet">
           <p className="p-qtext">The questions for this skill aren't written yet.</p>
           <p style={{ margin: "0 0 24px", fontSize: 17, lineHeight: 1.55, color: "var(--ink-2)" }}>
-            Percent multipliers has a full round you can try now. It's five questions with a 90-second par.
+            Three skills are open now: Squares and roots, Prime or not, and Percent multipliers. More arrive skill by skill.
           </p>
-          <Button to="/drill/percent-multipliers">Try Percent multipliers</Button>
+          <Button to="/qa">See the QA skills</Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function NotFound({ section }) {
+  return (
+    <>
+      <div className="p-drillbar">
+        <BackButton to={`/${section}`} lead="Back to">{LABEL[section]}</BackButton>
+      </div>
+      <div className="p-drill p-drill--solo">
+        <div className="p-qsheet">
+          <p className="p-qtext" id="drill-name">There's no skill at this address.</p>
+          <Button to={`/${section}`}>See the {LABEL[section]} skills</Button>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function LoadError({ section }) {
+  return (
+    <>
+      <div className="p-drillbar">
+        <BackButton to={`/${section}`} lead="Back to">{LABEL[section]}</BackButton>
+      </div>
+      <div className="p-drill p-drill--solo">
+        <div className="p-qsheet" role="alert">
+          <p className="p-qtext" id="drill-name">This skill didn't load.</p>
+          <Button onClick={() => window.location.reload()}>Reload the page</Button>
         </div>
       </div>
     </>
