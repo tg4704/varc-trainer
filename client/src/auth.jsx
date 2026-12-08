@@ -16,11 +16,22 @@ export function AuthProvider({ children }) {
         setLoading(false);
         return;
       }
+      // Only a 401 means the token is dead. A server restart or a network
+      // blip isn't a reason to log anyone out, so retry those a few times,
+      // and if it's still down, keep the token for the next page load.
       try {
-        const { user } = await api.fetchMe();
-        if (!cancelled) setUser(user);
-      } catch {
-        api.setToken(null);
+        for (let tries = 0; ; tries++) {
+          try {
+            const { user } = await api.fetchMe();
+            if (!cancelled) setUser(user);
+            break;
+          } catch (e) {
+            if (e.status === 401 || tries >= 3 || cancelled) throw e;
+            await new Promise((r) => setTimeout(r, 800 * (tries + 1)));
+          }
+        }
+      } catch (e) {
+        if (e.status === 401) api.setToken(null);
       } finally {
         if (!cancelled) setLoading(false);
       }

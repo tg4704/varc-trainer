@@ -2,6 +2,7 @@
 // QA = an engineering-drawing title block, DILR = a puzzle cut out of a
 // puzzle book, VARC = a library catalogue card. Plus the sticky note that
 // says where you left off.
+import { Link } from "react-router-dom";
 import { Button, Icon, Stamp, cx } from "../../paper/ui.jsx";
 import { Tick, TenBoxes } from "../../paper/marks.jsx";
 import { fmtDay, fmtPar } from "../data.js";
@@ -11,6 +12,14 @@ import { fmtDay, fmtPar } from "../data.js";
 // instead of offering a drill that has nothing in it.
 const SOON = "Questions coming soon";
 
+// A skill with a technique card starts on its skill page, so the first
+// round comes after reading the method. Once you've played, "Continue"
+// goes straight into a drill.
+export const startPath = (s) => (s.method ? `/practice/${s.id}` : `/drill/${s.id}`);
+
+// The skill's name, linked to its skill page when it has one.
+const SkillName = ({ s }) => (s.method ? <Link className="p-namelink" to={`/practice/${s.id}`}>{s.name}</Link> : s.name);
+
 export function TitleBlock({ s }) {
   const st = s.stats || {};
   const done = st.state === "mastered";
@@ -19,7 +28,7 @@ export function TitleBlock({ s }) {
   return (
     <article className={cx("p-tb", done && "p-tb--done", !st.playable && "is-soon")}>
       <div className="p-tb__top">
-        <h3 className="p-tb__name">{s.name}</h3>
+        <h3 className="p-tb__name"><SkillName s={s} /></h3>
         <div className="p-tb__grp"><span className="p-tl">Group</span><span className="p-tv-s">{s.group}</span></div>
       </div>
       <div className="p-tb__row">
@@ -39,7 +48,7 @@ export function TitleBlock({ s }) {
           </>
         ) : action ? (
           <>
-            <Button variant={action === "Continue" ? "ink" : "line"} size="sm" to={`/drill/${s.id}`}>{action}</Button>
+            <Button variant={action === "Continue" ? "ink" : "line"} size="sm" to={action === "Start" ? startPath(s) : `/drill/${s.id}`}>{action}</Button>
             <p>
               {action === "Continue"
                 ? levelled ? `Level ${st.unlocked} of 5` : `${st.bank.right} of ${st.bank.total} solved`
@@ -69,7 +78,7 @@ export function PuzzleCard({ s, n, of, here }) {
       <span className="p-pz__n"><span className="sr-only">Skill </span>{n}<span className="sr-only"> of {of}</span></span>
       <div className="p-pz__main">
         <div className="p-pz__head">
-          <h3 className="p-pz__name"><span>{s.name}</span></h3>
+          <h3 className="p-pz__name"><span><SkillName s={s} /></span></h3>
           <span className="p-pz__par">Par {fmtPar(st.par)}</span>
         </div>
         <p className="p-pz__note">{s.desc}</p>
@@ -100,7 +109,7 @@ export function PuzzleCard({ s, n, of, here }) {
             </>
           ) : st.playable ? (
             <>
-              <Button variant={doing ? "ink" : "line"} size="sm" to={`/drill/${s.id}`}>{doing ? "Continue" : "Start"}</Button>
+              <Button variant={doing ? "ink" : "line"} size="sm" to={doing ? `/drill/${s.id}` : startPath(s)}>{doing ? "Continue" : "Start"}</Button>
               {doing && <span className="p-pz__stat">{stat}</span>}
             </>
           ) : (
@@ -119,13 +128,13 @@ export function CatalogueCard({ s }) {
   return (
     <article className={cx("p-cc", !st.playable && "is-soon")}>
       <div className="p-cc__top"><span>{s.group}</span><span>Par {fmtPar(st.par)}</span></div>
-      <h3 className="p-cc__name">{s.name}</h3>
+      <h3 className="p-cc__name"><SkillName s={s} /></h3>
       <p className="p-cc__desc">{s.desc}</p>
       <div className="p-cc__stamps" aria-label="Days practised">
         {practised ? days.map((d) => <span key={d} className="p-dstamp">{fmtDay(d)}</span>) : <span className="p-cc__none">{st.playable ? "Not practised yet" : SOON}</span>}
       </div>
       {st.playable && (
-        <Button variant={practised ? "ink" : "line"} size="sm" className="p-cc__go" to={`/drill/${s.id}`}>
+        <Button variant={practised ? "ink" : "line"} size="sm" className="p-cc__go" to={practised ? `/drill/${s.id}` : startPath(s)}>
           {practised ? "Practise" : "Start"}
         </Button>
       )}

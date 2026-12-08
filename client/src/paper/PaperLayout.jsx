@@ -57,7 +57,7 @@ function useSection() {
   const { pathname } = useLocation();
   const m = pathname.match(/^\/(qa|dilr|varc)\b/);
   if (m) return m[1];
-  const d = pathname.match(/^\/drill\/([^/]+)/);
+  const d = pathname.match(/^\/(?:drill|practice)\/([^/]+)/);
   return d ? sectionOf(d[1]) : pathname === "/" ? "home" : null;
 }
 

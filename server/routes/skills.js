@@ -7,6 +7,7 @@ const { identify, ownerWhere } = require("../lib/owner");
 const { SKILLS, SECTIONS, getSkill, generatorFor, isRapid, drillSize, guestLimit } = require("../skills/registry");
 const { statsFor, statsForOne, resumeNotes } = require("../skills/progress");
 const { SEED_ITEMS } = require("../skills/bank");
+const { techniqueFor, hasTechnique } = require("../skills/techniques");
 
 const publicSkill = (s) => ({
   id: s.id,
@@ -16,6 +17,8 @@ const publicSkill = (s) => ({
   desc: s.desc,
   kind: s.kind,
   noLevels: !!s.noLevels,
+  // has a technique card, so its skill page is worth a look before starting
+  method: hasTechnique(s.id) && !!generatorFor(s.id),
 });
 
 // How many reps a guest has used on a skill, against their limit (D6).
@@ -61,6 +64,8 @@ router.get("/:id", identify, async (req, res, next) => {
       drillSize: drillSize(skill, level),
       guest: await guestUsage(req.owner, skill, level),
       next: suggestNext(skill),
+      // the method, level by level, with worked examples; open to guests (§1)
+      technique: techniqueFor(skill, generatorFor(skill.id)),
     });
   } catch (e) {
     next(e);
@@ -74,7 +79,7 @@ function suggestNext(skill) {
   const i = same.findIndex((s) => s.id === skill.id);
   const order = [...same.slice(i + 1), ...same.slice(0, i)];
   const pick = order.find((s) => playableNow(s));
-  return pick ? { id: pick.id, name: pick.name, desc: pick.desc } : null;
+  return pick ? { id: pick.id, name: pick.name, desc: pick.desc, method: hasTechnique(pick.id) && !!generatorFor(pick.id) } : null;
 }
 
 // Cheap check without a DB round trip: generated skills with a generator, or

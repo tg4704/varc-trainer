@@ -63,6 +63,14 @@ function factorise(n) {
   return parts.join(" × ");
 }
 
+// n = a² − b² with b small (at most 5): the quick way to crack a number
+// whose two factors are big and close together, like 2021 = 45² − 2².
+function nearSquare(n) {
+  const a = Math.ceil(Math.sqrt(n));
+  for (let b = 1; b <= 5; b++) if (a * a - b * b === n) return { a, b };
+  return null;
+}
+
 const listWords = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs[xs.length - 1]}`);
 
 function explain(n) {
@@ -78,6 +86,14 @@ function explain(n) {
     ];
   }
   const f = smallestFactor(n);
+  const near = f >= 17 && nearSquare(n);
+  if (near) {
+    const { a, b } = near;
+    return [
+      `It's ${b * b} under ${a}² = ${a * a}, so it's ${a}² − ${b}² = (${a} − ${b})(${a} + ${b}): `,
+      { hl: `${n} = ${factorise(n)}` },
+    ];
+  }
   const digitSum = String(n).split("").reduce((a, d) => a + Number(d), 0);
   let why;
   if (f === 2) why = "It's even, so 2 divides it: ";

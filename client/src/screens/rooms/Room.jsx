@@ -5,7 +5,7 @@ import { useState } from "react";
 import PageMeta from "../../components/PageMeta.jsx";
 import { Art, cx } from "../../paper/ui.jsx";
 import { useSkills } from "../data.js";
-import { TitleBlock, PuzzleCard, CatalogueCard, Note } from "./cards.jsx";
+import { TitleBlock, PuzzleCard, CatalogueCard, Note, startPath } from "./cards.jsx";
 
 const ROOMS = {
   qa: {
@@ -43,7 +43,7 @@ function roomNote(section, data) {
   const r = data?.resume?.[section];
   if (r) return { kicker: "Pick up where you left off", title: r.name, line: r.line, to: `/drill/${r.skillId}` };
   const first = data?.skills.find((s) => s.stats?.playable);
-  if (first) return { kicker: "Start here", title: first.name, line: first.desc, to: `/drill/${first.id}`, cta: "Start" };
+  if (first) return { kicker: "Start here", title: first.name, line: first.desc, to: startPath(first), cta: "Start" };
   return {
     kicker: "Coming soon",
     title: `${ROOMS[section].title} drills`,

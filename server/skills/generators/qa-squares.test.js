@@ -76,7 +76,7 @@ function expectedTrick(level, q) {
   if (n > 100) return "(100 + x)²";
   if (n % 10 === 5) return "ending in 5";
   if (n < 50) return "(50 − x)²";
-  if (n >= 88) return "(100 − x)²";
+  if (n > 75) return "(100 − x)²";
   return "(50 + x)²";
 }
 
@@ -171,7 +171,7 @@ test("L4: n² for 51-99, with all three tricks in use", () => {
     assert.equal(q.kind, "square");
     assert.ok(q.n >= 51 && q.n <= 99 && q.n % 10 !== 0, `L4 gave ${q.n}`);
     if (q.n % 10 === 5) tricks.endsIn5++;
-    else if (q.n >= 88) tricks.near100++;
+    else if (q.n > 75) tricks.near100++;
     else tricks.above50++;
   }
   for (const [k, v] of Object.entries(tricks)) assert.ok(v > 50, `L4 used the ${k} trick only ${v} times`);

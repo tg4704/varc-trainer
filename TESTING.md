@@ -456,7 +456,8 @@ stats strip is a tidy two-by-two grid with no empty box.
 
 1. Open `/qa` and start each Mental Gym skill once: Squares, Cubes,
    Fractions, Prime or not?, Factorise, Multiply fast, Divisibility, Unit
-   digits, Percent chains, Powers and logs, Triplets.
+   digits, Percent chains, Powers and logs, Triplets. (Start on a skill you
+   haven't played opens its skill page; start the round from there.)
 2. Answer one question right and one wrong in each.
 
 Expected: no skill card says "Questions coming soon". Each skill marks your
@@ -468,3 +469,34 @@ minus sign.
 
 - [ ] Pass
 
+## 29. Skill pages and technique cards (M3)
+
+1. In a private window (a guest), open `/qa` and press Start on Squares.
+2. Read the page, then open a few other levels.
+3. Press Start level 1, play the round, and on the result page press "How
+   to do it".
+4. Log in, play a skill you've already started, and open its skill page
+   from the card's name.
+
+Expected: Start on an unplayed skill opens `/practice/qa-squares`, not the
+drill. Level 1 is open and highlighted with "you're here"; the other levels
+open and close and are readable even though you haven't reached them. Each
+level has a worked example whose working matches what a drill shows. "How
+to do it" goes back to the skill page. Signed in, the side card shows your
+level and last 10, passed levels have a tick, and the button reads "Carry
+on at level N". Continue on a card still goes straight into a drill. At
+375px the card with Start sits above the method, Start repeats at the
+bottom, and nothing scrolls sideways.
+
+- [ ] Pass
+
+## 30. A server restart doesn't log you out
+
+1. Log in, then stop the API server (or deploy) and reload the page.
+2. Wait a few seconds, start the server again and reload.
+
+Expected: while the server is down you may see errors, but you aren't
+logged out: once it's back, a reload shows you signed in, with no "You were
+logged out" message.
+
+- [ ] Pass

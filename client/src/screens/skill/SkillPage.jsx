@@ -1,0 +1,194 @@
+// /practice/:skillId : the skill page (MVP_PLAN.md §3.17). The technique
+// card, level by level, each with a worked example; where you stand; Start.
+// Open to guests: the method is a lesson, not an answer (§1).
+//
+// The worked examples are real items from the skill's generator, sent by
+// GET /api/skills/:id, so the working here matches what a drill shows.
+import { useParams } from "react-router-dom";
+import PageMeta from "../../components/PageMeta.jsx";
+import { BackButton, Button, cx } from "../../paper/ui.jsx";
+import { Tick, TenBoxes } from "../../paper/marks.jsx";
+import { SECTION_LABEL, fmtPar, sectionOf, useSkill, useViewer } from "../data.js";
+import { Working } from "../drill/DrillPage.jsx";
+
+const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
+
+// Keep short bracketed terms like "(n + 1)" or "(25 − x)" on one line.
+const together = (text) => text.replace(/\([^()]{1,16}\)/g, (m) => m.replace(/ /g, "\u00a0"));
+
+export default function SkillPage() {
+  const { skillId } = useParams();
+  const section = sectionOf(skillId);
+  const { data, error } = useSkill(skillId);
+  const viewer = useViewer();
+  const name = data?.skill?.name;
+
+  let body;
+  if (error?.status === 404) body = <Missing section={section} />;
+  else if (error) body = <Missing section={section} failed />;
+  else if (!data || viewer.loading) body = <Bar section={section} />;
+  else body = <Sheet key={skillId} data={data} section={section} guest={viewer.kind === "guest"} />;
+
+  return (
+    <section className={PAPER[section]} aria-labelledby="skill-h" style={{ minHeight: "calc(100vh - 68px)" }}>
+      <PageMeta
+        title={`${name ? `${name}: how to do it` : "Skill"} · Graspr`}
+        description={data?.skill?.desc || "How to do this skill fast, with worked examples."}
+      />
+      {body}
+    </section>
+  );
+}
+
+function Bar({ section }) {
+  return (
+    <div className="p-drillbar">
+      <BackButton to={`/${section}`} lead="Back to">{SECTION_LABEL[section]}</BackButton>
+    </div>
+  );
+}
+
+function Sheet({ data, section, guest }) {
+  const { skill, stats, technique } = data;
+  const levelled = skill.kind === "levelled";
+  const here = levelled ? stats.unlocked : null;
+  const outOfReps = guest && data.guest && data.guest.left <= 0;
+  const drill = `/drill/${skill.id}`;
+  const start = !stats.playable ? null : outOfReps ? (
+    <Button to={`/login?why=limit&then=${encodeURIComponent(drill)}`}>Log in to keep practising</Button>
+  ) : (
+    <Button to={drill}>{levelled ? `${stats.reps ? "Carry on at" : "Start"} level ${here}` : stats.reps ? "Carry on" : "Start"}</Button>
+  );
+
+  return (
+    <>
+      <Bar section={section} />
+      <div className="p-drill p-skill">
+        <article className="p-qsheet p-tech">
+          <h1 className="p-res__h" id="skill-h">{skill.name}</h1>
+          <p className="p-tech__intro">{together(technique ? technique.intro : skill.desc)}</p>
+
+          {technique ? (
+            <ol className="p-tech__lvls">
+              {technique.levels.map((l) => (
+                <Level key={l.level} l={l} here={here} />
+              ))}
+            </ol>
+          ) : (
+            <p className="p-qhint p-tech__none">The write-up for this skill isn't ready yet. The questions still have the working after each answer.</p>
+          )}
+
+          {start && <div className="p-tech__end">{start}</div>}
+        </article>
+
+        <aside className="p-tech__side" aria-label="Where you stand">
+          <Standing skill={skill} stats={stats} rule={data.rule} start={start} />
+        </aside>
+      </div>
+    </>
+  );
+}
+
+// One level of the method. The level you're on is open; the rest fold away
+// but stay readable, even the ones you haven't reached.
+function Level({ l, here }) {
+  const passed = here != null && l.level < here;
+  const current = here === l.level;
+  return (
+    <li className={cx("p-tech__lv", current && "is-here", passed && "is-done")}>
+      <details open={current || here == null}>
+        <summary>
+          <span className="p-tech__n">Level {l.level}</span>
+          <span className="p-tech__t">{l.title}</span>
+          <span className="p-tech__par">par {fmtPar(l.par)}</span>
+          {passed && <Tick className="p-tech__tick" label="Passed" />}
+          {current && <span className="p-tech__you p-pencil">you're here</span>}
+        </summary>
+        <p className="p-tech__how">{together(l.how)}</p>
+        {l.examples.map((e, i) => (
+          <Example key={i} e={e} />
+        ))}
+      </details>
+    </li>
+  );
+}
+
+// A worked example: a short sum reads as one line ("17² = 289"), anything
+// longer as the question with its answer under it. The working follows.
+function Example({ e }) {
+  return (
+    <div className="p-tech__ex">
+      {e.sum ? (
+        <p className="p-tech__sum">
+          {e.text}{e.format === "yes-no" ? ": " : " = "}<b>{e.answer}</b>
+        </p>
+      ) : (
+        <>
+          <p className="p-tech__q">{e.text}</p>
+          <p className="p-tech__a">Answer: <b>{e.answer}</b></p>
+        </>
+      )}
+      <p className="p-tech__work"><Working parts={e.working} /></p>
+    </div>
+  );
+}
+
+function Standing({ skill, stats, rule, start }) {
+  if (!stats.playable) {
+    return (
+      <div className="p-tb p-tech__card">
+        <p className="p-tech__card-p">Questions for this skill are coming soon.</p>
+        <Button variant="line" size="sm" to={`/${sectionOf(skill.id)}`}>Pick another skill</Button>
+      </div>
+    );
+  }
+  const levelled = skill.kind === "levelled";
+  const top = levelled && stats.unlocked >= 5;
+  const right = stats.last10.filter((x) => x === 1).length;
+  return (
+    <div className="p-tb p-tech__card">
+      <div className="p-tb__row">
+        {levelled ? (
+          <div className="p-tb__c"><span className="p-tl">Level</span><span className="p-tv">{stats.unlocked}/5</span></div>
+        ) : (
+          <div className="p-tb__c"><span className="p-tl">Solved</span><span className="p-tv">{stats.bank?.right || 0}/{stats.bank?.total || 0}</span></div>
+        )}
+        <div className="p-tb__c"><span className="p-tl">Par</span><span className="p-tv">{fmtPar(stats.par)}</span></div>
+      </div>
+      <div className="p-tech__last">
+        <span className="p-tl">Last 10{levelled ? ` at level ${stats.unlocked}` : ""}</span>
+        <TenBoxes last={stats.last10} />
+      </div>
+      <p className="p-tech__card-p">
+        {!stats.reps
+          ? levelled
+            ? "Everyone starts at level 1. Read level 1 first, then try a round."
+            : "Read the method, then try a round."
+          : top
+            ? "You've reached the top level. Rounds here keep your speed up."
+            : levelled
+              ? `Move up with ${rule.need} of your last ${rule.window} right and a median under ${fmtPar(stats.par)}. You have ${right}.`
+              : `Get ${rule.need} of your last ${rule.window} right to master it.`}
+      </p>
+      {start}
+    </div>
+  );
+}
+
+function Missing({ section, failed }) {
+  return (
+    <>
+      <Bar section={section} />
+      <div className="p-drill p-drill--solo">
+        <div className="p-qsheet">
+          <h1 className="p-res__h" id="skill-h">{failed ? "This page didn't load" : "No skill here"}</h1>
+          <p className="p-qhint" style={{ margin: "10px 0 22px" }}>
+            {failed ? "Check your connection and try again." : "The link may be old. The skills are all in the section rooms."}
+          </p>
+          <Button to={`/${section}`}>Go to {SECTION_LABEL[section]}</Button>
+        </div>
+      </div>
+    </>
+  );
+}
+

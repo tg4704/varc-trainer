@@ -181,12 +181,13 @@ function Result({ skillId }) {
               <Button to={`/drill/${skillId}`}>{more ? `${more} more` : "Play again"}</Button>
             )}
             <Button variant="line" to={`/${section}`}>Try another skill</Button>
+            {data?.technique && <Button variant="line" to={`/practice/${skillId}`}>How to do it</Button>}
           </div>
         </div>
 
         {data?.next && (
           <aside className="p-res__side">
-            <Note kicker="Try next" title={data.next.name} line={data.next.desc} to={`/drill/${data.next.id}`} cta="Start" />
+            <Note kicker="Try next" title={data.next.name} line={data.next.desc} to={data.next.method ? `/practice/${data.next.id}` : `/drill/${data.next.id}`} cta="Start" />
           </aside>
         )}
       </div>

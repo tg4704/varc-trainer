@@ -4,7 +4,8 @@
 //   L1  n² for 1–20                                       par 3s
 //   L2  n² for 21–30, and √ of squares of 11–30           par 4s
 //   L3  n² for 31–49 via (50 − x)² = (25 − x)·100 + x²    par 6s
-//   L4  n² for 51–99: (50 + x)², near 100, ending in 5    par 8s
+//   L4  n² for 51–99: (50 + x)² to 75, (100 − x)² from 76,
+//       ending in 5                                       par 8s
 //   L5  mixed: 101–110, √ of squares of 31–99, 31–99      par 8s
 
 const PARS = [3, 4, 6, 8, 8];
@@ -72,10 +73,12 @@ function above100(n) {
   ];
 }
 
+// Pick the base that keeps x² small: 50 up to 75, 100 from 76 (so x is at
+// most 25 and x² is a square from L1 or L2).
 function bigSquare(n) {
   if (n % 10 === 5) return endsIn5(n);
   if (n < 50) return below50(n);
-  if (n >= 88) return near100(n);
+  if (n > 75) return near100(n);
   return above50(n);
 }
 

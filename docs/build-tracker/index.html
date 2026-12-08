@@ -1,0 +1,700 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graspr build tracker</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='1' y='1' width='22' height='22' rx='3' fill='%23DCEF5E' stroke='%231A2131' stroke-width='2'/%3E%3Cpath d='M5.5 12.5c1.6 1.4 3 3 4 5C12 11.5 15 7.5 19 4.5' fill='none' stroke='%232342A0' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+  :root {
+    color-scheme: light;
+    --page: #E6E3DA;
+    --sheet: #F8F6F0;
+    --white: #FFFDF8;
+    --ink: #1A2131;
+    --ink-2: #3E4454;
+    --muted: #5B606C;
+    --rule: rgba(26, 33, 49, .15);
+    --lime: #DCEF5E;
+    --red: #AE2329;
+    --blue: #2342A0;
+    --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+    --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .13 0 0 0 0 .19 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  * { box-sizing: border-box; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--page) var(--grain);
+    color: var(--ink);
+    font: 16px/1.5 var(--sans);
+  }
+  a { color: var(--blue); text-underline-offset: 2px; }
+  a:hover { text-decoration-thickness: 2px; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+  [hidden] { display: none !important; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  .wrap { max-width: 880px; margin: 0 auto; padding: 28px 16px 56px; }
+
+  /* ── Header ─────────────────────────────────────── */
+  .top { position: relative; margin-bottom: 22px; }
+  .eyebrow {
+    margin: 0 0 4px;
+    font: 600 12px/1 var(--sans);
+    letter-spacing: .14em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  h1 {
+    margin: 0;
+    font: 600 40px/1.1 var(--serif);
+    letter-spacing: -.01em;
+  }
+  .status { margin: 10px 0 0; max-width: 62ch; color: var(--ink-2); }
+  .docs {
+    margin: 10px 0 0;
+    display: flex; flex-wrap: wrap; gap: 4px 16px;
+    font-size: 14px; color: var(--muted);
+  }
+
+  /* ── Milestone strip ────────────────────────────── */
+  .strip { margin: 0 0 24px; }
+  .strip ol {
+    list-style: none; margin: 0; padding: 0;
+    display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 6px;
+  }
+  .cell {
+    position: relative;
+    width: 100%; height: 44px;
+    display: grid; place-items: end center;
+    padding: 0 0 4px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: var(--white);
+    font: 600 11px/1 var(--mono);
+    color: var(--muted);
+    cursor: pointer;
+  }
+  .cell:hover { background: #fff; }
+  .cell.doing { background: var(--lime); color: var(--ink); }
+  .cell.done { color: var(--ink); }
+  .cell svg { position: absolute; left: 50%; top: 2px; width: 22px; height: 22px; transform: translateX(-46%); overflow: visible; }
+  .cell svg path { fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
+  .legend { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .swatch { display: inline-block; width: 11px; height: 11px; border: 1.5px solid var(--ink); border-radius: 2px; vertical-align: -1px; margin-right: 4px; }
+  .swatch.lime { background: var(--lime); }
+
+  /* ── Tabs ───────────────────────────────────────── */
+  .tabs { display: flex; flex-wrap: wrap; gap: 12px; margin: 0 0 14px; }
+  .tab {
+    display: inline-flex; align-items: center; gap: 8px;
+    padding: 9px 16px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+    font-weight: 600;
+    box-shadow: 3px 3px 0 var(--ink);
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .tab:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+  .tab:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+  .tab[aria-pressed="true"] { background: var(--lime); }
+  .tab .n {
+    min-width: 24px; padding: 1px 7px;
+    border-radius: 999px;
+    background: rgba(26, 33, 49, .08);
+    font: 600 13px/1.5 var(--mono);
+    text-align: center;
+  }
+  .tab.you .n { background: var(--red); color: #fff; }
+  .tab.you .n.zero { background: rgba(26, 33, 49, .08); color: var(--ink); }
+
+  /* ── View bar ───────────────────────────────────── */
+  .viewbar { margin: 0 0 6px; }
+  .intro { margin: 0 0 12px; max-width: 66ch; color: var(--ink-2); }
+  .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; }
+  .seg { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 999px; overflow: hidden; background: var(--white); }
+  .seg button {
+    border: 0; background: none; padding: 6px 12px;
+    font-size: 14px; font-weight: 600; cursor: pointer;
+  }
+  .seg button + button { border-left: 1.5px solid var(--ink); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--white); }
+  .seg .c { font: 600 12px var(--mono); opacity: .8; margin-left: 4px; }
+  .check { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; cursor: pointer; }
+  .check input { width: 16px; height: 16px; accent-color: var(--blue); margin: 0; }
+  .mini {
+    padding: 4px 11px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+    font-size: 13px; font-weight: 600;
+    box-shadow: 2px 2px 0 var(--ink);
+    cursor: pointer;
+    transition: transform .08s ease, box-shadow .08s ease;
+  }
+  .mini:hover { transform: translate(-1px, -1px); box-shadow: 3px 3px 0 var(--ink); }
+  .mini:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+  .mini.hl { background: var(--lime); }
+
+  /* ── Milestone sheets ───────────────────────────── */
+  .group {
+    margin: 18px 0;
+    padding: 18px 20px 6px;
+    background: var(--sheet) var(--grain);
+    border: 1px solid var(--rule);
+    border-radius: 3px;
+    box-shadow: 0 1px 0 rgba(26, 33, 49, .06), 0 12px 26px -20px rgba(26, 33, 49, .5);
+    scroll-margin-top: 16px;
+  }
+  .ghead { padding-bottom: 12px; border-bottom: 1.5px solid var(--ink); }
+  .gtitle { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
+  .gid {
+    padding: 1px 7px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    font: 700 13px/1.4 var(--mono);
+  }
+  h2 { margin: 0; font: 600 22px/1.2 var(--serif); }
+  .stamp {
+    display: inline-block;
+    padding: 4px 7px 3px;
+    border: 2px solid currentColor;
+    border-radius: 3px;
+    font: 700 11px/1 var(--sans);
+    letter-spacing: .12em;
+    text-transform: uppercase;
+    transform: rotate(-3deg);
+    white-space: nowrap;
+  }
+  .st-done { color: var(--blue); }
+  .st-doing { color: var(--red); }
+  .st-todo { color: var(--muted); border-style: dashed; border-width: 1.5px; }
+  .stamp.sm { padding: 3px 5px 2px; font-size: 10px; border-width: 1.5px; transform: rotate(-2deg); }
+  .donewhen { margin: 8px 0 0; font-size: 14px; color: var(--muted); }
+  .donewhen b { font-weight: 600; color: var(--ink-2); }
+  .progress { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .bar {
+    flex: 1;
+    height: 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 999px;
+    background: var(--white);
+    overflow: hidden;
+  }
+  .bar i { display: block; height: 100%; background: var(--blue); transition: width .3s ease; }
+  .count { font: 600 13px var(--mono); color: var(--ink-2); white-space: nowrap; }
+
+  /* ── Items ──────────────────────────────────────── */
+  .items { list-style: none; margin: 0; padding: 0; }
+  .item {
+    display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 12px;
+    padding: 13px 0;
+    border-top: 1px solid var(--rule);
+  }
+  .item:first-child { border-top: 0; }
+  .cb { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
+  .box {
+    display: block;
+    position: relative;
+    width: 24px; height: 24px; margin-top: 1px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: var(--white);
+    cursor: pointer;
+  }
+  .box svg { position: absolute; left: -1px; top: -6px; width: 30px; height: 30px; overflow: visible; pointer-events: none; }
+  .box path {
+    fill: none; stroke: var(--blue); stroke-width: 3; stroke-linecap: round; stroke-linejoin: round;
+    stroke-dasharray: 34; stroke-dashoffset: 34;
+    transition: stroke-dashoffset .3s ease-out;
+  }
+  .cb:checked + .box path { stroke-dashoffset: 0; }
+  .cb:focus-visible + .box { outline: 2px solid var(--blue); outline-offset: 2px; }
+  .cb:disabled + .box { cursor: default; background: rgba(35, 66, 160, .06); border-color: rgba(26, 33, 49, .55); }
+  .ititle { font-weight: 600; cursor: pointer; overflow-wrap: anywhere; }
+  .locked .ititle { cursor: default; }
+  .tags { display: inline-flex; flex-wrap: wrap; gap: 6px; margin-left: 8px; vertical-align: 1px; }
+  .tag {
+    display: inline-block;
+    padding: 2px 6px;
+    border: 1px solid currentColor;
+    border-radius: 3px;
+    font: 600 10.5px/1.3 var(--sans);
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .k-test { color: var(--blue); }
+  .k-decide { color: var(--red); }
+  .k-approve, .k-check { color: var(--ink-2); }
+  .l-you { background: var(--lime); color: var(--ink); border-color: var(--ink); }
+  .l-next, .l-built { color: var(--muted); }
+  .t-later { color: var(--muted); border-style: dashed; margin-right: 2px; }
+  .detail { margin: 3px 0 0; font-size: 15px; color: var(--ink-2); overflow-wrap: anywhere; }
+  .meta {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px;
+    margin: 7px 0 0;
+    font-size: 13.5px; color: var(--muted);
+  }
+  .meta a { overflow-wrap: anywhere; }
+  .mono { font-family: var(--mono); font-size: 12.5px; }
+  .dimmable.is-done .ititle,
+  .dimmable.is-done .detail { color: var(--muted); }
+  .note { margin-top: 8px; }
+  .note textarea {
+    display: block; width: 100%; min-height: 62px; resize: vertical;
+    padding: 6px 10px;
+    border: 1.5px solid var(--ink);
+    border-radius: 3px;
+    background: var(--white) repeating-linear-gradient(transparent 0 23px, rgba(35, 66, 160, .14) 23px 24px);
+    background-position: 0 5px;
+    font: 15px/24px var(--sans);
+    color: var(--ink);
+  }
+
+  .empty { margin: 26px 0; padding: 22px; text-align: center; border: 1.5px dashed var(--rule); border-radius: 3px; color: var(--muted); }
+  .empty p { margin: 0 0 12px; }
+
+  footer { margin-top: 30px; font-size: 14px; color: var(--muted); }
+  footer p { margin: 0 0 10px; max-width: 66ch; }
+
+  /* ── Copy dialog ────────────────────────────────── */
+  dialog {
+    width: min(560px, calc(100vw - 32px));
+    padding: 20px;
+    border: 1.5px solid var(--ink);
+    border-radius: 4px;
+    background: var(--sheet);
+    color: var(--ink);
+    box-shadow: 5px 5px 0 var(--ink);
+  }
+  dialog::backdrop { background: rgba(26, 33, 49, .35); }
+  dialog h3 { margin: 0 0 6px; font: 600 22px/1.2 var(--serif); }
+  dialog p { margin: 0 0 12px; font-size: 14px; color: var(--ink-2); }
+  dialog textarea {
+    display: block; width: 100%; height: 260px; resize: vertical;
+    padding: 10px; border: 1.5px solid var(--ink); border-radius: 3px;
+    background: var(--white); font: 13px/1.5 var(--mono); color: var(--ink);
+  }
+  .dlg-actions { display: flex; gap: 12px; justify-content: flex-end; margin-top: 14px; }
+
+  @media (max-width: 720px) {
+    .strip ol { grid-template-columns: repeat(8, minmax(0, 1fr)); }
+  }
+  @media (max-width: 560px) {
+    .wrap { padding-top: 20px; }
+    h1 { font-size: 32px; }
+    .tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .tab { justify-content: space-between; padding: 9px 14px; }
+    .group { padding: 16px 14px 4px; margin: 14px 0; }
+    .item { gap: 10px; }
+    h2 { font-size: 20px; }
+    .cell { height: 42px; }
+    .cell svg { width: 20px; height: 20px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <p class="eyebrow">Graspr revamp</p>
+    <h1>Build tracker</h1>
+    <p class="status" id="status"></p>
+    <p class="docs">
+      <span id="updated"></span>
+      <a href="../../MVP_PLAN.md">MVP_PLAN.md</a>
+      <a href="../../TESTING.md">TESTING.md</a>
+      <a href="../../REVAMP_PLAN.md">REVAMP_PLAN.md</a>
+      <a href="../../design/graspr-concept-standalone.html">Design concept</a>
+    </p>
+  </header>
+
+  <section class="strip" aria-labelledby="strip-label">
+    <h2 class="sr" id="strip-label">Milestones</h2>
+    <ol id="strip"></ol>
+    <p class="legend"><span class="swatch"></span>Ticked: done &nbsp; <span class="swatch lime"></span>In progress &nbsp; Tap one to jump to it.</p>
+  </section>
+
+  <nav class="tabs" aria-label="Lists">
+    <button type="button" class="tab you" data-tab="you">Your side <span class="n" id="n-you"></span></button>
+    <button type="button" class="tab" data-tab="next">Next steps <span class="n" id="n-next"></span></button>
+    <button type="button" class="tab" data-tab="built">Built <span class="n" id="n-built"></span></button>
+    <button type="button" class="tab" data-tab="all">All <span class="n" id="n-all"></span></button>
+  </nav>
+
+  <div class="viewbar">
+    <p class="intro" id="intro"></p>
+    <div class="controls">
+      <div class="seg" id="when" role="group" aria-label="When">
+        <button type="button" data-when="now">Ready now<span class="c" id="c-now"></span></button>
+        <button type="button" data-when="later">Later<span class="c" id="c-later"></span></button>
+        <button type="button" data-when="both">Both</button>
+      </div>
+      <label class="check" id="hide-wrap"><input type="checkbox" id="hide"> Hide ticked</label>
+      <button type="button" class="mini hl" id="copy">Copy my notes</button>
+    </div>
+  </div>
+
+  <main id="groups"></main>
+  <noscript><p class="empty">This page needs JavaScript to show the list.</p></noscript>
+
+  <footer>
+    <p>Your ticks and notes stay in this browser and nowhere else. To add an item or close one for good, edit data.js in this folder; the comment at its top says how.</p>
+    <button type="button" class="mini" id="clear">Clear my ticks and notes</button>
+  </footer>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <h3 id="dlg-title">Your notes</h3>
+  <p>Your side items you've ticked or written a note on. Paste it into a build session and Claude can update the plan from it.</p>
+  <textarea id="dlg-text" readonly></textarea>
+  <div class="dlg-actions">
+    <button type="button" class="mini" id="dlg-close">Close</button>
+    <button type="button" class="mini hl" id="dlg-copy">Copy</button>
+  </div>
+</dialog>
+
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+
+  if (typeof ITEMS === "undefined" || typeof MILESTONES === "undefined" || typeof META === "undefined") {
+    document.getElementById("groups").innerHTML =
+      '<div class="empty"><p>The list lives in data.js, and it didn\'t load. Keep data.js in the same folder as this page and open the page straight from disk.</p></div>';
+    return;
+  }
+
+  var KEY = "graspr-build-tracker:v1";
+  var TABS = ["you", "next", "built", "all"];
+  var LISTS = { you: "Your side", next: "Next steps", built: "Built" };
+  var KINDS = { test: "Test", decide: "Decide", approve: "Approve", check: "Check" };
+  var ORDER = { you: 0, next: 1, built: 2 };
+  var MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  var TICK = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.8c1.5 1.3 2.9 2.9 4 5C11.6 11.6 15.2 6.8 20.5 3"/></svg>';
+  var INTRO = {
+    you: "Things waiting on you. Most of the \"decide\" items are calls made during the build that nobody has confirmed yet. Tick one when you're happy with it, or add a note saying what should change.",
+    next: "What's left to build, broken into small steps, milestone by milestone.",
+    built: "What's done so far, with the date and the commit.",
+    all: "Every item, grouped by milestone."
+  };
+
+  // ── Saved state (this browser only) ──────────────────────────
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { saved = {}; }
+  var state = {
+    ticks: saved.ticks || {},
+    notes: saved.notes || {},
+    tab: TABS.indexOf(saved.tab) >= 0 ? saved.tab : "you",
+    when: saved.when || "now",
+    hide: !!saved.hide
+  };
+  var fromHash = location.hash.slice(1);
+  if (TABS.indexOf(fromHash) >= 0) state.tab = fromHash;
+
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) { /* storage blocked: ticks last for this visit */ }
+  }
+
+  // ── Helpers ──────────────────────────────────────────────────
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fmtDate(iso, withYear) {
+    var p = iso.split("-").map(Number);
+    return p[2] + " " + MONTHS[p[1] - 1] + (withYear ? " " + p[0] : "");
+  }
+  function isDone(it) { return it.list === "built" || !!it.done || !!state.ticks[it.id]; }
+  function isLocked(it) { return it.list === "built" || !!it.done; }
+  function open(list) { return list.filter(function (it) { return !isDone(it); }).length; }
+  function byList(l) { return ITEMS.filter(function (it) { return it.list === l; }); }
+
+  function viewItems() {
+    var t = state.tab;
+    var list = ITEMS.filter(function (it) { return t === "all" || it.list === t; });
+    if (t === "you" && state.when !== "both") {
+      list = list.filter(function (it) { return state.when === "now" ? !it.later : !!it.later; });
+    }
+    return list;
+  }
+
+  // ── Rendering ────────────────────────────────────────────────
+  function renderStrip() {
+    $("strip").innerHTML = MILESTONES.filter(function (m) { return m.status; }).map(function (m) {
+      var label = m.id + ": " + m.name + " (" + ({ done: "done", doing: "in progress", todo: "not started" })[m.status] + ")";
+      return '<li><button type="button" class="cell ' + m.status + '" data-jump="' + m.id + '" title="' + esc(label) + '" aria-label="' + esc(label) + '">' +
+        (m.status === "done" ? TICK : "") + esc(m.id) + "</button></li>";
+    }).join("");
+  }
+
+  function renderCounts() {
+    var you = byList("you");
+    var nYou = open(you);
+    $("n-you").textContent = nYou;
+    $("n-you").classList.toggle("zero", nYou === 0);
+    $("n-you").title = nYou + " still open";
+    $("n-next").textContent = open(byList("next"));
+    $("n-next").title = "still to build";
+    $("n-built").textContent = byList("built").length;
+    $("n-all").textContent = ITEMS.length;
+    $("c-now").textContent = " " + open(you.filter(function (it) { return !it.later; }));
+    $("c-later").textContent = " " + open(you.filter(function (it) { return it.later; }));
+  }
+
+  function statsFor(mid) {
+    var its = viewItems().filter(function (it) { return it.m === mid; });
+    var done = its.filter(isDone).length;
+    return { done: done, total: its.length };
+  }
+
+  function barHTML(s) {
+    var pct = s.total ? Math.round((s.done / s.total) * 100) : 0;
+    return '<div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="' + s.total + '" aria-valuenow="' + s.done +
+      '" aria-label="' + s.done + " of " + s.total + ' done"><i style="width:' + pct + '%"></i></div>' +
+      '<span class="count">' + s.done + " of " + s.total + "</span>";
+  }
+
+  function itemHTML(it) {
+    var done = isDone(it), locked = isLocked(it);
+    var cid = "cb-" + it.id;
+    var tags = [];
+    if (state.tab === "all") tags.push('<span class="tag l-' + it.list + '">' + LISTS[it.list] + "</span>");
+    if (it.kind) tags.push('<span class="tag k-' + it.kind + '">' + KINDS[it.kind] + "</span>");
+
+    var meta = [];
+    if (it.doing) meta.push('<span class="stamp sm st-doing">In progress</span>');
+    if (it.later) meta.push('<span><span class="tag t-later">Later</span> ' + esc(it.later) + "</span>");
+    if (it.link) {
+      var label = it.ref || it.link.split("/").filter(Boolean).pop();
+      meta.push('<a href="' + esc(it.link) + '">' + esc(label) + "</a>");
+    }
+    if (it.date || it.commit) {
+      meta.push('<span class="mono">' + [it.date ? fmtDate(it.date) : "", it.commit || ""].filter(Boolean).map(esc).join(" · ") + "</span>");
+    }
+    var note = state.notes[it.id] || "";
+    if (it.list === "you") {
+      meta.push('<button type="button" class="mini note-btn" data-note="' + it.id + '" aria-expanded="' + (note ? "true" : "false") +
+        '" aria-controls="note-' + it.id + '">' + (note ? "Hide note" : "Add a note") + "</button>");
+    }
+
+    var title = locked && it.list === "built" ? "Built" : locked ? "Closed in data.js" : "";
+    return '<li class="item' + (done ? " is-done" : "") + (locked ? " locked" : "") + (it.list !== "built" ? " dimmable" : "") + '" data-id="' + it.id + '">' +
+      '<div><input type="checkbox" class="cb" id="' + cid + '"' + (done ? " checked" : "") + (locked ? " disabled" : "") + ">" +
+      '<label class="box" for="' + cid + '"' + (title ? ' title="' + title + '"' : "") + "><span class=\"sr\">" + esc(it.title) + "</span>" + TICK + "</label></div>" +
+      "<div>" +
+        '<label class="ititle" for="' + cid + '">' + esc(it.title) + "</label>" +
+        (tags.length ? '<span class="tags">' + tags.join("") + "</span>" : "") +
+        (it.detail ? '<p class="detail">' + esc(it.detail) + "</p>" : "") +
+        (meta.length ? '<div class="meta">' + meta.join("") + "</div>" : "") +
+        (it.list === "you"
+          ? '<div class="note" id="note-' + it.id + '"' + (note ? "" : " hidden") + '><label class="sr" for="nt-' + it.id + '">Note on ' + esc(it.title) +
+            '</label><textarea id="nt-' + it.id + '" data-id="' + it.id + '" placeholder="What should change? Or why it is fine as it is.">' + esc(note) + "</textarea></div>"
+          : "") +
+      "</div></li>";
+  }
+
+  function groupHTML(m, its, shown) {
+    var status = "";
+    if (m.status === "done") status = '<span class="stamp st-done">Done' + (m.date ? " " + fmtDate(m.date) : "") + "</span>";
+    if (m.status === "doing") status = '<span class="stamp st-doing">In progress</span>';
+    if (m.status === "todo") status = '<span class="stamp st-todo">Not started</span>';
+    var s = { done: its.filter(isDone).length, total: its.length };
+    return '<section class="group" id="g-' + m.id + '" aria-labelledby="h-' + m.id + '">' +
+      '<div class="ghead">' +
+        '<div class="gtitle">' + (m.id !== "PLAN" ? '<span class="gid">' + m.id + "</span>" : "") +
+          '<h2 id="h-' + m.id + '">' + esc(m.name) + "</h2>" + status + "</div>" +
+        (m.doneWhen ? '<p class="donewhen"><b>Done when:</b> ' + esc(m.doneWhen) + "</p>" : "") +
+        '<div class="progress" id="p-' + m.id + '">' + barHTML(s) + "</div>" +
+      "</div>" +
+      '<ul class="items">' + shown.map(itemHTML).join("") + "</ul></section>";
+  }
+
+  function render() {
+    document.querySelectorAll(".tab").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.tab === state.tab));
+    });
+    document.querySelectorAll("#when button").forEach(function (b) {
+      b.setAttribute("aria-pressed", String(b.dataset.when === state.when));
+    });
+    $("intro").textContent = INTRO[state.tab];
+    $("when").hidden = state.tab !== "you";
+    $("copy").hidden = state.tab !== "you";
+    $("hide-wrap").hidden = state.tab === "built";
+    $("hide").checked = state.hide;
+    renderCounts();
+
+    var base = viewItems();
+    var hide = state.hide && state.tab !== "built";
+    var out = [];
+    MILESTONES.forEach(function (m) {
+      var its = base.filter(function (it) { return it.m === m.id; });
+      if (state.tab === "all") its.sort(function (a, b) { return ORDER[a.list] - ORDER[b.list]; });
+      var shown = hide ? its.filter(function (it) { return !isDone(it); }) : its;
+      if (shown.length) out.push(groupHTML(m, its, shown));
+    });
+
+    if (!out.length) {
+      var msg = base.length ? "Everything here is ticked." : "Nothing in this list yet.";
+      out.push('<div class="empty"><p>' + msg + "</p>" +
+        (base.length && hide ? '<button type="button" class="mini" id="show-ticked">Show ticked items</button>' : "") + "</div>");
+    }
+    $("groups").innerHTML = out.join("");
+  }
+
+  function refreshGroup(mid) {
+    var p = $("p-" + mid);
+    if (p) p.innerHTML = barHTML(statsFor(mid));
+  }
+
+  function setTab(t) {
+    state.tab = t;
+    save();
+    if (history.replaceState) history.replaceState(null, "", "#" + t);
+    render();
+  }
+
+  // ── Events ───────────────────────────────────────────────────
+  document.querySelector(".tabs").addEventListener("click", function (e) {
+    var b = e.target.closest(".tab");
+    if (b) setTab(b.dataset.tab);
+  });
+
+  $("when").addEventListener("click", function (e) {
+    var b = e.target.closest("button");
+    if (!b) return;
+    state.when = b.dataset.when;
+    save();
+    render();
+  });
+
+  $("hide").addEventListener("change", function (e) {
+    state.hide = e.target.checked;
+    save();
+    render();
+  });
+
+  $("strip").addEventListener("click", function (e) {
+    var b = e.target.closest("[data-jump]");
+    if (!b) return;
+    var id = b.dataset.jump;
+    if (!$("g-" + id)) {
+      state.tab = "all";
+      state.hide = false;
+      save();
+      if (history.replaceState) history.replaceState(null, "", "#all");
+      render();
+    }
+    var g = $("g-" + id);
+    if (g) g.scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth", block: "start" });
+  });
+
+  var groups = $("groups");
+  groups.addEventListener("change", function (e) {
+    if (!e.target.classList.contains("cb")) return;
+    var li = e.target.closest(".item");
+    var id = li.dataset.id;
+    if (e.target.checked) state.ticks[id] = true; else delete state.ticks[id];
+    save();
+    li.classList.toggle("is-done", e.target.checked);
+    var it = ITEMS.find(function (x) { return x.id === id; });
+    refreshGroup(it.m);
+    renderCounts();
+    if (state.hide && e.target.checked) setTimeout(render, 700);
+  });
+
+  groups.addEventListener("click", function (e) {
+    if (e.target.id === "show-ticked") { state.hide = false; save(); render(); return; }
+    var b = e.target.closest(".note-btn");
+    if (!b) return;
+    var box = $("note-" + b.dataset.note);
+    var opening = box.hidden;
+    box.hidden = !opening;
+    b.setAttribute("aria-expanded", String(opening));
+    b.textContent = opening ? "Hide note" : (state.notes[b.dataset.note] ? "Show note" : "Add a note");
+    if (opening) box.querySelector("textarea").focus();
+  });
+
+  groups.addEventListener("input", function (e) {
+    if (e.target.tagName !== "TEXTAREA") return;
+    var id = e.target.dataset.id;
+    if (e.target.value.trim()) state.notes[id] = e.target.value; else delete state.notes[id];
+    save();
+  });
+
+  $("clear").addEventListener("click", function () {
+    if (!confirm("Clear every tick and note saved in this browser? Items closed in data.js stay closed.")) return;
+    state.ticks = {};
+    state.notes = {};
+    save();
+    render();
+  });
+
+  // ── Copy my notes ────────────────────────────────────────────
+  function notesText() {
+    var lines = ["Build tracker notes. The list was last updated " + fmtDate(META.updated, true) + ".", "Ticked means it's fine as it is.", ""];
+    var any = false;
+    MILESTONES.forEach(function (m) {
+      var its = byList("you").filter(function (it) {
+        return it.m === m.id && (state.ticks[it.id] || it.done || state.notes[it.id]);
+      });
+      if (!its.length) return;
+      any = true;
+      lines.push((m.id === "PLAN" ? "" : m.id + " ") + m.name);
+      its.forEach(function (it) {
+        lines.push((isDone(it) ? "[x] " : "[ ] ") + it.title + "  (" + it.id + ")");
+        if (state.notes[it.id]) lines.push("    Note: " + state.notes[it.id].trim().replace(/\n/g, "\n    "));
+      });
+      lines.push("");
+    });
+    if (!any) lines.push("Nothing ticked and no notes yet.");
+    return lines.join("\n").trim() + "\n";
+  }
+
+  $("copy").addEventListener("click", function () {
+    $("dlg-text").value = notesText();
+    $("dlg-copy").textContent = "Copy";
+    $("dlg").showModal();
+    $("dlg-text").select();
+  });
+  $("dlg-close").addEventListener("click", function () { $("dlg").close(); });
+  $("dlg-copy").addEventListener("click", function () {
+    var ta = $("dlg-text"), btn = this;
+    function done() { btn.textContent = "Copied"; }
+    function fallback() {
+      ta.focus(); ta.select();
+      try { document.execCommand("copy"); done(); } catch (e) { btn.textContent = "Select and copy"; }
+    }
+    if (navigator.clipboard && window.isSecureContext) {
+      navigator.clipboard.writeText(ta.value).then(done, fallback);
+    } else {
+      fallback();
+    }
+  });
+
+  window.addEventListener("hashchange", function () {
+    var t = location.hash.slice(1);
+    if (TABS.indexOf(t) >= 0 && t !== state.tab) { state.tab = t; save(); render(); }
+  });
+
+  // ── Start ────────────────────────────────────────────────────
+  $("status").textContent = META.status;
+  $("updated").textContent = "Updated " + fmtDate(META.updated, true) + ".";
+  renderStrip();
+  render();
+})();
+</script>
+</body>
+</html>

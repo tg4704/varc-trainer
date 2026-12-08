@@ -1,0 +1,1530 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Graspr works</title>
+<meta name="description" content="A map of the revamped Graspr app and its main flows, drawn from the code.">
+<style>
+:root {
+  --ink: #1A2131;
+  --ink-2: #474D5C;
+  --ink-3: #5F6472;
+  --paper: #E6E3DA;
+  --paper-hi: #F3F1EB;
+  --card: #FBFAF6;
+  --lime: #DCEF5E;
+  --stamp: #AE2329;
+  --pen: #2342A0;
+  --green: #2B6E4A;
+  --violet: #563F8E;
+  --brown: #8A5A12;
+  --rule: rgba(26, 33, 49, .16);
+  --rule-2: rgba(26, 33, 49, .3);
+  --serif: ui-serif, "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+  --sans: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; scroll-behavior: smooth; scroll-padding-top: 16px; }
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font: 16px/1.55 var(--sans);
+  overflow-x: clip;
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+a { color: var(--pen); }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+h1, h2, h3 { font-family: var(--serif); font-weight: 600; line-height: 1.15; margin: 0; letter-spacing: -.01em; }
+button { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--pen); outline-offset: 2px; }
+.sr-only { position: absolute; top: 0; left: 0; width: 1px; height: 1px; margin: 0; padding: 0; border: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Page layout: content, plus a sticky details column on wide screens ── */
+.layout { max-width: 1520px; margin: 0 auto; padding: 0 16px 80px; }
+.main { min-width: 0; }
+@media (min-width: 1180px) {
+  .layout { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 28px; padding: 0 28px 80px; }
+}
+
+/* ── Header ─────────────────────────────────────────────── */
+.top { padding: 40px 0 8px; max-width: 760px; }
+.kicker { font: 600 12px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--stamp); margin: 0 0 14px; }
+.top h1 { font-size: clamp(34px, 6vw, 52px); }
+.top p { color: var(--ink-2); font-size: 17px; margin: 14px 0 0; }
+.legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0 0; padding: 0; list-style: none; font-size: 13px; color: var(--ink-2); }
+.legend li { display: flex; align-items: center; gap: 7px; }
+.sw { width: 12px; height: 12px; border-radius: 3px; display: inline-block; border: 1px solid rgba(0,0,0,.15); }
+.sw-line { width: 26px; height: 0; border-top: 2px solid var(--pen); display: inline-block; }
+.sw-line.in { border-top: 2px dashed var(--ink-3); }
+
+.toc { display: flex; flex-wrap: wrap; gap: 8px; margin: 22px 0 0; padding: 0; list-style: none; }
+.toc a {
+  display: inline-block; text-decoration: none; color: var(--ink); font-size: 14px;
+  background: var(--card); border: 1.5px solid var(--rule-2); border-radius: 999px; padding: 5px 12px;
+  box-shadow: 2px 2px 0 rgba(26,33,49,.14);
+}
+.toc a:hover { border-color: var(--ink); }
+
+section.block { margin-top: 56px; }
+.block > h2 { font-size: clamp(26px, 4vw, 34px); display: flex; align-items: baseline; gap: 12px; }
+.block > h2 .n {
+  font: 700 15px/1 var(--sans); color: var(--stamp); border: 2px solid var(--stamp); border-radius: 50%;
+  width: 34px; height: 34px; display: inline-grid; place-items: center; flex: none; transform: translateY(-4px) rotate(-4deg);
+}
+.block > .intro { color: var(--ink-2); max-width: 720px; margin: 10px 0 20px; font-size: 16.5px; }
+
+/* ── Boxes (shared by the map, the flows and the panel) ── */
+.node {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; cursor: pointer;
+  position: relative; z-index: 2; min-width: 0;
+  background: var(--card); border: 1.5px solid var(--rule-2); border-radius: 6px; padding: 7px 9px 8px;
+  box-shadow: 2px 2px 0 rgba(26,33,49,.16);
+  transition: opacity .15s, background-color .15s, border-color .15s;
+}
+.node:hover { border-color: var(--ink); }
+.node .nm { font: 600 13px/1.25 var(--mono); color: var(--ink); overflow-wrap: anywhere; }
+.node .cp { font-size: 12px; line-height: 1.3; color: var(--ink-3); }
+.node .tag, .d-tag {
+  font: 700 9.5px/1 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--stamp);
+  border: 1.2px solid currentColor; border-radius: 3px; padding: 3px 4px 2px; margin-bottom: 3px; transform: rotate(-1.5deg);
+}
+.node[aria-pressed="true"] { background: var(--lime); border: 2px solid var(--ink); box-shadow: 3px 3px 0 var(--ink); }
+.node.is-out { border-color: var(--pen); box-shadow: 2px 2px 0 rgba(35,66,160,.35); }
+.node.is-in { border-color: var(--ink-3); border-style: dashed; }
+.map.has-sel .node:not([aria-pressed="true"]):not(.is-out):not(.is-in) { opacity: .38; }
+
+/* ── The map ─────────────────────────────────────────────── */
+.map-wrap { container-type: inline-size; }
+.map {
+  position: relative; border: 1.5px solid var(--rule-2); border-radius: 10px; padding: 14px;
+  background-color: var(--paper-hi);
+  background-image: linear-gradient(rgba(35,66,160,.055) 1px, transparent 1px), linear-gradient(90deg, rgba(35,66,160,.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.map-lines { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 1; overflow: visible; }
+.map-row { display: grid; grid-template-columns: 1fr; gap: 0; }
+.zone {
+  background: rgba(251,250,246,.72); border: 1.5px solid var(--rule-2); border-top: 5px solid var(--zc); border-radius: 8px;
+  padding: 12px 12px 14px; min-width: 0;
+}
+.zone-h { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; margin-bottom: 8px; }
+.zone-h h3 { font-size: 20px; color: var(--zc); }
+.zone-h .sub { font: 12px/1.3 var(--mono); color: var(--ink-3); }
+.grp + .grp { margin-top: 12px; }
+.grp-h { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 0 0 7px; }
+.grp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 8px; }
+.zone--out { --zc: var(--violet); margin-bottom: 0; }
+.zone--out .grp-grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+.zone--client { --zc: var(--pen); }
+.zone--server { --zc: var(--ink); }
+.zone--db { --zc: var(--green); }
+
+.pipe { display: flex; align-items: center; gap: 10px; padding: 10px 6px 10px 22px; font-size: 12.5px; line-height: 1.35; color: var(--ink-2); }
+.pipe .ar { flex: none; width: 2px; height: 34px; background: var(--ink-2); position: relative; }
+.pipe .ar::before, .pipe .ar::after { content: ""; position: absolute; left: 50%; border: 6px solid transparent; transform: translateX(-50%); }
+.pipe .ar::after { bottom: -9px; border-top: 8px solid var(--ink-2); border-bottom: 0; }
+.pipe .ar::before { top: -9px; border-bottom: 8px solid var(--ink-2); border-top: 0; }
+
+@container (min-width: 900px) {
+  .map { padding: 18px; }
+  .map-row { grid-template-columns: minmax(0, 1.02fr) 84px minmax(0, 1.4fr) 84px minmax(0, .72fr); align-items: start; }
+  .zone--client .grp-grid, .zone--db .grp-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+  .zone--out .grp-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .map-row > .pipe { flex-direction: column; justify-content: flex-start; text-align: center; padding: 120px 4px 0; gap: 10px; font-size: 12px; }
+  .map-row > .pipe .ar { width: 100%; height: 2px; }
+  .map-row > .pipe .ar::before, .map-row > .pipe .ar::after { top: 50%; left: auto; bottom: auto; transform: translateY(-50%); border: 6px solid transparent; }
+  .map-row > .pipe .ar::after { right: -2px; border-left: 8px solid var(--ink-2); border-right: 0; }
+  .map-row > .pipe .ar::before { left: -2px; border-right: 8px solid var(--ink-2); border-left: 0; }
+}
+.map-hint { font-size: 13px; color: var(--ink-3); margin: 10px 2px 0; }
+
+/* ── Tables diagram ──────────────────────────────────────── */
+.er-wrap { overflow-x: auto; border: 1.5px solid var(--rule-2); border-radius: 10px; background: var(--paper-hi); -webkit-overflow-scrolling: touch; }
+.er { display: block; width: 100%; min-width: 760px; height: auto; }
+.er text { font-family: var(--sans); fill: var(--ink); }
+.er .f { font: 12.5px var(--mono); fill: var(--ink-2); }
+.er .th { font: 700 14px var(--mono); fill: #fff; }
+.er .lab { font: 11.5px var(--sans); fill: var(--ink-3); }
+.er-t { cursor: pointer; }
+.er-t .box { fill: var(--card); stroke: var(--rule-2); stroke-width: 1.5; }
+.er-t:hover .box { stroke: var(--ink); }
+.er-t[aria-pressed="true"] .box { fill: var(--lime); stroke: var(--ink); stroke-width: 2.5; }
+.er-t:focus { outline: none; }
+.er-t:focus-visible .box { stroke: var(--pen); stroke-width: 3; }
+.er-note { font-size: 13.5px; color: var(--ink-2); margin: 10px 2px 0; max-width: 760px; }
+
+/* ── Flows (sequence diagrams) ───────────────────────────── */
+.seq-wrap { container-type: inline-size; }
+.seq { --w: 96px; border: 1.5px solid var(--rule-2); border-radius: 10px; background: var(--paper-hi); }
+.seq-head, .step, .divider { display: grid; grid-template-columns: calc(var(--lanes) * var(--w)) minmax(0, 1fr); }
+.seq-head {
+  position: sticky; top: 0; z-index: 5; background: var(--paper-hi); border-bottom: 1.5px solid var(--rule-2);
+  border-radius: 10px 10px 0 0;
+}
+.lanes { display: grid; grid-template-columns: repeat(var(--lanes), 1fr); padding: 10px 0 8px; }
+.lane-h { text-align: center; font: 700 11.5px/1.2 var(--sans); letter-spacing: .04em; color: var(--lc); padding: 0 4px; }
+.lane-h::before { content: ""; display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--lc); margin: 0 auto 5px; }
+.head-note { align-self: center; font-size: 12.5px; color: var(--ink-3); padding: 8px 14px; }
+.strip { position: relative; min-height: 64px; }
+.life { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1.5px dashed var(--lc); opacity: .45; }
+.arrow { position: absolute; top: 25px; height: 2px; background: var(--ink-2); }
+.arrow::after { content: ""; position: absolute; top: 50%; transform: translateY(-50%); border: 5.5px solid transparent; }
+.arrow.r::after { right: 11px; border-left: 8px solid var(--ink-2); border-right: 0; }
+.arrow.l::after { left: 11px; border-right: 8px solid var(--ink-2); border-left: 0; }
+.src { position: absolute; top: 21px; width: 10px; height: 10px; margin-left: -5px; border-radius: 50%; background: var(--lc); }
+.num {
+  position: absolute; top: 12px; width: 28px; height: 28px; margin-left: -14px; border-radius: 50%;
+  background: var(--card); border: 2px solid var(--lc); color: var(--lc);
+  font: 700 13px/24px var(--sans); text-align: center; z-index: 1;
+}
+.step-body { padding: 12px 16px 14px 14px; border-left: 1px solid var(--rule); }
+.step + .step .step-body, .divider + .step .step-body { border-top: 1px solid var(--rule); }
+.step + .step .strip::before { content: ""; position: absolute; left: 6px; right: 6px; top: 0; border-top: 1px solid rgba(26,33,49,.06); }
+.route { display: none; }
+.call {
+  display: inline-block; font: 12.5px/1.35 var(--mono); background: rgba(26,33,49,.06); color: var(--ink);
+  border-radius: 4px; padding: 2px 6px; margin: 0 0 6px; overflow-wrap: anywhere;
+}
+.step-body p { margin: 0; font-size: 15px; line-height: 1.5; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
+.chip {
+  cursor: pointer; font: 12px/1.2 var(--mono); background: var(--card); border: 1.2px solid var(--rule-2);
+  border-radius: 4px; padding: 4px 7px; color: var(--ink);
+}
+.chip:hover { border-color: var(--ink); }
+.chip[aria-pressed="true"] { background: var(--lime); border-color: var(--ink); }
+.chip::before { content: ""; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--zc, var(--ink-3)); margin-right: 6px; vertical-align: 1px; }
+.divider .step-body { border-top: 1px solid var(--rule); background: rgba(220,239,94,.28); padding: 8px 14px; }
+.divider .dv { font: 700 12px/1.3 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--ink); }
+.divider .strip { min-height: 36px; }
+.step.flash .step-body { animation: flash 1.8s ease-out; }
+@keyframes flash { 0%, 30% { background: rgba(220,239,94,.75); } 100% { background: transparent; } }
+
+.callout {
+  margin: 18px 0 0; padding: 16px 18px 6px; background: var(--card); border: 1.5px solid var(--ink); border-radius: 8px;
+  box-shadow: 3px 3px 0 var(--ink); max-width: 760px; position: relative;
+}
+.callout h3 { font-size: 20px; margin-bottom: 8px; }
+.callout p { margin: 0 0 10px; font-size: 15px; }
+.callout::before {
+  content: "Note"; position: absolute; top: -11px; right: 16px; background: var(--paper-hi); color: var(--stamp);
+  font: 700 11px/1 var(--sans); letter-spacing: .12em; text-transform: uppercase; border: 1.5px solid var(--stamp);
+  padding: 4px 6px 3px; transform: rotate(3deg);
+}
+
+@container (max-width: 640px) {
+  .seq-head { display: none; }
+  .seq-head, .step, .divider { grid-template-columns: 40px minmax(0, 1fr); }
+  .strip { min-height: 0; }
+  .life, .arrow, .src { display: none; }
+  .num { left: 20px !important; top: 12px; }
+  .step + .step .strip::before { display: none; }
+  .step + .step .strip, .divider + .step .strip { border-top: 1px solid var(--rule); }
+  .step-body { border-left: 0; padding: 12px 12px 14px 6px; }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; font: 700 11px/1.2 var(--sans); letter-spacing: .04em; margin: 4px 0 6px; color: var(--ink-2); }
+  .route .rl { color: var(--lc); }
+  .route .rl::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--lc); margin-right: 4px; vertical-align: 0; }
+  .divider .strip { display: none; }
+  .divider { grid-template-columns: 1fr; }
+}
+
+/* ── Loose ends ─────────────────────────────────────────── */
+.ends { margin: 0; padding: 0; list-style: none; max-width: 820px; counter-reset: e; }
+.ends li { position: relative; padding: 12px 0 14px 38px; border-top: 1px solid var(--rule); counter-increment: e; }
+.ends li::before {
+  content: counter(e); position: absolute; left: 0; top: 13px; width: 24px; height: 24px; border-radius: 50%;
+  border: 1.5px solid var(--stamp); color: var(--stamp); font: 700 12px/21px var(--sans); text-align: center;
+}
+.ends p { margin: 0; font-size: 15px; }
+.foot { margin-top: 56px; font-size: 13px; color: var(--ink-3); border-top: 1px solid var(--rule); padding-top: 14px; }
+
+/* ── Details panel ──────────────────────────────────────── */
+.details {
+  background: var(--card); border: 1.5px solid var(--ink); border-radius: 10px; box-shadow: 4px 4px 0 rgba(26,33,49,.85);
+  font-size: 14.5px;
+}
+.d-inner { padding: 16px 18px 18px; }
+.d-empty h2 { font-size: 20px; margin-bottom: 8px; }
+.d-empty p { margin: 0 0 10px; color: var(--ink-2); }
+.d-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 6px; }
+.d-zone { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--zc); }
+.d-close {
+  border: 1.5px solid var(--rule-2); background: var(--paper-hi); border-radius: 6px; cursor: pointer;
+  width: 32px; height: 32px; font-size: 20px; line-height: 1; display: grid; place-items: center;
+}
+.d-close:hover { border-color: var(--ink); }
+.details h2.d-title { font-size: 24px; font-family: var(--mono); font-weight: 700; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.d-tag { display: inline-block; margin: 8px 0 0; }
+[hidden] { display: none !important; }
+.d-path { display: block; margin: 8px 0 12px; font: 12.5px/1.4 var(--mono); background: rgba(26,33,49,.06); padding: 6px 8px; border-radius: 4px; overflow-wrap: anywhere; }
+.d-desc p { margin: 0 0 10px; }
+.details h3 { font: 700 11px/1 var(--sans); letter-spacing: .1em; text-transform: uppercase; color: var(--ink-3); margin: 16px 0 8px; }
+.d-links { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.d-links li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 13px; color: var(--ink-2); }
+.d-flows { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font-size: 13.5px; }
+.d-flows a { margin-right: 6px; }
+.d-map {
+  margin-top: 16px; cursor: pointer; background: var(--lime); border: 1.5px solid var(--ink); border-radius: 6px;
+  padding: 7px 12px; font-weight: 600; font-size: 14px; box-shadow: 2px 2px 0 var(--ink);
+}
+.d-map:active { transform: translate(1px, 1px); box-shadow: 1px 1px 0 var(--ink); }
+
+@media (min-width: 1180px) {
+  .side { padding-top: 40px; }
+  .details { position: sticky; top: 16px; max-height: calc(100vh - 32px); overflow: auto; }
+  .d-close { display: none; }
+}
+@media (max-width: 1179.98px) {
+  .details {
+    position: fixed; left: 8px; right: 8px; bottom: 8px; z-index: 50; max-height: min(62vh, 560px); overflow: auto;
+    max-width: 640px; margin: 0 auto; transform: translateY(calc(100% + 24px)); transition: transform .22s ease-out;
+    visibility: hidden;
+  }
+  .details.open { transform: none; visibility: visible; }
+  .d-empty { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .details { transition: none; } .step.flash .step-body { animation: none; } }
+</style>
+</head>
+<body>
+<div class="layout">
+  <main class="main" id="main">
+    <header class="top">
+      <p class="kicker">Graspr, the revamp branch</p>
+      <h1>How Graspr works</h1>
+      <p id="lede">The parts of the new app and how they connect, then the main things it does, step by step. Click any box or file name to see which file it is and what it does. On the map, lines then show what that part talks to.</p>
+      <ul class="legend" aria-label="Key">
+        <li><span class="sw" style="background:var(--pen)"></span>Browser</li>
+        <li><span class="sw" style="background:var(--ink)"></span>Server</li>
+        <li><span class="sw" style="background:var(--green)"></span>Database</li>
+        <li><span class="sw" style="background:var(--violet)"></span>Outside services</li>
+        <li><span class="sw-line"></span>it uses this</li>
+        <li><span class="sw-line in"></span>this uses it</li>
+      </ul>
+      <nav aria-label="On this page">
+        <ul class="toc" id="toc"></ul>
+      </nav>
+    </header>
+
+    <section class="block" id="map-sec" aria-labelledby="map-h">
+      <h2 id="map-h">The map</h2>
+      <p class="intro">Four parts. The React app runs in the browser. Its requests go through Cloudflare to the Node server on Railway, and the server reads and writes the Postgres database. Google and Resend help with signing in.</p>
+      <div class="map-wrap">
+        <div class="map" id="map"><svg class="map-lines" id="lines" aria-hidden="true"></svg></div>
+      </div>
+      <p class="map-hint">Press Esc to clear the selection.</p>
+    </section>
+
+    <section class="block" id="tables" aria-labelledby="tables-h">
+      <h2 id="tables-h">The tables and how they link</h2>
+      <p class="intro">Every new table that records progress has a user_id and a guest_id, and exactly one of the two is filled in. When a guest signs in, their rows switch from guest_id to user_id.</p>
+      <div class="er-wrap" id="er-wrap"></div>
+      <p class="er-note">Blue lines point to an account, purple lines to a guest. The old app's tables (sessions, attempts, coach and so on) are still in the same database but nothing on this page uses them.</p>
+    </section>
+
+    <div id="flows"></div>
+
+    <section class="block" id="loose" aria-labelledby="loose-h">
+      <h2 id="loose-h">Loose ends spotted while drawing this</h2>
+      <p class="intro">Things in the code that looked odd or out of step with the plan. None of them break the flows above.</p>
+      <ol class="ends" id="ends"></ol>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <aside class="side">
+    <div class="details" id="details" aria-label="Details">
+      <div class="d-inner">
+        <div class="d-empty" id="d-empty">
+          <h2>Details</h2>
+          <p>Click any box, table or file name and its details show up here: the file, what it does, what it uses and what uses it.</p>
+          <p>Try routes/drill.js on the map, or the reps table.</p>
+        </div>
+        <div id="d-content" hidden>
+          <div class="d-top"><span class="d-zone" id="d-zone"></span><button type="button" class="d-close" id="d-close" aria-label="Close details">×</button></div>
+          <h2 class="d-title" id="d-title"></h2>
+          <span class="d-tag" id="d-tag" hidden></span>
+          <code class="d-path" id="d-path"></code>
+          <div class="d-desc" id="d-desc"></div>
+          <div id="d-rel"></div>
+          <button type="button" class="d-map" id="d-map">Show it on the map</button>
+        </div>
+      </div>
+      <p class="sr-only" aria-live="polite" id="d-live"></p>
+    </div>
+  </aside>
+</div>
+
+<script>
+// Everything this page draws: the boxes on the map, the links between them,
+// the tables, the four flows and the loose ends. The script further down
+// reads window.GRASPR and builds the diagrams from it. It lives inline, not
+// in its own file, so the page still works when opened as a single file.
+//
+// Each box matches a real file on the revamp branch. If you move or rename a
+// file, change its `path` here. Keep the copy plain: no em or en dashes.
+window.GRASPR = {
+  built: "7 December 2026",
+
+  zones: [
+    { id: "out", title: "Outside services", sub: "Run by other companies" },
+    { id: "client", title: "In the browser", sub: "client/src: the React app" },
+    { id: "server", title: "On the server", sub: "server/: Node and Express, on Railway" },
+    { id: "db", title: "In the database", sub: "Postgres, on Railway" },
+  ],
+
+  groups: [
+    { id: "out", zone: "out", title: "" },
+    { id: "shell", zone: "client", title: "Routes and the paper shell" },
+    { id: "screens", zone: "client", title: "Screens" },
+    { id: "plumbing", zone: "client", title: "Data and sign-in" },
+    { id: "kept", zone: "client", title: "Kept in the browser" },
+    { id: "door", zone: "server", title: "Front door" },
+    { id: "routes", zone: "server", title: "Routes" },
+    { id: "helpers", zone: "server", title: "Helpers" },
+    { id: "engine", zone: "server", title: "Skills engine" },
+    { id: "setup", zone: "server", title: "Database setup" },
+    { id: "newt", zone: "db", title: "New tables" },
+    { id: "oldt", zone: "db", title: "Shared with the old app" },
+  ],
+
+  nodes: [
+    // ── Outside services ────────────────────────────────────────────
+    {
+      id: "cloudflare", group: "out", name: "Cloudflare", path: "Cloudflare (DNS and proxy)",
+      cap: "in front of graspr.in",
+      desc: [
+        "Every visit to graspr.in goes through Cloudflare first. It answers for the domain, handles HTTPS, sends graspr.in on to www.graspr.in, and passes each request to the server on Railway.",
+        "The server trusts it as one proxy hop, so rate limits see each visitor's real address and not Cloudflare's.",
+      ],
+    },
+    {
+      id: "railway", group: "out", name: "Railway", path: "Railway (hosting)",
+      cap: "runs the server and database",
+      desc: [
+        "Runs the Node server and the Postgres database. One Railway service answers both the API and the pages of the React app, so the browser only ever talks to one address.",
+      ],
+    },
+    {
+      id: "google", group: "out", name: "Google sign-in", path: "accounts.google.com and Google's OAuth API",
+      cap: "pick a Google account",
+      desc: [
+        "The browser is sent to Google's page to pick an account. Google then sends it back to the server with a one-time code, and the server swaps that code for the person's Google id, email and name.",
+      ],
+    },
+    {
+      id: "resend", group: "out", name: "Resend", path: "Resend (email delivery)",
+      cap: "delivers email",
+      desc: [
+        "Sends the 6-digit sign-in codes to people's inboxes when the server asks it to.",
+      ],
+    },
+
+    // ── Browser: routes and shell ───────────────────────────────────
+    {
+      id: "app", group: "shell", name: "App.jsx", path: "client/src/App.jsx",
+      cap: "which screen goes with which address",
+      desc: [
+        "The list of addresses in the app and the screen each one shows.",
+        "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, and /sprint, which is a placeholder for now. A bare /practice, /daily or /mocks goes back to the home page.",
+        "Everything else, like /dashboard, /coach, /pricing, /profile and /admin, is the old app. It sits inside LegacyLayout with the old dark look until milestone M14 removes it.",
+      ],
+    },
+    {
+      id: "paper", group: "shell", name: "paper/", path: "client/src/paper/",
+      cap: "the look, and the frame round new screens",
+      desc: [
+        "PaperLayout.jsx is the frame: the Graspr wordmark, the QA, DILR and VARC tabs, the CAT countdown, the Today button, and your initial (or a Log in button) along the top. On phones the tabs move to a bar at the bottom. While a paper screen is open it switches the whole page to the paper look.",
+        "The other files are the look itself: buttons, stamps and torn bands in ui.jsx, the pen ticks, crosses and rings in marks.jsx, icons and spot art in Sprite.jsx, torn edges in tear.js, paper grain drawn in code in textures.js, and the styles in paper.css.",
+        "The Today panel (the daily three, the streak and the Weekly Sprint) still shows sample data from screens/demo.js. The real version comes in M5.",
+      ],
+    },
+    {
+      id: "legacy", group: "shell", name: "pages/", path: "client/src/pages/", tag: "old app",
+      cap: "the old app, until M14",
+      desc: [
+        "The app from before the revamp: dashboard, Coach, pricing, profile, admin and the rest. These pages render inside LegacyLayout and keep working until M14 replaces them.",
+        "The paper app still links into one of them. The initial in the top bar opens /profile, which is an old page.",
+      ],
+    },
+
+    // ── Browser: screens ────────────────────────────────────────────
+    {
+      id: "home", group: "screens", name: "Home.jsx", path: "client/src/screens/home/Home.jsx",
+      cap: "the landing page",
+      desc: [
+        "The page at /. A short pitch, then one band per section with a few of its skill cards, then a part on how a skill works.",
+        "It gets the skills from useSkills(), so the cards show the visitor's real progress, guest or not.",
+      ],
+    },
+    {
+      id: "room", group: "screens", name: "Room.jsx", path: "client/src/screens/rooms/Room.jsx",
+      cap: "the QA, DILR and VARC rooms",
+      desc: [
+        "/qa, /dilr and /varc. One screen for all three, each on its own paper. It lists the section's skills and puts a sticky note at the top with where you left off.",
+        "QA and VARC have filter chips. DILR shows its skills in order, because each one builds on the last. The data comes from useSkills(section).",
+      ],
+    },
+    {
+      id: "cards", group: "screens", name: "cards.jsx", path: "client/src/screens/rooms/cards.jsx",
+      cap: "the skill cards",
+      desc: [
+        "The skill cards, one design per section: a drawing title block for QA, a puzzle cut out of a puzzle book for DILR, and a library catalogue card for VARC. Also the sticky note that says where you left off.",
+        "A card shows the par time, the level or the number of questions, and the last 10 answers. A skill with no questions written yet says so in place of a Start button.",
+      ],
+    },
+    {
+      id: "skillpage", group: "screens", name: "SkillPage.jsx", path: "client/src/screens/skill/SkillPage.jsx", tag: "being built",
+      cap: "how to do a skill, then Start",
+      desc: [
+        "/practice/:skill. Another session is building this right now, so the details may change.",
+        "It shows the technique card for a skill, level by level with worked examples, then where you stand and a Start button into the drill. Guests can see it too. It reads the same useSkill() data as the drill page, which now carries the technique card.",
+      ],
+    },
+    {
+      id: "drill", group: "screens", name: "DrillPage.jsx", path: "client/src/screens/drill/DrillPage.jsx",
+      cap: "plays a round",
+      desc: [
+        "/drill/:skill. Plays one round: 5 questions, or 10 for rapid-fire skills. Guests get 4 questions per skill, or one round of 10 for rapid fire.",
+        "It asks the server for one question at a time and fetches the next one while you work on this one, so the only wait is for the tick or the cross. Every answer goes to the server to be marked. The rough-work pad next to the question is never saved.",
+        "At the end it empties the skills cache, saves the round to sessionStorage and opens the result page. A guest with no free questions left on the skill is sent to the login wall.",
+      ],
+    },
+    {
+      id: "result", group: "screens", name: "ResultPage.jsx", path: "client/src/screens/drill/ResultPage.jsx",
+      cap: "the marked answer sheet",
+      desc: [
+        "/drill/:skill/result. A tick or a cross for each answer, the score, progress towards the next level, the median time against par, and the points earned.",
+        "The answers come from the round saved in sessionStorage. The progress comes fresh from the server. Guests see right or wrong only, with a lock on each wrong answer. Once a guest logs in, the page asks /api/drill/reveal for the answers and working it held back.",
+      ],
+    },
+    {
+      id: "login", group: "screens", name: "Login.jsx", path: "client/src/screens/Login.jsx",
+      cap: "the login walls",
+      desc: [
+        "/login. The sign-in sheet lies on top of a blurred peek at what it's guarding. The ?why= part of the address picks the wall: limit (out of free questions on a skill), answers (wants to see the answers), sprint, or a plain \"Log in or sign up\".",
+        "The ?then= part says where to go back to after signing in. Someone who is already signed in and lands here is sent straight on.",
+      ],
+    },
+    {
+      id: "signin", group: "screens", name: "SignInPanel.jsx", path: "client/src/screens/auth/SignInPanel.jsx",
+      cap: "Google, email code or password",
+      desc: [
+        "The one sign-in form, used by every wall. \"Continue with Google\" is a plain link to the server that carries the guest id and the page to come back to. \"Send me a code\" emails a 6-digit code and logs you in the moment the sixth digit is in. Older accounts can still use a password.",
+        "There's no separate sign-up. A new email gets an account the first time it's used.",
+      ],
+    },
+    {
+      id: "oauthcb", group: "screens", name: "OAuthCallback.jsx", path: "client/src/screens/auth/OAuthCallback.jsx",
+      cap: "where Google sends you back",
+      desc: [
+        "/oauth-callback. After Google sign-in the server sends the browser here, with the sign-in token, the user and the return page in the address.",
+        "This page stores the token through auth.jsx and moves on to the return page. The guest's progress has already been merged on the server by then.",
+      ],
+    },
+
+    // ── Browser: data and sign-in ───────────────────────────────────
+    {
+      id: "data", group: "plumbing", name: "data.js", path: "client/src/screens/data.js",
+      cap: "hooks, cache, the saved round",
+      desc: [
+        "The data layer for the paper screens. useSkills(section) and useSkill(id) fetch skills from the server and keep each result in a small cache in memory. The cache is keyed by who is looking, so a guest's numbers never show up after logging in.",
+        "A screen gets the cached copy at once while the hook fetches a fresh one. forgetSkills() empties the cache when a drill ends. useViewer() says whether you're a guest or a user.",
+        "saveRound() and loadRound() keep the round you just played in sessionStorage, so the result page survives a reload or a trip to Google and back.",
+      ],
+    },
+    {
+      id: "auth", group: "plumbing", name: "auth.jsx", path: "client/src/auth.jsx",
+      cap: "who is signed in",
+      desc: [
+        "Keeps track of the signed-in user for the whole app. On start it checks any stored token with /api/auth/me.",
+        "Each way of signing in (code, Google, password) stores the token and then swaps the guest id for a fresh one, because the server has just moved the guest's progress into the account. Logging out swaps it too, so the next person on that browser starts clean.",
+      ],
+    },
+    {
+      id: "api", group: "plumbing", name: "api.js", path: "client/src/api.js",
+      cap: "every call to the server",
+      desc: [
+        "All requests to the server go through one function here. It adds the X-Guest-Id header to every call, and the sign-in token once there is one.",
+        "If a signed-in call comes back with a 401 (the token expired, or the account is gone), it clears the token and tells the rest of the app, which sends you to log in again.",
+      ],
+    },
+    {
+      id: "guest", group: "plumbing", name: "guest.js", path: "client/src/guest.js",
+      cap: "the guest id",
+      desc: [
+        "Makes a random id (a UUID) on the first visit and keeps it in localStorage as graspr_guest_id. That id is how the server tells one guest from another.",
+        "rotateGuestId() replaces it after signing in or out. If the browser blocks storage, the id lasts until the page reloads.",
+      ],
+    },
+    {
+      id: "storage", group: "kept", name: "Browser storage", path: "localStorage and sessionStorage",
+      cap: "token, guest id, last round",
+      desc: [
+        "localStorage keeps the sign-in token (varc_token) and the guest id (graspr_guest_id) between visits. sessionStorage keeps the round just played (graspr_round), in this tab only.",
+        "All of it stays on the device. The server only sees what api.js sends with each request.",
+      ],
+    },
+
+    // ── Server: front door ──────────────────────────────────────────
+    {
+      id: "index", group: "door", name: "index.js", path: "server/index.js",
+      cap: "the front door",
+      desc: [
+        "Starts the server and decides which file handles each address. It adds security headers, compresses replies, trusts one proxy hop (Cloudflare) and puts a rate limit on every /api call.",
+        "It mounts the route files: /api/auth, /api/skills, /api/drill and /api/account, plus the old app's routes. /api/skills and /api/drill get an extra limit per network because guests use them. In production it also serves the built React app.",
+      ],
+    },
+    {
+      id: "limits", group: "door", name: "rateLimiters.js", path: "server/lib/rateLimiters.js",
+      cap: "how fast requests can come",
+      desc: [
+        "Caps on how fast requests can arrive. All of /api: 100 a minute per user or guest. The email-code and password sign-in routes: 10 a minute per network. Guest skill and drill calls: 600 a minute per network, which is plenty for a classroom but stops a script making guest ids by the thousand.",
+        "The counts are kept in memory, which works while there's one server.",
+      ],
+    },
+
+    // ── Server: routes ──────────────────────────────────────────────
+    {
+      id: "r_auth", group: "routes", name: "routes/auth.js", path: "server/routes/auth.js",
+      cap: "signing in",
+      desc: [
+        "Email code. /email/start makes a 6-digit code, stores only a keyed hash of it for 10 minutes, and asks Resend to send it. /email/verify checks the code (5 wrong tries allowed), creates the account if the email is new, and merges the guest's progress.",
+        "Google. /google sends the browser to Google with a signed \"state\" holding the time, the guest id and the page to come back to. /google/callback checks that state, gets the person's profile from Google, finds or creates the user, merges the guest's progress and sends the browser to /oauth-callback with a token.",
+        "Password login, /me, and the profile edits (name, username, avatar, password) live here too. Every route that signs someone in also merges their guest progress.",
+      ],
+    },
+    {
+      id: "r_skills", group: "routes", name: "routes/skills.js", path: "server/routes/skills.js",
+      cap: "skills and where you stand",
+      desc: [
+        "GET /api/skills lists the skills (all of them, or one section) with where the caller stands on each, plus a \"pick up where you left off\" note per section.",
+        "GET /api/skills/:id gives one skill: your stats, the round size, the rule for moving up, how many free questions a guest has left, a suggested next skill, and the technique card, which is new.",
+        "Both work for guests and users. guestUsage() in this file counts a guest's answers on a skill, and drill.js uses it too.",
+      ],
+    },
+    {
+      id: "r_drill", group: "routes", name: "routes/drill.js", path: "server/routes/drill.js",
+      cap: "questions and answers",
+      desc: [
+        "POST /api/drill/:skill/next hands out one question with a signed rep token. For a generated skill it makes the question from a fresh seed. For a written skill it picks one from the items table. If a guest is out of free questions, it says so instead.",
+        "POST /api/drill/answer checks the token, rebuilds the question, marks the answer and saves a row in reps. Then it adds points and moves you up a level if you've earned it. Users get the answer and working back. Guests get right or wrong only.",
+        "GET /api/drill/reveal gives a signed-in user the answers to questions they answered as a guest.",
+      ],
+    },
+    {
+      id: "r_account", group: "routes", name: "routes/account.js", path: "server/routes/account.js",
+      cap: "export, reset, delete",
+      desc: [
+        "Export my data (which now includes reps, skill levels and points), reset my progress, and delete my account.",
+        "Reset clears reps, user_skills and points_ledger along with the old app's data. Deleting the user row also removes their rows in the new tables, because those tables are set to follow the user (ON DELETE CASCADE).",
+      ],
+    },
+
+    // ── Server: helpers ─────────────────────────────────────────────
+    {
+      id: "owner", group: "helpers", name: "owner.js", path: "server/lib/owner.js",
+      cap: "a user or a guest?",
+      desc: [
+        "Runs first on the skill and drill routes and works out who is asking. A valid sign-in token means a user. Without one, a well-formed X-Guest-Id header means a guest. A token that doesn't check out gets a 401.",
+        "A guest's row in the guests table is made the first time they do something that saves, meaning any call that isn't a GET. It also gives the other files a short way to say \"rows for this owner\" in SQL, since every new table has a user_id and a guest_id and only one is filled in.",
+      ],
+    },
+    {
+      id: "reptoken", group: "helpers", name: "repToken.js", path: "server/lib/repToken.js",
+      cap: "signs each question",
+      desc: [
+        "When a question goes out, the server stores nothing. This file writes down what it will need to check the answer later (the skill, the level and the seed, or a written question's id), the time, and a random one-time number, and signs all of that with HMAC-SHA256.",
+        "When the answer comes back it checks the signature and refuses a token older than 2 hours. Anyone can read a token, but nobody can change it without breaking the signature.",
+      ],
+    },
+    {
+      id: "rng", group: "helpers", name: "rng.js", path: "server/lib/rng.js",
+      cap: "random numbers you can replay",
+      desc: [
+        "A seeded random number maker (mulberry32). Give it the same seed and it gives the same numbers in the same order, so a generator makes the same question every time. That's how the server can rebuild a question from its seed when the answer arrives.",
+        "newSeed() picks a fresh 32-bit seed for each new question. Generators have to use this and never Math.random.",
+      ],
+    },
+    {
+      id: "secret", group: "helpers", name: "secret.js", path: "server/lib/secret.js",
+      cap: "the server secret",
+      desc: [
+        "Holds JWT_SECRET, the one secret everything is signed with. Sign-in tokens use it as it is. Rep tokens, the Google state and the email codes each make their own key from it, so one kind can't pass for another.",
+        "If JWT_SECRET isn't set, it quietly uses a built-in development value.",
+      ],
+    },
+    {
+      id: "srvauth", group: "helpers", name: "auth.js", path: "server/auth.js",
+      cap: "sign-in tokens",
+      desc: [
+        "Makes the sign-in token (a JWT that lasts 7 days) after any sign-in, and checks it on routes only signed-in users can use, like /api/auth/me and /api/account.",
+        "It also checks that the user still exists, so a deleted account's token stops working straight away.",
+      ],
+    },
+    {
+      id: "usernames", group: "helpers", name: "usernames.js", path: "server/lib/usernames.js",
+      cap: "makes usernames",
+      desc: [
+        "Nobody picks a username at sign-up any more. This makes one from the email or the Google name (riya becomes riya482), adding digits until it's free. People can change it later in their profile.",
+      ],
+    },
+    {
+      id: "email", group: "helpers", name: "email.js", path: "server/email.js",
+      cap: "sends email",
+      desc: [
+        "Sends email through Resend: the 6-digit sign-in code, and the old app's verification and password-reset emails.",
+        "Without a Resend key, which is normal on a laptop, it prints the email in the server log instead of sending it.",
+      ],
+    },
+
+    // ── Server: skills engine ───────────────────────────────────────
+    {
+      id: "registry", group: "engine", name: "registry.js", path: "server/skills/registry.js",
+      cap: "the list of every skill",
+      desc: [
+        "Every skill, written down in code. There's no skills table. Each skill has a section, a group, a name, a one-line description, a kind and a par time. A levelled skill has five levels and questions made by a generator. A bank skill has written questions.",
+        "It also knows which skills have a generator so far (11, all QA Mental Gym), which are rapid fire, the round size (5, or 10 for rapid fire) and the guest limit (4, or 10 for rapid fire).",
+      ],
+    },
+    {
+      id: "generators", group: "engine", name: "generators/", path: "server/skills/generators/",
+      cap: "question makers, one per skill",
+      desc: [
+        "One file per generated skill, 11 so far, all in the QA Mental Gym. Each one has five par times and a generate(level, rng) function that returns a question with its answer, its working, and a short key such as sq:44.",
+        "The same seed always gives the same question. A shared test, contract.test.js, checks this for every generator on 200 seeds at each level, and checks the wording rules as well.",
+      ],
+    },
+    {
+      id: "formats", group: "engine", name: "formats.js", path: "server/skills/formats.js",
+      cap: "how answers are marked",
+      desc: [
+        "The three answer types built so far: multiple choice, a typed number (CAT's TITA) and yes or no.",
+        "check() marks an answer against the right one. Typed numbers can have commas and spaces, and some answers allow a small tolerance. answerText() turns the right answer into words for the result page.",
+      ],
+    },
+    {
+      id: "levels", group: "engine", name: "levels.js", path: "server/skills/levels.js",
+      cap: "the rules for moving up",
+      desc: [
+        "Levelled skills: you move up when 8 of your last 10 answers at your level are right and your median time is at or under that level's par.",
+        "Bank skills are mastered at 12 of the last 15 right (8 of 10 for the Shortcuts tricks), also under par. Levels never go down.",
+      ],
+    },
+    {
+      id: "points", group: "engine", name: "points.js", path: "server/skills/points.js",
+      cap: "adds up points",
+      desc: [
+        "Adds rows to the points ledger: +1 for each right answer, up to 40 a day by Indian time, +5 for a level up, and +20 for reaching level 5 or mastering a bank skill.",
+        "Rows are only ever added, and your balance is their sum. The daily set, streaks and the Sprint will add rows here from M5.",
+      ],
+    },
+    {
+      id: "progress", group: "engine", name: "progress.js", path: "server/skills/progress.js",
+      cap: "where you stand on each skill",
+      desc: [
+        "Works out where an owner stands on every skill, from reps and user_skills: the level, the last 10 answers at that level, the median time, the days practised, bank questions got right, and whether the skill can be played yet.",
+        "It also writes the \"pick up where you left off\" note for each section. Its numbers end up on the room cards, the skill page and the result page.",
+      ],
+    },
+    {
+      id: "bank", group: "engine", name: "bank.js", path: "server/skills/bank.js",
+      cap: "written questions",
+      desc: [
+        "For bank skills, which use written questions. On start-up it adds the starter questions to the items table. For now that's five Percent multiplier questions.",
+        "pickItem() chooses what to serve next: questions you haven't seen first, easy before hard, then the one you answered longest ago.",
+      ],
+    },
+    {
+      id: "merge", group: "engine", name: "merge.js", path: "server/skills/merge.js",
+      cap: "guest progress moves to the account",
+      desc: [
+        "Runs at every sign-in. In one database transaction it moves the guest's reps to the account, keeps the higher level on each skill, moves their points rows, and marks the guest row as merged into that user.",
+        "If it fails, the error goes in the log and the sign-in still goes ahead.",
+      ],
+    },
+    {
+      id: "techniques", group: "engine", name: "techniques.js", path: "server/skills/techniques.js", tag: "being built",
+      cap: "technique cards",
+      desc: [
+        "New, and another session is writing it now. It holds the technique card for each Mental Gym skill: a short intro, and for each level a title, the method in a sentence or two, and worked examples.",
+        "Each example is a real question from the skill's generator, found by its key, so the working on the card matches what a drill shows. The card goes out with GET /api/skills/:id.",
+      ],
+    },
+
+    // ── Server: database setup ──────────────────────────────────────
+    {
+      id: "db", group: "setup", name: "db.js", path: "server/db.js",
+      cap: "talks to Postgres",
+      desc: [
+        "Opens a pool of up to 10 connections to Postgres and wraps it in small helpers (get, all, run, transaction) that every route uses.",
+        "On start it sets up the old app's tables, then runs revampSchema.js and puts the starter bank questions in.",
+      ],
+    },
+    {
+      id: "schema", group: "setup", name: "revampSchema.js", path: "server/revampSchema.js",
+      cap: "makes the new tables",
+      desc: [
+        "Creates the new tables on every start if they aren't there yet: guests, items, reps, user_skills and points_ledger. It also lets otp_tokens hold a code for an email that has no account yet.",
+        "It only adds things. The old app's tables are left as they are.",
+      ],
+    },
+
+    // ── Database tables ─────────────────────────────────────────────
+    {
+      id: "t_reps", group: "newt", name: "reps", path: "table: reps",
+      cap: "one row per answer",
+      desc: [
+        "One row per answered question: whose it is (user_id or guest_id, never both), the skill, the level, the seed or the written question, the answer given, right or wrong, the time taken, and the token's one-time number.",
+        "That number has to be unique, so each question can be answered once. Nothing is saved when a question is handed out, only when it's answered.",
+      ],
+    },
+    {
+      id: "t_userskills", group: "newt", name: "user_skills", path: "table: user_skills",
+      cap: "your level on each skill",
+      desc: [
+        "One row per owner per skill: the level being practised, the highest level unlocked, and when a bank skill was mastered. It's made on the first answer. Like reps, it has a user_id or a guest_id.",
+      ],
+    },
+    {
+      id: "t_items", group: "newt", name: "items", path: "table: items",
+      cap: "written questions",
+      desc: [
+        "Written questions for bank skills: the question, the right answer, the working, and how hard it is. Generated skills never use this table.",
+        "When someone answers a written question, the row in reps points back here with item_id.",
+      ],
+    },
+    {
+      id: "t_points", group: "newt", name: "points_ledger", path: "table: points_ledger",
+      cap: "points, one row per award",
+      desc: [
+        "Each award of points is its own row, with a reason (rep, level_up or mastered) and what it was for. Rows are never edited, and the balance is the sum. Has a user_id or a guest_id.",
+      ],
+    },
+    {
+      id: "t_guests", group: "newt", name: "guests", path: "table: guests",
+      cap: "one row per guest id",
+      desc: [
+        "One row per guest id, made on the guest's first request that saves something. last_seen_at is refreshed at most once an hour, and merged_into_user_id is filled in when the guest signs in. No IP address is stored.",
+        "The plan says guests unused for 60 days get cleaned up. That job isn't built yet.",
+      ],
+    },
+    {
+      id: "t_users", group: "oldt", name: "users", path: "table: users",
+      cap: "accounts",
+      desc: [
+        "One row per account, shared with the old app. An account can have a password, a Google id, or neither: accounts made with an email code have no password.",
+        "Deleting a user removes their reps, user_skills and points_ledger rows with it.",
+      ],
+    },
+    {
+      id: "t_otp", group: "oldt", name: "otp_tokens", path: "table: otp_tokens",
+      cap: "email codes",
+      desc: [
+        "Email codes. Sign-in codes are stored against the email, because there may be no account yet, and only as a keyed hash rather than the code itself. Each lasts 10 minutes and allows 5 wrong tries.",
+        "The old app's verification and password-reset codes live here too.",
+      ],
+    },
+  ],
+
+  // [from, to, what for]. "from uses to". For tables, "from links to to".
+  edges: [
+    ["app", "paper", "puts every paper screen inside PaperLayout"],
+    ["app", "legacy", "old pages, inside LegacyLayout"],
+    ["app", "home", "/"],
+    ["app", "room", "/qa, /dilr, /varc"],
+    ["app", "skillpage", "/practice/:skill"],
+    ["app", "drill", "/drill/:skill"],
+    ["app", "result", "/drill/:skill/result"],
+    ["app", "login", "/login"],
+    ["app", "oauthcb", "/oauth-callback"],
+    ["paper", "data", "useViewer() for the top bar"],
+    ["paper", "legacy", "your initial links to /profile"],
+    ["home", "data", "useSkills()"],
+    ["home", "cards", "draws the skill cards"],
+    ["room", "data", "useSkills(section)"],
+    ["room", "cards", "draws the skill cards"],
+    ["cards", "data", "number and date formatting"],
+    ["skillpage", "data", "useSkill(id)"],
+    ["skillpage", "drill", "Start"],
+    ["drill", "data", "useSkill(id), saveRound(), forgetSkills()"],
+    ["drill", "api", "drillNext(), drillAnswer()"],
+    ["drill", "login", "sends a guest with no questions left"],
+    ["result", "data", "useSkill(id), loadRound()"],
+    ["result", "api", "drillReveal()"],
+    ["result", "skillpage", "\"How to do it\" button"],
+    ["result", "login", "lock and \"Log in to keep practising\""],
+    ["login", "signin", "the form on every wall"],
+    ["login", "data", "useSkill() for the blurred peek"],
+    ["signin", "auth", "loginWithCode(), login()"],
+    ["signin", "api", "emailStart()"],
+    ["signin", "guest", "puts the guest id in the Google link"],
+    ["signin", "r_auth", "the Google link: /api/auth/google"],
+    ["oauthcb", "auth", "loginWithToken()"],
+    ["data", "api", "getSkills(), getSkill()"],
+    ["data", "auth", "who is looking"],
+    ["data", "storage", "the saved round"],
+    ["auth", "api", "fetchMe(), emailVerify(), login()"],
+    ["auth", "guest", "rotateGuestId() after sign-in or log out"],
+    ["auth", "storage", "the sign-in token"],
+    ["api", "guest", "X-Guest-Id on every call"],
+    ["api", "storage", "reads the sign-in token"],
+    ["api", "cloudflare", "every request, over HTTPS"],
+    ["guest", "storage", "keeps the id"],
+
+    ["cloudflare", "index", "passes requests on"],
+    ["railway", "index", "runs the server"],
+    ["db", "railway", "connects to Postgres on Railway"],
+
+    ["index", "limits", "rate limits"],
+    ["index", "r_auth", "/api/auth"],
+    ["index", "r_skills", "/api/skills"],
+    ["index", "r_drill", "/api/drill"],
+    ["index", "r_account", "/api/account"],
+    ["index", "db", "health check"],
+
+    ["r_auth", "srvauth", "signToken()"],
+    ["r_auth", "email", "sendOtpEmail()"],
+    ["r_auth", "usernames", "uniqueUsername()"],
+    ["r_auth", "merge", "after every sign-in"],
+    ["r_auth", "owner", "checks guest ids"],
+    ["r_auth", "secret", "keys for the Google state and email codes"],
+    ["r_auth", "google", "swaps the code for a profile"],
+    ["r_auth", "t_users", "finds or creates accounts"],
+    ["r_auth", "t_otp", "stores and checks codes"],
+
+    ["r_skills", "owner", "identify()"],
+    ["r_skills", "registry", "the skill list"],
+    ["r_skills", "progress", "statsFor(), resumeNotes()"],
+    ["r_skills", "bank", "which bank skills have questions"],
+    ["r_skills", "techniques", "techniqueFor()"],
+    ["r_skills", "t_reps", "counts a guest's answers"],
+
+    ["r_drill", "owner", "identify()"],
+    ["r_drill", "reptoken", "issue(), verify()"],
+    ["r_drill", "rng", "newSeed(), makeRng()"],
+    ["r_drill", "registry", "par, round size, guest limit"],
+    ["r_drill", "generators", "generate(), to make and to rebuild"],
+    ["r_drill", "formats", "check(), answerText()"],
+    ["r_drill", "bank", "pickItem()"],
+    ["r_drill", "levels", "readyToLevelUp(), isMastered()"],
+    ["r_drill", "points", "awardRep(), awardLevel()"],
+    ["r_drill", "r_skills", "guestUsage()"],
+    ["r_drill", "t_reps", "saves each answer"],
+    ["r_drill", "t_userskills", "levels up"],
+    ["r_drill", "t_items", "reads written questions"],
+
+    ["r_account", "srvauth", "authenticate()"],
+    ["r_account", "t_reps", "export and reset"],
+    ["r_account", "t_userskills", "export and reset"],
+    ["r_account", "t_points", "export and reset"],
+    ["r_account", "t_users", "delete"],
+
+    ["owner", "secret", "checks sign-in tokens"],
+    ["owner", "t_guests", "makes guest rows"],
+    ["owner", "t_users", "checks the user still exists"],
+    ["reptoken", "secret", "its own signing key"],
+    ["srvauth", "secret", "signs sign-in tokens"],
+    ["srvauth", "t_users", "checks the user still exists"],
+    ["usernames", "t_users", "checks a name is free"],
+    ["email", "resend", "sends the email"],
+
+    ["registry", "generators", "which skills have one"],
+    ["techniques", "generators", "finds the worked examples"],
+    ["techniques", "rng", "makeRng()"],
+    ["techniques", "formats", "answerText()"],
+    ["progress", "registry", "skills and pars"],
+    ["progress", "bank", "counts questions"],
+    ["progress", "levels", "median()"],
+    ["progress", "t_reps", "reads answers"],
+    ["progress", "t_userskills", "reads levels"],
+    ["points", "t_points", "adds rows"],
+    ["merge", "t_reps", "moves to the user"],
+    ["merge", "t_userskills", "higher level wins"],
+    ["merge", "t_points", "moves to the user"],
+    ["merge", "t_guests", "marks as merged"],
+    ["bank", "t_items", "seeds and picks questions"],
+
+    ["db", "schema", "runs it on start"],
+    ["db", "bank", "seeds the starter questions"],
+    ["schema", "t_guests", "creates"],
+    ["schema", "t_items", "creates"],
+    ["schema", "t_reps", "creates"],
+    ["schema", "t_userskills", "creates"],
+    ["schema", "t_points", "creates"],
+    ["schema", "t_otp", "adds email codes"],
+
+    ["t_reps", "t_users", "user_id"],
+    ["t_reps", "t_guests", "guest_id"],
+    ["t_reps", "t_items", "item_id"],
+    ["t_userskills", "t_users", "user_id"],
+    ["t_userskills", "t_guests", "guest_id"],
+    ["t_points", "t_users", "user_id"],
+    ["t_points", "t_guests", "guest_id"],
+    ["t_guests", "t_users", "merged_into_user_id"],
+    ["t_otp", "t_users", "user_id, for the old app's codes"],
+  ],
+
+  // Kinds set the lane colour: browser, server, engine, db, out.
+  flows: [
+    {
+      id: "f1",
+      title: "A guest plays a drill",
+      intro: "Someone who hasn't signed in, from their first visit to the end of a round. The example is Squares and roots, a rapid-fire skill.",
+      lanes: [
+        { id: "browser", label: "Browser", kind: "browser" },
+        { id: "server", label: "Server", kind: "server" },
+        { id: "db", label: "Database", kind: "db" },
+      ],
+      steps: [
+        { lane: "browser", text: "On the first visit, guest.js makes a random guest id and keeps it in localStorage. From then on, api.js sends it with every request in the X-Guest-Id header.", files: ["guest", "api", "storage"] },
+        { from: "browser", lane: "server", call: "GET /api/skills/qa-squares", text: "The guest opens a skill. The page calls useSkill(), which asks the server about it. owner.js finds no sign-in token, so it treats the caller as the guest with that id.", files: ["drill", "data", "owner"] },
+        { from: "server", lane: "db", call: "read reps, user_skills", text: "progress.js works out where this guest stands on the skill, and skills.js counts how many questions they've answered on it.", files: ["progress", "r_skills", "t_reps", "t_userskills"] },
+        { from: "server", lane: "browser", call: "skill, stats, 10 free left", text: "The reply has the skill, the guest's level and last 10 answers, and how many free questions are left: 4 per skill, or 10 for a rapid-fire skill like this one. The round is never longer than what's left.", files: ["r_skills", "registry", "drill"] },
+        { from: "browser", lane: "server", call: "POST /api/drill/qa-squares/next", text: "The drill page asks for the first question. This is the guest's first request that can save something, so owner.js adds their row to the guests table.", files: ["drill", "owner", "t_guests"] },
+        { lane: "server", text: "drill.js checks the guest still has questions left. It picks a fresh seed, the skill's generator builds a question from it, and repToken.js signs a token holding the skill, the level and the seed. Nothing goes into the database yet.", files: ["r_drill", "rng", "generators", "reptoken"] },
+        { from: "server", lane: "browser", call: "question + token", text: "The question appears and the clock starts. The reply has no answer in it. While the guest works, the page quietly asks for the next question.", files: ["drill"] },
+        { from: "browser", lane: "server", call: "POST /api/drill/answer", text: "The guest answers. The page sends the token, the answer and how long it took.", files: ["drill", "api"] },
+        { lane: "server", text: "drill.js checks the token's signature and age, rebuilds the same question from the seed, and marks the answer. It checks the guest limit again, and won't accept a time longer than the token has existed.", files: ["r_drill", "reptoken", "generators", "formats"] },
+        { from: "server", lane: "db", call: "INSERT INTO reps", text: "One row goes into reps. The token's one-time number must be unique there, so the same question can't be answered twice.", files: ["t_reps"] },
+        { from: "server", lane: "db", call: "points_ledger, user_skills", text: "A right answer earns 1 point, up to 40 a day. If 8 of the last 10 answers at this level are right and the median time is under par, user_skills moves up a level and 5 more points go in the ledger (20 for reaching level 5).", files: ["points", "levels", "t_points", "t_userskills"] },
+        { from: "server", lane: "browser", call: "right or wrong, points, level up", text: "The guest sees a tick or a cross. A signed-in user would also get the right answer and the working at this point. A guest doesn't.", files: ["r_drill", "drill"] },
+        { lane: "browser", text: "After the last question the page empties the skills cache, saves the round in sessionStorage and opens the result page, which loads fresh progress from the server.", files: ["drill", "data", "result", "storage"] },
+      ],
+    },
+    {
+      id: "f2",
+      title: "A guest hits the limit and signs in",
+      intro: "The free questions run out and the login wall appears. After signing in, the guest's work moves to their account and the answers they couldn't see show up.",
+      lanes: [
+        { id: "browser", label: "Browser", kind: "browser" },
+        { id: "server", label: "Server", kind: "server" },
+        { id: "db", label: "Database", kind: "db" },
+        { id: "out", label: "Google or Resend", kind: "out" },
+      ],
+      steps: [
+        { lane: "browser", text: "The guest answers their last free question on the skill. The round was sized to fit, so it ends there and the result page opens. It shows ticks and crosses, a lock where each wrong answer's solution would be, and a \"Log in to keep practising\" button.", files: ["drill", "result"] },
+        { from: "browser", lane: "server", call: "POST /next or /answer", text: "The server enforces the limit as well. Past it, /next replies with gated in place of a question and /answer refuses with a 403, so an edited page can't get more. Opening the skill again goes straight to the login wall.", files: ["r_drill", "r_skills", "drill"] },
+        { lane: "browser", text: "The wall opens at /login?why=limit (or why=answers, from a lock), with then= set to the result page. SignInPanel offers Google or an email code.", files: ["login", "signin"] },
+        { divider: "If they choose an email code" },
+        { from: "browser", lane: "server", call: "POST /api/auth/email/start", text: "The guest types their email. The server makes a 6-digit code and stores a keyed hash of it, good for 10 minutes.", files: ["signin", "r_auth", "t_otp"] },
+        { from: "server", lane: "out", call: "send the code", text: "Resend emails the code. A new one can be asked for after a minute, up to five an hour.", files: ["email", "resend"] },
+        { from: "browser", lane: "server", call: "POST /api/auth/email/verify", text: "The guest types the code, and like every call it goes up with the X-Guest-Id header. The server checks the code, then finds the account for that email, or creates one with a username made from the email.", files: ["r_auth", "usernames", "t_users"] },
+        { from: "server", lane: "db", call: "merge, in one transaction", text: "merge.js moves the guest's reps, skill levels and points to the account and marks the guest row as merged.", files: ["merge", "t_reps", "t_userskills", "t_points", "t_guests"] },
+        { from: "server", lane: "browser", call: "token + user", text: "auth.jsx stores the token and swaps the guest id for a new one. The page goes back to then=.", files: ["auth", "guest", "login"] },
+        { divider: "If they choose Google" },
+        { from: "browser", lane: "server", call: "GET /api/auth/google?guest=…&then=…", text: "\"Continue with Google\" is a plain link. The server signs a state holding the time, the guest id and the return page.", files: ["signin", "r_auth"] },
+        { from: "server", lane: "out", call: "redirect to Google", text: "The whole tab leaves the app for Google, where the guest picks an account. The round they just played waits in sessionStorage.", files: ["google", "storage"] },
+        { from: "out", lane: "server", call: "GET /api/auth/google/callback", text: "Google sends the tab back with a code. The server checks the state's signature and that it's under 10 minutes old, then swaps the code for the person's Google id, email and name.", files: ["r_auth", "google"] },
+        { from: "server", lane: "db", call: "find or create user, merge", text: "It finds the user by Google id, or links an account with the same email, or creates a new one. Then merge.js moves the guest's progress, using the guest id carried in the state.", files: ["t_users", "merge"] },
+        { from: "server", lane: "browser", call: "/oauth-callback?token=…&then=…", text: "OAuthCallback.jsx stores the token, swaps the guest id and goes back to then=.", files: ["oauthcb", "auth"] },
+        { divider: "Either way" },
+        { from: "browser", lane: "server", call: "GET /api/drill/reveal?repIds=…", text: "The result page loads again, now for a user, with a note saying \"You're in.\" It asks for the answers it held back. The reps belong to the account now, so the server allows it.", files: ["result", "r_drill"] },
+        { from: "server", lane: "browser", call: "answers + working", text: "The server rebuilds each question from its seed (or its items row) and sends the answer and the working. The page fills them in, and the skill's numbers reload for the new user.", files: ["r_drill", "generators", "result", "data"] },
+      ],
+    },
+    {
+      id: "f3",
+      title: "How a generated question is made and checked",
+      intro: "A closer look at the middle of the first flow, using Squares and roots at level 3. The server saves nothing when it hands a question out, and still marks the answer exactly.",
+      lanes: [
+        { id: "browser", label: "Browser", kind: "browser" },
+        { id: "drill", label: "drill.js", kind: "server" },
+        { id: "engine", label: "rng, generator, repToken", kind: "engine" },
+        { id: "db", label: "Database", kind: "db" },
+      ],
+      steps: [
+        { from: "browser", lane: "drill", call: "POST /next { avoid: [sq:17, …] }", text: "The drill page asks for a question and lists the keys of the questions it has already had this round, so it doesn't get the same one twice.", files: ["drill", "r_drill"] },
+        { from: "drill", lane: "engine", call: "newSeed()", text: "rng.js picks a random 32-bit number. That's the seed, say 2841937114.", files: ["rng"] },
+        { lane: "engine", text: "makeRng(seed) turns the seed into a run of numbers that comes out the same every time. The Squares and roots generator, at level 3, uses it to pick 44 and builds the item: the question 44², the answer 1936, the working, and the key sq:44.", files: ["rng", "generators"] },
+        { lane: "drill", text: "If this round has already had sq:44, drill.js tries another seed, up to 12 times.", files: ["r_drill"] },
+        { from: "drill", lane: "engine", call: "repToken.issue()", text: "repToken.js writes down the skill, the level, the seed, the time and a random one-time number, then signs all of it with a key made from the server secret.", files: ["reptoken", "secret"] },
+        { from: "drill", lane: "browser", call: "question + token", text: "The reply has the question, its format, the par time and the token. The answer and the working stay on the server, and nothing is saved to the database.", files: ["r_drill", "drill"] },
+        { from: "browser", lane: "drill", call: "POST /answer { token, response, timeMs }", text: "The student types 1936 and presses Enter.", files: ["drill"] },
+        { from: "drill", lane: "engine", call: "repToken.verify()", text: "The signature has to match and the token has to be under 2 hours old. If anyone changed the level or the seed, the signature stops matching and the answer is refused.", files: ["reptoken"] },
+        { lane: "engine", text: "The generator runs again with the same level and seed, and the same item comes out, answer included. A test checks this for every generator on 200 seeds at every level.", files: ["generators", "rng"] },
+        { lane: "drill", text: "formats.js marks the answer: the right option for multiple choice, the right number (within its tolerance) for a typed answer, or the right yes or no.", files: ["formats"] },
+        { from: "drill", lane: "db", call: "INSERT INTO reps (…, seed, token_nonce)", text: "The rep is saved with its seed, so the question can be rebuilt later for the result page. The one-time number is unique, so sending the same token twice gets a 409.", files: ["t_reps"] },
+        { from: "drill", lane: "browser", call: "right or wrong, plus the answer for users", text: "The browser learns whether it was right. Signed-in users also get the answer and the working. Guests get them later from /reveal, after they sign in.", files: ["r_drill", "drill"] },
+        { divider: "Written questions work the same way" },
+        { from: "drill", lane: "db", call: "SELECT … FROM items", text: "For a bank skill the token carries the question's id in place of a seed. The answer lives in the items table, and drill.js reads it from there when the answer comes in.", files: ["bank", "t_items"] },
+      ],
+      callout: {
+        title: "Why the browser never sees the answer",
+        paras: [
+          "Before you answer, nothing the server sends has the answer in it, so there's nothing in the page to peek at.",
+          "The token is signed, not hidden. Anyone can decode it and read the skill, the level and the seed. Getting from a seed to an answer needs the generator code, and that only runs on the server.",
+          "Each token can be answered once, so you can't keep guessing at the same question.",
+          "Guests never get the answer from /answer at all. They get it from /reveal after signing in, and only for their own reps.",
+        ],
+      },
+    },
+    {
+      id: "f4",
+      title: "How a page gets its data",
+      intro: "The hooks in screens/data.js, the cache behind them, and when they fetch again.",
+      lanes: [
+        { id: "screen", label: "Screen", kind: "browser" },
+        { id: "data", label: "data.js", kind: "browser" },
+        { id: "api", label: "api.js", kind: "browser" },
+        { id: "server", label: "Server", kind: "server" },
+      ],
+      steps: [
+        { lane: "screen", text: "A screen asks for data through a hook. Home calls useSkills(), a room calls useSkills(\"qa\"), and the skill, drill, result and login pages call useSkill(id).", files: ["home", "room", "skillpage", "drill", "result", "login"] },
+        { from: "screen", lane: "data", call: "useSkills(\"qa\")", text: "The hook makes a cache key from what's asked and who's looking, like skills:qa:guest, or skill:qa-squares:42 for user 42. While auth.jsx is still checking a stored token there's no key yet, and nothing is fetched.", files: ["data", "auth"] },
+        { from: "data", lane: "screen", call: "cached copy, if any", text: "If the cache already has that key, the screen gets that copy straight away, so the cards don't flash empty.", files: ["data"] },
+        { from: "data", lane: "api", call: "getSkills(\"qa\")", text: "The hook asks the server anyway, every time the screen opens or the key changes.", files: ["data", "api"] },
+        { from: "api", lane: "server", call: "GET /api/skills?section=qa", text: "api.js adds X-Guest-Id and, if there is one, the sign-in token. The server works out who's asking and builds the reply from reps, user_skills and the skill list.", files: ["api", "r_skills", "owner", "progress"] },
+        { from: "server", lane: "data", call: "fresh data", text: "The new data goes into the cache and onto the screen. If the request fails, the screen keeps the copy it had and gets the error. A room then shows a \"try again\" link.", files: ["data", "room"] },
+        { divider: "When it fetches again" },
+        { lane: "data", text: "Signing in or out changes the key, because the key has the user id in it. Every screen fetches again, and a guest's numbers never show under an account. Reloading the page empties the cache, since it only lives in memory.", files: ["data", "auth"] },
+        { lane: "data", text: "When a drill ends, DrillPage calls forgetSkills(), which empties the whole cache. The result page and the rooms then wait for fresh numbers instead of showing old ones first.", files: ["drill", "data"] },
+        { divider: "The round is kept separately" },
+        { lane: "screen", text: "The round itself never comes from the server as a whole. DrillPage collects each answer as it's marked, and saveRound() writes the round to sessionStorage. ResultPage reads it back with loadRound(), so it survives a reload or the trip to Google. It lives in this tab only, and the next round replaces it.", files: ["drill", "result", "data", "storage"] },
+      ],
+    },
+  ],
+
+  looseEnds: [
+    { text: "secret.js falls back to a built-in value when JWT_SECRET isn't set, and nothing stops the server starting without it. Sign-in tokens, rep tokens, the Google state and email codes all depend on that secret, so a missing setting in production would make every one of them forgeable.", files: ["secret"] },
+    { text: "Google sign-in looks for an existing account by the exact email, capitals included. The email-code route ignores capitals. An old account saved as Riya@Gmail.com could end up with a second account through Google.", files: ["r_auth", "t_users"] },
+    { text: "After Google, the sign-in token arrives in the page address (/oauth-callback?token=…), so it ends up in the browser's history.", files: ["r_auth", "oauthcb"] },
+    { text: "The Google state is signed but isn't tied to the browser that started it. It stops anyone changing the guest id or the return page. It doesn't stop someone sending you a link that signs you in to their account.", files: ["r_auth"] },
+    { text: "The plan says guests unused for 60 days are cleaned up. No job does that yet, so guest rows and their reps pile up.", files: ["t_guests", "owner"] },
+    { text: "Free questions are counted per guest id, and the id lives in localStorage. Clearing site data makes a fresh guest with fresh free questions. The only limit per network is the 600-a-minute rate limit.", files: ["guest", "r_skills", "limits"] },
+    { text: "Points earned as a guest move to the account as they are, so someone who plays as a guest and then signs in on the same day can go past the 40-a-day cap for answers.", files: ["merge", "points"] },
+    { text: "The initial in the paper top bar opens /profile, an old-app page in the dark layout. The paper app has no way to log out of its own yet.", files: ["paper", "legacy"] },
+  ],
+};
+</script>
+<script>
+(function () {
+  "use strict";
+  var G = window.GRASPR;
+  if (!G) { document.getElementById("main").insertAdjacentHTML("afterbegin", "<p>The page data didn't load.</p>"); return; }
+
+  var ZONE_COLOR = { out: "var(--violet)", client: "var(--pen)", server: "var(--ink)", db: "var(--green)" };
+  var KIND_COLOR = { browser: "var(--pen)", server: "var(--ink)", engine: "var(--brown)", db: "var(--green)", out: "var(--violet)" };
+  var ZONE_NAME = {}; G.zones.forEach(function (z) { ZONE_NAME[z.id] = z.title; });
+
+  var byId = {}, groupZone = {};
+  G.groups.forEach(function (g) { groupZone[g.id] = g.zone; });
+  G.nodes.forEach(function (n) { n.zone = groupZone[n.group]; byId[n.id] = n; });
+
+  var outs = {}, ins = {};
+  G.edges.forEach(function (e) {
+    if (!byId[e[0]] || !byId[e[1]]) { console.warn("Unknown box in edge", e); return; }
+    (outs[e[0]] = outs[e[0]] || []).push({ id: e[1], label: e[2] || "" });
+    (ins[e[1]] = ins[e[1]] || []).push({ id: e[0], label: e[2] || "" });
+  });
+
+  // where each box shows up in the flows
+  var appears = {};
+  G.flows.forEach(function (f, fi) {
+    var n = 0;
+    f.steps.forEach(function (s) {
+      if (s.divider) return;
+      n++;
+      s.n = n;
+      (s.files || []).forEach(function (id) {
+        if (!byId[id]) { console.warn("Unknown box in flow", f.id, id); return; }
+        var a = (appears[id] = appears[id] || {});
+        (a[fi] = a[fi] || []).push(n);
+      });
+    });
+  });
+
+  function el(tag, attrs, kids) {
+    var e = document.createElement(tag);
+    if (attrs) for (var k in attrs) {
+      if (k === "text") e.textContent = attrs[k];
+      else if (k === "style") e.setAttribute("style", attrs[k]);
+      else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+    return e;
+  }
+
+  // ── Table of contents ─────────────────────────────────────────
+  var toc = document.getElementById("toc");
+  [["#map-sec", "The map"], ["#tables", "Tables"]].concat(G.flows.map(function (f, i) { return ["#" + f.id, (i + 1) + ". " + f.title]; }))
+    .concat([["#loose", "Loose ends"]]).forEach(function (t) {
+      toc.appendChild(el("li", null, [el("a", { href: t[0], text: t[1] })]));
+    });
+
+  // ── The map ───────────────────────────────────────────────────
+  var map = document.getElementById("map");
+  function nodeButton(n) {
+    var b = el("button", { type: "button", class: "node", "data-node": n.id, "aria-pressed": "false", "aria-controls": "details" });
+    if (n.tag) b.appendChild(el("span", { class: "tag", text: n.tag }));
+    b.appendChild(el("span", { class: "nm", text: n.name }));
+    b.appendChild(el("span", { class: "cp", text: n.cap }));
+    return b;
+  }
+  function zoneBox(zid) {
+    var z = G.zones.filter(function (x) { return x.id === zid; })[0];
+    var box = el("div", { class: "zone zone--" + zid, role: "group", "aria-labelledby": "z-" + zid });
+    box.appendChild(el("div", { class: "zone-h" }, [el("h3", { id: "z-" + zid, text: z.title }), el("span", { class: "sub", text: z.sub })]));
+    G.groups.filter(function (g) { return g.zone === zid; }).forEach(function (g) {
+      var grp = el("div", { class: "grp" });
+      if (g.title) grp.appendChild(el("p", { class: "grp-h", text: g.title }));
+      var grid = el("div", { class: "grp-grid" });
+      G.nodes.filter(function (n) { return n.group === g.id; }).forEach(function (n) { grid.appendChild(nodeButton(n)); });
+      grp.appendChild(grid);
+      box.appendChild(grp);
+    });
+    return box;
+  }
+  function pipe(text, cls) {
+    return el("div", { class: "pipe " + (cls || "") }, [el("span", { class: "ar", "aria-hidden": "true" }), el("span", { text: text })]);
+  }
+  map.appendChild(zoneBox("out"));
+  map.appendChild(pipe("Cloudflare passes requests on to Railway. The server calls Google and Resend when someone signs in.", "pipe--top"));
+  var row = el("div", { class: "map-row" });
+  row.appendChild(zoneBox("client"));
+  row.appendChild(pipe("HTTPS, through Cloudflare"));
+  row.appendChild(zoneBox("server"));
+  row.appendChild(pipe("SQL, through db.js"));
+  row.appendChild(zoneBox("db"));
+  map.appendChild(row);
+
+  // ── Tables diagram (hand-placed SVG) ──────────────────────────
+  var NS = "http://www.w3.org/2000/svg";
+  function svg(tag, attrs, kids) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs || {}) {
+      if (k === "text") e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]);
+    }
+    (kids || []).forEach(function (c) { if (c) e.appendChild(c); });
+    return e;
+  }
+  var ER = [
+    { id: "t_users", x: 20, y: 20, w: 230, head: "var(--pen)", f: ["id", "username, email", "google_id (if Google)", "password_hash (old accounts)", "role"] },
+    { id: "t_guests", x: 20, y: 286, w: 230, head: "var(--violet)", f: ["id (UUID from the browser)", "created_at, last_seen_at", "merged_into_user_id"] },
+    { id: "t_reps", x: 345, y: 20, w: 250, head: "var(--green)", f: ["user_id or guest_id", "skill_id, level", "seed or item_id", "response_json, is_correct", "time_ms", "token_nonce (unique)"] },
+    { id: "t_userskills", x: 345, y: 214, w: 250, head: "var(--green)", f: ["user_id or guest_id", "skill_id", "level, unlocked_level", "mastered_at"] },
+    { id: "t_points", x: 345, y: 362, w: 250, head: "var(--green)", f: ["user_id or guest_id", "delta, reason, ref"] },
+    { id: "t_items", x: 680, y: 20, w: 220, head: "var(--green)", f: ["id, skill_id, difficulty", "payload_json (question)", "answer_json", "explanation_json", "seed_key"] },
+    { id: "t_otp", x: 680, y: 270, w: 220, head: "var(--ink-2)", f: ["email (sign-in codes)", "token_hash", "purpose, expires_at", "attempts", "user_id (old app's codes)"] },
+  ];
+  var erPos = {};
+  ER.forEach(function (t) { t.h = 30 + 12 + t.f.length * 20; erPos[t.id] = t; });
+  var erSvg = svg("svg", { class: "er", viewBox: "0 0 920 470", role: "group", "aria-label": "How the tables link" });
+  erSvg.appendChild(svg("defs", {}, [
+    svg("marker", { id: "er-ar-b", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, [svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#2342A0" })]),
+    svg("marker", { id: "er-ar-v", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, [svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#563F8E" })]),
+    svg("marker", { id: "er-ar-g", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" }, [svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#2B6E4A" })]),
+  ]));
+  var rowY = function (t, i) { return t.y + 30 + 16 + i * 20; }; // centre of field i
+  function curve(x1, y1, x2, y2, color, marker, dash) {
+    var mx = (x1 + x2) / 2;
+    return svg("path", {
+      d: "M" + x1 + "," + y1 + " C" + mx + "," + y1 + " " + mx + "," + y2 + " " + x2 + "," + y2,
+      fill: "none", stroke: color, "stroke-width": "1.8", "marker-end": "url(#" + marker + ")",
+      "stroke-dasharray": dash || "none", opacity: ".85",
+    });
+  }
+  var U = erPos.t_users, Gs = erPos.t_guests;
+  [["t_reps", 0], ["t_userskills", 1], ["t_points", 2]].forEach(function (p) {
+    var t = erPos[p[0]], y = rowY(t, 0) - 4;
+    erSvg.appendChild(curve(t.x, y, U.x + U.w + 2, U.y + 64 + p[1] * 22, "#2342A0", "er-ar-b"));
+    erSvg.appendChild(curve(t.x, y, Gs.x + Gs.w + 2, Gs.y + 46 + p[1] * 18, "#563F8E", "er-ar-v"));
+  });
+  // reps.item_id -> items
+  var R = erPos.t_reps, I = erPos.t_items;
+  erSvg.appendChild(curve(R.x + R.w, rowY(R, 2) - 4, I.x - 2, rowY(I, 0) - 4, "#2B6E4A", "er-ar-g"));
+  erSvg.appendChild(svg("text", { class: "lab", x: R.x + R.w + 14, y: rowY(R, 2) + 14, text: "item_id" }));
+  // guests.merged_into_user_id -> users
+  erSvg.appendChild(svg("path", { d: "M" + (Gs.x + 60) + "," + Gs.y + " L" + (U.x + 60) + "," + (U.y + U.h + 2), fill: "none", stroke: "#2342A0", "stroke-width": "1.8", "stroke-dasharray": "5 4", "marker-end": "url(#er-ar-b)" }));
+  erSvg.appendChild(svg("text", { class: "lab", x: Gs.x + 70, y: (Gs.y + U.y + U.h) / 2 + 4, text: "merged_into_user_id" }));
+  erSvg.appendChild(svg("text", { class: "lab", x: 262, y: 458, text: "Each row in these three tables belongs to an account or to a guest, never both." }));
+
+  ER.forEach(function (t) {
+    var n = byId[t.id];
+    var g = svg("g", { class: "er-t", "data-node": t.id, role: "button", tabindex: "0", "aria-pressed": "false", "aria-label": n.name + " table: " + n.cap });
+    g.appendChild(svg("rect", { class: "box", x: t.x, y: t.y, width: t.w, height: t.h, rx: "6" }));
+    g.appendChild(svg("path", { d: "M" + t.x + "," + (t.y + 30) + " V" + (t.y + 6) + " a6,6 0 0 1 6,-6 H" + (t.x + t.w - 6) + " a6,6 0 0 1 6,6 V" + (t.y + 30) + " Z", fill: t.head }));
+    g.appendChild(svg("text", { class: "th", x: t.x + 12, y: t.y + 20, text: n.name }));
+    t.f.forEach(function (f, i) { g.appendChild(svg("text", { class: "f", x: t.x + 12, y: rowY(t, i) + 4, text: f })); });
+    erSvg.appendChild(g);
+  });
+  document.getElementById("er-wrap").appendChild(erSvg);
+
+  // ── Flows ─────────────────────────────────────────────────────
+  var flowsBox = document.getElementById("flows");
+  function chip(id) {
+    var n = byId[id];
+    if (!n) return null;
+    return el("button", { type: "button", class: "chip", "data-node": id, "aria-pressed": "false", "aria-controls": "details", style: "--zc:" + ZONE_COLOR[n.zone], text: n.name });
+  }
+  G.flows.forEach(function (f, fi) {
+    var sec = el("section", { class: "block", id: f.id, "aria-labelledby": f.id + "-h" });
+    sec.appendChild(el("h2", { id: f.id + "-h" }, [el("span", { class: "n", text: String(fi + 1) }), f.title]));
+    sec.appendChild(el("p", { class: "intro", text: f.intro }));
+    var L = f.lanes.length, laneIdx = {}, laneOf = {};
+    f.lanes.forEach(function (l, i) { laneIdx[l.id] = i; laneOf[l.id] = l; });
+    var pct = function (i) { return "calc(" + (i + 0.5) + " * 100% / " + L + ")"; };
+    var color = function (laneId) { return KIND_COLOR[laneOf[laneId].kind]; };
+
+    var seq = el("div", { class: "seq", style: "--lanes:" + L });
+    var head = el("div", { class: "seq-head" });
+    var lanes = el("div", { class: "lanes" });
+    f.lanes.forEach(function (l) { lanes.appendChild(el("div", { class: "lane-h", style: "--lc:" + KIND_COLOR[l.kind], text: l.label })); });
+    head.appendChild(lanes);
+    head.appendChild(el("div", { class: "head-note", text: "Read down. Arrows show who calls whom." }));
+    seq.appendChild(head);
+
+    function strip(step) {
+      var s = el("div", { class: "strip", "aria-hidden": "true" });
+      f.lanes.forEach(function (l, i) { s.appendChild(el("span", { class: "life", style: "left:" + pct(i) + ";--lc:" + KIND_COLOR[l.kind] })); });
+      if (!step) return s;
+      var to = laneIdx[step.lane];
+      if (step.from && step.from !== step.lane) {
+        var from = laneIdx[step.from], lo = Math.min(from, to), hi = Math.max(from, to);
+        s.appendChild(el("span", { class: "arrow " + (to > from ? "r" : "l"), style: "left:" + pct(lo) + ";width:calc(" + (hi - lo) + " * 100% / " + L + ")" }));
+        s.appendChild(el("span", { class: "src", style: "left:" + pct(from) + ";--lc:" + color(step.from) }));
+      }
+      s.appendChild(el("span", { class: "num", style: "left:" + pct(to) + ";--lc:" + color(step.lane), text: String(step.n) }));
+      return s;
+    }
+
+    var list = el("ol", { class: "steps", style: "list-style:none;margin:0;padding:0" });
+    f.steps.forEach(function (s) {
+      if (s.divider) {
+        list.appendChild(el("li", { class: "divider" }, [strip(null), el("div", { class: "step-body" }, [el("span", { class: "dv", text: s.divider })])]));
+        return;
+      }
+      var body = el("div", { class: "step-body" });
+      var moves = s.from && s.from !== s.lane;
+      body.appendChild(el("span", { class: "sr-only", text: "Step " + s.n + ", " + (moves ? laneOf[s.from].label + " to " + laneOf[s.lane].label : "in " + laneOf[s.lane].label) + ". " }));
+      // the lanes as a line of text, shown on phones in place of the strip
+      var route = el("div", { class: "route", "aria-hidden": "true" });
+      if (moves) {
+        route.appendChild(el("span", { class: "rl", style: "--lc:" + color(s.from), text: laneOf[s.from].label }));
+        route.appendChild(el("span", { text: "→" }));
+      }
+      route.appendChild(el("span", { class: "rl", style: "--lc:" + color(s.lane), text: laneOf[s.lane].label }));
+      body.appendChild(route);
+      if (s.call) body.appendChild(el("code", { class: "call", text: s.call }));
+      body.appendChild(el("p", { text: s.text }));
+      var chips = el("div", { class: "chips" });
+      (s.files || []).forEach(function (id) { var c = chip(id); if (c) chips.appendChild(c); });
+      body.appendChild(chips);
+      list.appendChild(el("li", { class: "step", id: f.id + "-s" + s.n }, [strip(s), body]));
+    });
+    seq.appendChild(list);
+    var wrap = el("div", { class: "seq-wrap" }, [seq]);
+    sec.appendChild(wrap);
+
+    if (f.callout) {
+      var c = el("div", { class: "callout" }, [el("h3", { text: f.callout.title })]);
+      f.callout.paras.forEach(function (p) { c.appendChild(el("p", { text: p })); });
+      sec.appendChild(c);
+    }
+    flowsBox.appendChild(sec);
+  });
+
+  // ── Loose ends ────────────────────────────────────────────────
+  var ends = document.getElementById("ends");
+  G.looseEnds.forEach(function (x) {
+    var chips = el("div", { class: "chips" });
+    (x.files || []).forEach(function (id) { var c = chip(id); if (c) chips.appendChild(c); });
+    ends.appendChild(el("li", null, [el("p", { text: x.text }), chips]));
+  });
+  document.getElementById("foot").textContent =
+    "Drawn from the code on the revamp branch on " + G.built + ". Each box is a real file. If this page and the code disagree, trust the code, and update the data near the top of docs/how-it-works/index.html.";
+
+  // ── Selection and the details panel ───────────────────────────
+  var selected = null;
+  var details = document.getElementById("details");
+  var dContent = document.getElementById("d-content");
+  var dEmpty = document.getElementById("d-empty");
+
+  function relList(title, items) {
+    if (!items || !items.length) return null;
+    var ul = el("ul", { class: "d-links" });
+    items.forEach(function (r) {
+      var li = el("li", null, [chip(r.id)]);
+      if (r.label) li.appendChild(el("span", { text: r.label }));
+      ul.appendChild(li);
+    });
+    return el("div", null, [el("h3", { text: title }), ul]);
+  }
+
+  function fill(id) {
+    var n = byId[id];
+    var zc = ZONE_COLOR[n.zone];
+    details.style.setProperty("--zc", zc);
+    document.getElementById("d-zone").textContent = ZONE_NAME[n.zone];
+    document.getElementById("d-title").textContent = n.name;
+    var tag = document.getElementById("d-tag");
+    tag.hidden = !n.tag; tag.textContent = n.tag || "";
+    document.getElementById("d-path").textContent = n.path;
+    var desc = document.getElementById("d-desc");
+    desc.textContent = "";
+    n.desc.forEach(function (p) { desc.appendChild(el("p", { text: p })); });
+    var rel = document.getElementById("d-rel");
+    rel.textContent = "";
+    var isTable = n.zone === "db";
+    [relList(isTable ? "Links to" : "Uses", outs[id]), relList(isTable ? "Linked from" : "Used by", ins[id])].forEach(function (x) { if (x) rel.appendChild(x); });
+    var ap = appears[id];
+    if (ap) {
+      var ul = el("ul", { class: "d-flows" });
+      Object.keys(ap).forEach(function (fi) {
+        var f = G.flows[fi];
+        var li = el("li", null, [el("span", { text: (+fi + 1) + ". " + f.title + ": " })]);
+        ap[fi].forEach(function (sn) {
+          li.appendChild(el("a", { href: "#" + f.id + "-s" + sn, "data-step": f.id + "-s" + sn, text: "step " + sn }));
+        });
+        ul.appendChild(li);
+      });
+      rel.appendChild(el("div", null, [el("h3", { text: "Shows up in" }), ul]));
+    }
+    document.getElementById("d-live").textContent = "Showing " + n.name;
+    dEmpty.hidden = true;
+    dContent.hidden = false;
+    details.classList.add("open");
+    details.scrollTop = 0;
+  }
+
+  function select(id) {
+    selected = id && byId[id] ? id : null;
+    var out = {}, inn = {};
+    if (selected) {
+      (outs[selected] || []).forEach(function (r) { out[r.id] = 1; });
+      (ins[selected] || []).forEach(function (r) { inn[r.id] = 1; });
+    }
+    document.querySelectorAll("[data-node]").forEach(function (e) {
+      var nid = e.getAttribute("data-node");
+      e.setAttribute("aria-pressed", nid === selected ? "true" : "false");
+      if (e.classList.contains("node")) {
+        e.classList.toggle("is-out", !!(selected && out[nid] && nid !== selected));
+        e.classList.toggle("is-in", !!(selected && inn[nid] && !out[nid] && nid !== selected));
+      }
+    });
+    map.classList.toggle("has-sel", !!selected);
+    if (selected) fill(selected);
+    else {
+      details.classList.remove("open");
+      dContent.hidden = true;
+      dEmpty.hidden = false;
+      document.getElementById("d-live").textContent = "";
+    }
+    drawLines();
+  }
+
+  // ── Lines on the map for the selected box ─────────────────────
+  var linesSvg = document.getElementById("lines");
+  function rectIn(node, base) {
+    var r = node.getBoundingClientRect();
+    return { l: r.left - base.left, t: r.top - base.top, r: r.right - base.left, b: r.bottom - base.top, cx: (r.left + r.right) / 2 - base.left, cy: (r.top + r.bottom) / 2 - base.top };
+  }
+  function path(a, b) {
+    // a and b are boxes; route from a's nearest side to b's
+    var dx = b.cx - a.cx, dy = b.cy - a.cy;
+    var apart = b.l > a.r + 6 || b.r < a.l - 6;
+    var x1, y1, x2, y2, c1x, c1y, c2x, c2y;
+    if (apart && Math.abs(dx) > Math.abs(dy) * 0.35) {
+      if (dx > 0) { x1 = a.r; x2 = b.l - 3; } else { x1 = a.l; x2 = b.r + 3; }
+      y1 = a.cy; y2 = b.cy;
+      var k = Math.max(28, Math.abs(x2 - x1) / 2);
+      c1x = x1 + (dx > 0 ? k : -k); c2x = x2 - (dx > 0 ? k : -k); c1y = y1; c2y = y2;
+    } else {
+      if (dy > 0) { y1 = a.b; y2 = b.t - 3; } else { y1 = a.t; y2 = b.b + 3; }
+      x1 = a.cx + Math.max(-a.r + a.cx + 10, Math.min(a.r - a.cx - 10, dx * 0.15));
+      x2 = b.cx;
+      var m = Math.max(22, Math.abs(y2 - y1) / 2);
+      c1y = y1 + (dy > 0 ? m : -m); c2y = y2 - (dy > 0 ? m : -m); c1x = x1; c2x = x2;
+    }
+    return "M" + x1 + "," + y1 + " C" + c1x + "," + c1y + " " + c2x + "," + c2y + " " + x2 + "," + y2;
+  }
+  function drawLines() {
+    // Shrink the overlay first: it sits inside the map, so its old size
+    // would otherwise count towards the map's width and never let it narrow.
+    linesSvg.setAttribute("width", 0);
+    linesSvg.setAttribute("height", 0);
+    var base = map.getBoundingClientRect();
+    linesSvg.setAttribute("width", map.scrollWidth);
+    linesSvg.setAttribute("height", map.scrollHeight);
+    linesSvg.textContent = "";
+    if (!selected) return;
+    var me = map.querySelector('.node[data-node="' + selected + '"]');
+    if (!me) return;
+    linesSvg.appendChild(svg("defs", {}, [
+      svg("marker", { id: "m-out", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto" }, [svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#2342A0" })]),
+      svg("marker", { id: "m-in", viewBox: "0 0 10 10", refX: "8", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto" }, [svg("path", { d: "M0,0 L10,5 L0,10 z", fill: "#5F6472" })]),
+    ]));
+    var a = rectIn(me, base);
+    var done = {};
+    (outs[selected] || []).forEach(function (r) {
+      var o = map.querySelector('.node[data-node="' + r.id + '"]');
+      if (!o || r.id === selected) return;
+      done[r.id] = 1;
+      linesSvg.appendChild(svg("path", { d: path(a, rectIn(o, base)), fill: "none", stroke: "#2342A0", "stroke-width": "2", "marker-end": "url(#m-out)", opacity: ".9" }));
+    });
+    (ins[selected] || []).forEach(function (r) {
+      var o = map.querySelector('.node[data-node="' + r.id + '"]');
+      if (!o || done[r.id] || r.id === selected) return;
+      var b = rectIn(o, base);
+      linesSvg.appendChild(svg("path", { d: path(b, a), fill: "none", stroke: "#5F6472", "stroke-width": "1.8", "stroke-dasharray": "5 4", "marker-end": "url(#m-in)", opacity: ".9" }));
+    });
+  }
+
+  // ── Events ────────────────────────────────────────────────────
+  // On narrower screens the panel covers the bottom of the window. If the
+  // thing just clicked ends up under it, scroll it into the clear.
+  var sheet = window.matchMedia("(max-width: 1179.98px)");
+  var calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  function scrollToY(y) { window.scrollTo({ top: Math.max(0, y), behavior: calm.matches ? "auto" : "smooth" }); }
+  function keepVisible(t) {
+    if (!sheet.matches || !selected) return;
+    requestAnimationFrame(function () {
+      var r = t.getBoundingClientRect();
+      var cover = details.getBoundingClientRect().height + 16;
+      if (r.bottom > window.innerHeight - cover) scrollToY(window.scrollY + r.top - 90);
+    });
+  }
+
+  document.addEventListener("click", function (e) {
+    var t = e.target.closest("[data-node]");
+    if (t) {
+      var id = t.getAttribute("data-node");
+      select(selected === id && t.closest("#map, #er-wrap") ? null : id);
+      if (!t.closest("#details")) keepVisible(t);
+      return;
+    }
+    var st = e.target.closest("[data-step]");
+    if (st) {
+      var li = document.getElementById(st.getAttribute("data-step"));
+      if (li) {
+        li.classList.remove("flash");
+        void li.offsetWidth;
+        li.classList.add("flash");
+      }
+    }
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && selected) { select(null); return; }
+    var g = e.target.closest && e.target.closest(".er-t");
+    if (g && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); select(g.getAttribute("data-node")); keepVisible(g); }
+  });
+  document.getElementById("d-close").addEventListener("click", function () { select(null); });
+  document.getElementById("d-map").addEventListener("click", function () {
+    var b = selected && map.querySelector('.node[data-node="' + selected + '"]');
+    if (!b) return;
+    // near the top, so the panel on phones doesn't cover it
+    scrollToY(window.scrollY + b.getBoundingClientRect().top - (sheet.matches ? 90 : window.innerHeight / 3));
+    b.focus({ preventScroll: true });
+    drawLines();
+  });
+  if (window.ResizeObserver) new ResizeObserver(function () { drawLines(); }).observe(map);
+  window.addEventListener("resize", drawLines);
+})();
+</script>
+</body>
+</html>

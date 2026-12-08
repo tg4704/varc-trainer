@@ -244,7 +244,16 @@ test("explanation for a composite: a real factorisation and a true reason", () =
         assert.equal(Number(s[1]), digitSum(n));
         assert.equal(digitSum(n) % 3, 0);
       } else if (f === 5) assert.match(text, /^It ends in 5, so 5 divides it/);
-      else {
+      else if (/^It's \d+ under/.test(text)) {
+        // big close factors: n = a² − b² with a small b
+        const s = /^It's (\d+) under (\d+)² = (\d+), so it's \2² − (\d+)² = \(\2 − \4\)\(\2 \+ \4\)/.exec(text);
+        assert.ok(s, `${n}: ${text}`);
+        const [a, b] = [Number(s[2]), Number(s[4])];
+        assert.equal(Number(s[1]), b * b);
+        assert.equal(Number(s[3]), a * a);
+        assert.equal(a * a - b * b, n);
+        assert.ok(f >= 17, `${n}: the square trick is only for factors past 13`);
+      } else {
         const s = /^It isn't divisible by 2, 3 or 5, but (\d+) divides it/.exec(text);
         assert.ok(s, `${n}: ${text}`);
         assert.equal(Number(s[1]), f);

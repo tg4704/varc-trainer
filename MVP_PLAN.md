@@ -1116,7 +1116,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M0 Prep | ✅ 2026-12-05 | Security fixes committed on `main` (6655bdd) after the 56-test API suite passed locally; plan docs on `main` (9332272); `revamp` branch created; `npm run test:unit` + CI `unit-tests` job; CI runs on `revamp` pushes. Nothing pushed yet |
 | M1 Paper design system + shell | ✅ 2026-12-06 | First build on `revamp` (f4460ef): design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (now all in `screens/demo.js`; delete in M2/M5). **Rejected as too plain.** Redesigned as an HTML concept (`design/graspr-concept.html`); settled with the user: skills-first landing, section tabs, countdown and Today buttons in the top bar, fonts, the DILR puzzle card (§3.17, §3.18). The drill result and login wall were then drawn in the same style, so all 4 reference screens are in the concept. Then: tabs centred, Sprint moved into the Today panel, Mock Doctor out of the top bar, real buttons for back links, printed spot art per section. **2026-12-06:** the React code was reworked to the concept: landing, the three rooms, the shell with the Today panel and Sprint pop-out, the drill, the result and the login walls, at desktop and 390px. Then the top bar was rebalanced (countdown beside the wordmark) and text on graph paper made readable (ebb7c99). **Approved by the user on 2026-12-06** |
 | M2 Platform core | ✅ 2026-12-06 | Server: `guests`, `items`, `reps`, `user_skills` and `points_ledger` tables (`server/revampSchema.js`); owner middleware for users and guests (`X-Guest-Id`); signed one-use rep tokens; the skills registry (all 52 skills, `server/skills/registry.js`); generators for `qa-squares` and `qa-primes`; the 5 percent-multiplier questions as the first bank items; levels, bank mastery and the M2 part of the points ledger; `/api/skills` and `/api/drill` (next, answer, reveal); guest limits; guest-to-account merge on every sign-in path; email-code sign-in that also creates accounts, with auto usernames; Google sign-in that carries the guest id and the return path. Client: real rooms, home band, drill runner (`mcq`, `tita-number`, `yes-no`, rapid fire), result page, login walls, email-code step, paper OAuth return page; `demo.js` cut down to the Today panel. 94 unit tests (`npm run test:unit`). Checked in the browser at desktop and 375px: a guest round, the wall, email-code sign-in landing back on the result with the answers, and all three formats as a user. M2 manual tests are 22 to 27 in `TESTING.md`. Not committed yet |
-| M3 QA Mental Gym | 🚧 2026-12-06 | All 11 generators are built, registered and playable (`server/skills/generators/`), each with a 1,000-items-per-level test, plus `contract.test.js` over every generator: 169 unit tests pass. Every skill was played in the browser. Left: the technique cards. Not committed yet |
+| M3 QA Mental Gym | ✅ 2026-12-07 | All 11 generators are built, registered and playable (`server/skills/generators/`), each with a 1,000-items-per-level test, plus `contract.test.js` over every generator. Generators committed in 565674b. **Technique cards** (2026-12-07): one per skill in `server/skills/techniques.js`, level by level, with worked examples taken from the generators, shown on a new skill page at `/practice/:skillId` (`client/src/screens/skill/SkillPage.jsx`). 204 unit tests pass; checked in the browser at desktop and 375px, as a guest and as a user. **The card copy waits for your review.** Not committed yet |
 | M4 QA Shortcuts | ⬜ | |
 | M5 Habit layer | ⬜ | |
 | M6 DILR engine + skills | ⬜ | |
@@ -1229,5 +1229,32 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     answer text reads "12 years".
   - Known limits: cubes L1 has only 9 values and L2 only 5, so a 10-question round repeats some.
     In squares, the (50 ± x) trick for 31 to 39 and 61 to 87 needs x² up to 37², which is no
-    faster than squaring directly; worth a look when writing the technique cards.
+    faster than squaring directly; worth a look when writing the technique cards. (Fixed
+    2026-12-07 for 76 to 87, see below. 31 to 39 keep the 50 base: x is at most 19, and x² is
+    a level 1 square.)
+- 2026-12-07: M3 technique cards.
+  - The cards live in `server/skills/techniques.js`, not in the registry: an intro, then one
+    entry per level (a title and the method in a sentence or two). `GET /api/skills/:id`
+    returns the card with each level's par; `GET /api/skills` only flags which skills have one.
+  - Worked examples aren't written out by hand. Each one is an item key ("sq:82"), and the
+    server finds the generator seed that makes that item, so the example's working is exactly
+    what a drill shows and its arithmetic comes from code. `techniques.test.js` checks every key
+    resolves, and that the copy has no dashes or AI words.
+  - The skill page (`/practice/:skillId`) shows the method level by level. The level you're on
+    is open and highlighted, levels you've passed get a tick, and the rest fold away but stay
+    readable, guests included (§1). A side card shows your level, the last 10 and Start. On
+    phones the card sits on top and Start repeats at the bottom.
+  - Start on a skill you haven't played goes to its skill page first; Continue goes straight
+    into a drill. The same goes for the room's "Start here" note and the result page's "Try
+    next". Skill names on cards link to the skill page, and the result page has a "How to do
+    it" button. Skills without a card (Shortcuts, DILR, VARC for now) still start the drill
+    directly.
+  - Squares 76 to 87 now count down from 100 (82² = 64·100 + 324) instead of up from 50, so x
+    is never more than 25.
+  - Prime or not: a composite whose smallest factor is 17 or more and that sits just under a
+    square is explained as a difference of squares (2021 = 45² − 2² = 43 × 47), which is what
+    the card teaches.
+  - Found while testing: on page load, a failed sign-in check dropped the saved token whatever
+    the reason, so a server restart or a network blip logged people out. Now only a 401 does;
+    anything else is retried 3 times and the token is kept. Pre-existing, fixed in `auth.jsx`.
 

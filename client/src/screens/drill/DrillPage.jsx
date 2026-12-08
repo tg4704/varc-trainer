@@ -532,7 +532,7 @@ function NotWritten({ name, section }) {
         <div className="p-qsheet">
           <p className="p-qtext">The questions for this skill aren't written yet.</p>
           <p style={{ margin: "0 0 24px", fontSize: 17, lineHeight: 1.55, color: "var(--ink-2)" }}>
-            Three skills are open now: Squares and roots, Prime or not, and Percent multipliers. More arrive skill by skill.
+            The Mental Gym skills on the QA page are open now. The rest arrive skill by skill.
           </p>
           <Button to="/qa">See the QA skills</Button>
         </div>
