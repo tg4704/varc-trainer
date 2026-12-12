@@ -271,6 +271,7 @@ function Round({ info, section, guest }) {
             <p className="p-qtext p-qtext--wait" aria-busy="true">Getting a question ready…</p>
           ) : (
             <>
+              <QHead prompt={q.prompt} />
               {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={guest} />}
               {q.format === "tita-number" && (
                 <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
@@ -299,6 +300,13 @@ function Round({ info, section, guest }) {
                       <Working parts={res.explanation} />
                     </p>
                   )}
+                  {!guest && q.prompt.src && (
+                    <p className="p-qsrc__link">
+                      <a href={q.prompt.src.url} target="_blank" rel="noopener noreferrer">
+                        See the original in the solved paper on Cracku
+                      </a>
+                    </p>
+                  )}
                   {guest && !ok && <p>Log in after this round to see the answer and how to get it.</p>}
                   {!(rapid && (ok || guest)) && (
                     <p style={{ marginTop: 20 }}>
@@ -313,6 +321,18 @@ function Round({ info, section, guest }) {
 
         {!rapid && <RoughPad ref={padRef} />}
       </div>
+    </>
+  );
+}
+
+// Above the question: what to do with it (Spot the trick asks you to name
+// the trick, not solve it) and, for a past CAT question, where it's from.
+function QHead({ prompt }) {
+  if (!prompt.lead && !prompt.src) return null;
+  return (
+    <>
+      {prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
+      {prompt.src && <p className="p-qsrc">From {prompt.src.ref}, reworded.</p>}
     </>
   );
 }

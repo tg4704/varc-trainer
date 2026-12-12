@@ -479,11 +479,18 @@ window.GRASPR = {
       ],
     },
     {
-      id: "skillpage", group: "screens", name: "SkillPage.jsx", path: "client/src/screens/skill/SkillPage.jsx", tag: "being built",
+      id: "skillpage", group: "screens", name: "SkillPage.jsx", path: "client/src/screens/skill/SkillPage.jsx",
       cap: "how to do a skill, then Start",
       desc: [
-        "/practice/:skill. Another session is building this right now, so the details may change.",
-        "It shows the technique card for a skill, level by level with worked examples, then where you stand and a Start button into the drill. Guests can see it too. It reads the same useSkill() data as the drill page, which now carries the technique card.",
+        "/practice/:skill. For a Mental Gym skill it shows the technique card level by level with worked examples. For a Shortcuts trick it shows how to spot it, the 3 steps and 3 worked examples with the answers folded away.",
+        "Then where you stand and a Start button into the drill. Guests can see it too. It reads the same useSkill() data as the drill page, which carries the card.",
+      ],
+    },
+    {
+      id: "formulas", group: "screens", name: "FormulasPage.jsx", path: "client/src/screens/formulas/FormulasPage.jsx",
+      cap: "the QA formula sheet",
+      desc: [
+        "/qa/formulas, linked from the QA room. Every trick's sign and what to do, the past CAT questions it came up in, 14 formulas and 7 traps. The same for everyone, so it fetches once and keeps it.",
       ],
     },
     {
@@ -604,7 +611,8 @@ window.GRASPR = {
       cap: "skills and where you stand",
       desc: [
         "GET /api/skills lists the skills (all of them, or one section) with where the caller stands on each, plus a \"pick up where you left off\" note per section.",
-        "GET /api/skills/:id gives one skill: your stats, the round size, the rule for moving up, how many free questions a guest has left, a suggested next skill, and the technique card, which is new.",
+        "GET /api/skills/:id gives one skill: your stats, the round size, the rule for moving up, how many free questions a guest has left, a suggested next skill, and the technique or trick card.",
+        "GET /api/skills/formulas sends the QA formula sheet. It sits above /:id so \"formulas\" isn't read as a skill id.",
         "Both work for guests and users. guestUsage() in this file counts a guest's answers on a skill, and drill.js uses it too.",
       ],
     },
@@ -736,7 +744,7 @@ window.GRASPR = {
       id: "bank", group: "engine", name: "bank.js", path: "server/skills/bank.js",
       cap: "written questions",
       desc: [
-        "For bank skills, which use written questions. On start-up it adds the starter questions to the items table. For now that's five Percent multiplier questions.",
+        "For bank skills, which use written questions. On start-up it adds the QA Shortcuts bank from tricks/ to the items table in one insert: 202 trick questions and 253 Spot the trick questions. A restart never adds them twice. It also switches off the five percent questions M2 started with.",
         "pickItem() chooses what to serve next: questions you haven't seen first, easy before hard, then the one you answered longest ago.",
       ],
     },
@@ -749,11 +757,19 @@ window.GRASPR = {
       ],
     },
     {
-      id: "techniques", group: "engine", name: "techniques.js", path: "server/skills/techniques.js", tag: "being built",
+      id: "techniques", group: "engine", name: "techniques.js", path: "server/skills/techniques.js",
       cap: "technique cards",
       desc: [
-        "New, and another session is writing it now. It holds the technique card for each Mental Gym skill: a short intro, and for each level a title, the method in a sentence or two, and worked examples.",
+        "The technique card for each Mental Gym skill: a short intro, and for each level a title, the method in a sentence or two, and worked examples.",
         "Each example is a real question from the skill's generator, found by its key, so the working on the card matches what a drill shows. The card goes out with GET /api/skills/:id.",
+      ],
+    },
+    {
+      id: "tricks", group: "engine", name: "tricks/index.js", path: "server/skills/tricks/index.js",
+      cap: "the QA Shortcuts bank",
+      desc: [
+        "Turns the QA Shortcut Trainer prototype's data (prototype-data.js next to it) into bank items: each trick's reworded past CAT questions and practice questions, and one Spot the trick question for every question in the prototype.",
+        "A past CAT question carries where it's from and a link to Cracku's solved paper. Spot the trick picks its 3 wrong tricks the same way every time: far-off ones for easy questions, look-alikes for the rest. It also builds each trick's card and the formula sheet.",
       ],
     },
 
@@ -839,6 +855,7 @@ window.GRASPR = {
     ["app", "home", "/"],
     ["app", "room", "/qa, /dilr, /varc"],
     ["app", "skillpage", "/practice/:skill"],
+    ["app", "formulas", "/qa/formulas"],
     ["app", "drill", "/drill/:skill"],
     ["app", "result", "/drill/:skill/result"],
     ["app", "login", "/login"],
@@ -849,6 +866,8 @@ window.GRASPR = {
     ["home", "cards", "draws the skill cards"],
     ["room", "data", "useSkills(section)"],
     ["room", "cards", "draws the skill cards"],
+    ["room", "formulas", "\"The formula sheet\" link on QA"],
+    ["formulas", "api", "getFormulas()"],
     ["cards", "data", "number and date formatting"],
     ["skillpage", "data", "useSkill(id)"],
     ["skillpage", "drill", "Start"],
@@ -903,6 +922,7 @@ window.GRASPR = {
     ["r_skills", "progress", "statsFor(), resumeNotes()"],
     ["r_skills", "bank", "which bank skills have questions"],
     ["r_skills", "techniques", "techniqueFor()"],
+    ["r_skills", "tricks", "trickCard(), formulasPage()"],
     ["r_skills", "t_reps", "counts a guest's answers"],
 
     ["r_drill", "owner", "identify()"],
@@ -949,9 +969,12 @@ window.GRASPR = {
     ["merge", "t_points", "moves to the user"],
     ["merge", "t_guests", "marks as merged"],
     ["bank", "t_items", "seeds and picks questions"],
+    ["bank", "tricks", "items() to seed"],
+    ["tricks", "registry", "trick names"],
+    ["tricks", "rng", "makeRng() for Spot the trick"],
 
     ["db", "schema", "runs it on start"],
-    ["db", "bank", "seeds the starter questions"],
+    ["db", "bank", "seeds the written questions"],
     ["schema", "t_guests", "creates"],
     ["schema", "t_items", "creates"],
     ["schema", "t_reps", "creates"],

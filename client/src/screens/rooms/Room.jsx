@@ -2,6 +2,7 @@
 // QA and VARC have filter chips; DILR skills are shown in order because
 // each one builds on the last.
 import { useState } from "react";
+import { Link } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { Art, cx } from "../../paper/ui.jsx";
 import { useSkills } from "../data.js";
@@ -16,6 +17,7 @@ const ROOMS = {
     p: "Mental Gym skills build speed with numbers and come in rounds of ten. Shortcuts teach one trick each, and you practise it on real past CAT questions.",
     art: "watch",
     filters: ["Mental Gym", "Shortcuts"],
+    sheet: { to: "/qa/formulas", label: "The formula sheet" },
     meta: "QA skills on Graspr: mental maths drills and the shortcuts past CAT papers reward.",
   },
   dilr: {
@@ -84,6 +86,7 @@ export default function Room({ section }) {
                 {f === "all" ? "All" : f}
               </button>
             ))}
+            {r.sheet && <Link className="p-room__sheet" to={r.sheet.to}>{r.sheet.label}</Link>}
           </div>
         )}
 

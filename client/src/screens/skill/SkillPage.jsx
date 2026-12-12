@@ -3,7 +3,9 @@
 // Open to guests: the method is a lesson, not an answer (§1).
 //
 // The worked examples are real items from the skill's generator, sent by
-// GET /api/skills/:id, so the working here matches what a drill shows.
+// GET /api/skills/:id, so the working here matches what a drill shows. A QA
+// Shortcut has a trick card instead: how to spot it, the method in 3 steps
+// and 3 worked examples whose answers stay folded until you open them.
 import { useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, cx } from "../../paper/ui.jsx";
@@ -68,7 +70,9 @@ function Sheet({ data, section, guest }) {
           <h1 className="p-res__h" id="skill-h">{skill.name}</h1>
           <p className="p-tech__intro">{together(technique ? technique.intro : skill.desc)}</p>
 
-          {technique ? (
+          {technique?.kind === "trick" ? (
+            <TrickCard t={technique} />
+          ) : technique ? (
             <ol className="p-tech__lvls">
               {technique.levels.map((l) => (
                 <Level key={l.level} l={l} here={here} />
@@ -86,6 +90,56 @@ function Sheet({ data, section, guest }) {
         </aside>
       </div>
     </>
+  );
+}
+
+const L = "ABCD";
+
+function TrickCard({ t }) {
+  const years = t.years.length > 1 ? `${t.years[0]} to ${t.years[t.years.length - 1]}` : t.years[0];
+  return (
+    <div className="p-trick">
+      <h2 className="p-trick__h">How to spot it</h2>
+      <ul className="p-trick__spot">
+        {t.spot.map((s) => (
+          <li key={s}>{together(s)}</li>
+        ))}
+      </ul>
+
+      <h2 className="p-trick__h">How to do it</h2>
+      <ol className="p-trick__how">
+        {t.how.map((s) => (
+          <li key={s}>{together(s)}</li>
+        ))}
+      </ol>
+
+      <h2 className="p-trick__h">Worked examples</h2>
+      <p className="p-qhint p-trick__note">Try each one first, then open the answer.</p>
+      {t.examples.map((e, i) => (
+        <div className="p-tech__ex" key={i}>
+          <p className="p-trick__lvl">{e.level}</p>
+          <p className="p-tech__q">{e.text}</p>
+          {e.options ? (
+            <ol className="p-trick__opts">
+              {e.options.map((o, j) => (
+                <li key={j}><span className="p-trick__l">{L[j]}</span>{o}</li>
+              ))}
+            </ol>
+          ) : (
+            <p className="p-tech__a">Type the answer as a number.</p>
+          )}
+          <details className="p-trick__ans">
+            <summary>Show the answer</summary>
+            <p className="p-tech__a">Answer: <b>{e.answer}</b></p>
+            <p className="p-tech__work"><Working parts={e.working} /></p>
+          </details>
+        </div>
+      ))}
+
+      <p className="p-qhint p-trick__note">
+        The practice set has {t.pyqs} questions from CAT {years} papers, reworded, plus questions written for this trick.
+      </p>
+    </div>
   );
 }
 
@@ -168,7 +222,7 @@ function Standing({ skill, stats, rule, start }) {
             ? "You've reached the top level. Rounds here keep your speed up."
             : levelled
               ? `Move up with ${rule.need} of your last ${rule.window} right and a median under ${fmtPar(stats.par)}. You have ${right}.`
-              : `Get ${rule.need} of your last ${rule.window} right to master it.`}
+              : `Get ${rule.need} of your last ${rule.window} right, with a median under ${fmtPar(stats.par)}, to master it.`}
       </p>
       {start}
     </div>

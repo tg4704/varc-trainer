@@ -421,7 +421,7 @@ points from the guest round are still there.
 ## 25. The three answer formats, signed in
 
 1. Play `/drill/qa-squares` (typed numbers), `/drill/qa-primes` (Y and N
-   keys) and `/drill/qa-trick-mul` (keys 1 to 4, then Enter).
+   keys) and `/drill/qa-spot-trick` (keys 1 to 4, then Enter).
 
 Expected: each checks your answer right away. Signed in, a wrong answer
 shows the working before you move on. Getting 8 of your last 10 right at a
@@ -498,5 +498,68 @@ bottom, and nothing scrolls sideways.
 Expected: while the server is down you may see errors, but you aren't
 logged out: once it's back, a reload shows you signed in, with no "You were
 logged out" message.
+
+- [ ] Pass
+
+## 31. Trick skill pages (M4)
+
+1. In a private window (a guest), open `/qa`, press the Shortcuts chip and
+   press Start on Alligation.
+2. Read the page and open each worked example's answer.
+3. Open two or three other trick pages, for example `/practice/qa-trick-geo`
+   and `/practice/qa-trick-cyc`.
+
+Expected: Start on an unplayed trick opens its skill page, not the drill.
+The page shows "How to spot it" as bullets, "How to do it" as 3 numbered
+steps, and 3 worked examples marked easy, medium and hard. Each example
+shows its options (or says to type a number) with the answer folded away
+until you press "Show the answer". The side card reads "Solved 0/12" (11
+for Digit-permutation averages and Cyclicity) and par 90s. The line under
+the examples says how many past CAT questions are in the practice set. At
+375px the options stack in one column and nothing scrolls sideways.
+
+- [ ] Pass
+
+## 32. Trick drills and past CAT questions (M4)
+
+1. Log in and play `/drill/qa-trick-all` until you've seen all 12
+   questions (three rounds of 5 will do it).
+2. On a question that says "From CAT ..., reworded", answer it, then press
+   "See the original in the solved paper on Cracku".
+3. Do the same as a guest in a private window.
+
+Expected: the easy questions come first. Typed-answer questions take a
+number, the rest take 1 to 4. A past CAT question shows its year, slot and
+question number above the text. Signed in, after answering you see the
+working and the Cracku link, which opens that year and slot's solved paper
+in a new tab. As a guest you see neither. Getting 8 of your last 10 right
+with a median of 90 seconds or less marks the trick mastered.
+
+- [ ] Pass
+
+## 33. Spot the trick (M4)
+
+1. Play `/drill/qa-spot-trick` for two or three rounds.
+
+Expected: each question starts with "Which trick cracks it? Don't solve it,
+just name the trick." and has 4 trick names as options. Par is 15 seconds.
+After answering, the working names the right trick and what gives it away.
+The first questions have wrong options that are clearly different tricks;
+later ones mix in look-alikes (Alligation with Invariants, Extremes with
+Symmetry, Test a point with Domain traps). Plug in the options is never a
+wrong option on a multiple-choice question.
+
+- [ ] Pass
+
+## 34. The QA formula sheet (M4)
+
+1. Open `/qa` and press "The formula sheet" at the end of the filter chips.
+2. Press a trick's name on the sheet.
+
+Expected: `/qa/formulas` lists all 17 tricks, each with "Spot it", "Do
+this" and the past CAT questions it came up in, then 14 formulas and 7
+traps. A trick's name opens its skill page. It works the same signed in or
+as a guest. At 375px the formulas sit in one column and the labels stack
+above their lines.
 
 - [ ] Pass

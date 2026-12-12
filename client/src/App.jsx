@@ -43,6 +43,7 @@ import Home from "./screens/home/Home.jsx";
 import Room from "./screens/rooms/Room.jsx";
 import DrillPage from "./screens/drill/DrillPage.jsx";
 import SkillPage from "./screens/skill/SkillPage.jsx";
+import FormulasPage from "./screens/formulas/FormulasPage.jsx";
 import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import Placeholder from "./screens/Placeholder.jsx";
@@ -155,6 +156,7 @@ function AppShell() {
       <Route element={<PaperLayout />}>
         <Route path="/" element={<Home />} />
         <Route path="/qa" element={<Room section="qa" />} />
+        <Route path="/qa/formulas" element={<FormulasPage />} />
         <Route path="/dilr" element={<Room section="dilr" />} />
         <Route path="/varc" element={<Room section="varc" />} />
         <Route path="/practice/:skillId" element={<SkillPage />} />

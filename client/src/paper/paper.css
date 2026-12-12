@@ -1018,3 +1018,49 @@ html.paper-ui ::-webkit-scrollbar-thumb { background: rgba(26, 33, 49, .18); bac
 .p-namelink { color: inherit; text-decoration: none; }
 .p-namelink:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 .p-namelink:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+
+/* M4: a QA Shortcut's trick card on its skill page */
+.p-trick__h { margin: 22px 0 8px; font-family: var(--qh-f); font-weight: var(--qh-w2); font-size: calc(22px * var(--qh-s2)); line-height: 1.2; color: var(--graphite); }
+.p-trick__h:first-child { margin-top: 0; }
+.p-trick__spot, .p-trick__how { margin: 0 0 6px; padding-left: 1.3em; max-width: 36em; font-family: var(--qt-f); font-size: calc(17.5px * var(--qt-s)); line-height: 1.5; color: var(--ink); }
+.p-trick__spot { list-style: disc; }
+.p-trick__how { list-style: decimal; }
+.p-trick__spot li, .p-trick__how li { margin-bottom: 4px; padding-left: 2px; }
+.p-trick__how li::marker { font-weight: 650; color: var(--qa); }
+.p-trick__note { margin: 0 0 12px; max-width: 36em; line-height: 1.5; }
+.p-trick__lvl { margin: 0 0 4px; font-size: 13px; color: var(--ink-3); text-transform: capitalize; }
+.p-trick__opts { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 18px; font-family: var(--qt-f); font-size: calc(16.5px * var(--qt-s)); color: var(--ink); }
+.p-trick__l { display: inline-block; min-width: 1.6em; font-weight: 650; color: var(--ink-3); }
+.p-trick__ans { margin-top: 10px; }
+.p-trick__ans summary { display: inline-block; cursor: pointer; font-size: 15px; font-weight: 600; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+.p-trick__ans summary::-webkit-details-marker { display: none; }
+.p-trick__ans summary:focus-visible { outline: 2px solid var(--pen); outline-offset: 2px; }
+.p-trick__ans[open] summary { margin-bottom: 4px; }
+@media (max-width: 560px) {
+  .p-trick__opts { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* M4: above a bank question, the instruction (Spot the trick) and the PYQ source */
+.p-qlead { margin: 0 0 10px; font-size: 15px; font-weight: 600; color: var(--pen); }
+.p-qsrc { margin: 0 0 8px; font-size: 13.5px; color: var(--ink-3); }
+.p-qsrc__link { margin-top: 10px; font-size: 15px; }
+.p-qsrc__link a { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+
+/* M4: the QA formula sheet, and its link in the QA room */
+.p-room__sheet { margin-left: auto; font-size: 15px; font-weight: 600; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+.p-fs__tricks { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(58, 62, 68, .22); }
+.p-fs__tricks li { padding: 12px 0 14px; border-bottom: 1px solid rgba(58, 62, 68, .22); }
+.p-fs__tricks p { margin: 4px 0 0; display: grid; grid-template-columns: 5.5em minmax(0, 1fr); gap: 0 10px; font-family: var(--qt-f); font-size: calc(16.5px * var(--qt-s)); line-height: 1.45; color: var(--ink); }
+.p-fs__name { font-family: var(--qh-f); font-weight: var(--qh-w2); font-size: calc(20px * var(--qh-s2)); color: var(--graphite); text-decoration: none; }
+.p-fs__name:hover { text-decoration: underline; text-underline-offset: 3px; }
+.p-fs__k { font-family: var(--ui-f, inherit); font-size: 13px; font-weight: 600; color: var(--ink-3); padding-top: 2px; }
+.p-tech .p-fs__tricks p.p-fs__pyq { display: block; font-family: inherit; font-size: 13.5px; color: var(--ink-3); }
+.p-fs__formulas { margin: 0 0 8px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px 28px; }
+.p-fs__formulas > div { padding: 8px 0; border-top: 1px solid rgba(58, 62, 68, .22); }
+.p-fs__formulas dt { font-size: 14px; font-weight: 650; color: var(--ink-2); }
+.p-fs__formulas dd { margin: 2px 0 0; font-family: var(--qt-f); font-size: calc(17px * var(--qt-s)); line-height: 1.4; color: var(--ink); }
+@media (max-width: 640px) {
+  .p-fs__formulas { grid-template-columns: minmax(0, 1fr); }
+  .p-fs__tricks p { grid-template-columns: minmax(0, 1fr); }
+  .p-room__sheet { margin-left: 0; flex-basis: 100%; }
+}

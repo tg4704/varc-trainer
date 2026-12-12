@@ -72,6 +72,9 @@ export function getSkills(section) {
 export function getSkill(id) {
   return request(`/api/skills/${encodeURIComponent(id)}`);
 }
+export function getFormulas() {
+  return request("/api/skills/formulas");
+}
 export function drillNext(skillId, body = {}) {
   return request(`/api/drill/${encodeURIComponent(skillId)}/next`, { method: "POST", body: JSON.stringify(body) });
 }

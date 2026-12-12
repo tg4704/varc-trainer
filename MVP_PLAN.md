@@ -1116,8 +1116,8 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M0 Prep | ✅ 2026-12-05 | Security fixes committed on `main` (6655bdd) after the 56-test API suite passed locally; plan docs on `main` (9332272); `revamp` branch created; `npm run test:unit` + CI `unit-tests` job; CI runs on `revamp` pushes. Nothing pushed yet |
 | M1 Paper design system + shell | ✅ 2026-12-06 | First build on `revamp` (f4460ef): design system (`client/src/paper`), shell (top bar + phone bottom bar), Today skeleton, drill question / result / login wall, new `/login` (Google and password work; the email-code step waits for M2's endpoints). All on sample data (now all in `screens/demo.js`; delete in M2/M5). **Rejected as too plain.** Redesigned as an HTML concept (`design/graspr-concept.html`); settled with the user: skills-first landing, section tabs, countdown and Today buttons in the top bar, fonts, the DILR puzzle card (§3.17, §3.18). The drill result and login wall were then drawn in the same style, so all 4 reference screens are in the concept. Then: tabs centred, Sprint moved into the Today panel, Mock Doctor out of the top bar, real buttons for back links, printed spot art per section. **2026-12-06:** the React code was reworked to the concept: landing, the three rooms, the shell with the Today panel and Sprint pop-out, the drill, the result and the login walls, at desktop and 390px. Then the top bar was rebalanced (countdown beside the wordmark) and text on graph paper made readable (ebb7c99). **Approved by the user on 2026-12-06** |
 | M2 Platform core | ✅ 2026-12-06 | Server: `guests`, `items`, `reps`, `user_skills` and `points_ledger` tables (`server/revampSchema.js`); owner middleware for users and guests (`X-Guest-Id`); signed one-use rep tokens; the skills registry (all 52 skills, `server/skills/registry.js`); generators for `qa-squares` and `qa-primes`; the 5 percent-multiplier questions as the first bank items; levels, bank mastery and the M2 part of the points ledger; `/api/skills` and `/api/drill` (next, answer, reveal); guest limits; guest-to-account merge on every sign-in path; email-code sign-in that also creates accounts, with auto usernames; Google sign-in that carries the guest id and the return path. Client: real rooms, home band, drill runner (`mcq`, `tita-number`, `yes-no`, rapid fire), result page, login walls, email-code step, paper OAuth return page; `demo.js` cut down to the Today panel. 94 unit tests (`npm run test:unit`). Checked in the browser at desktop and 375px: a guest round, the wall, email-code sign-in landing back on the result with the answers, and all three formats as a user. M2 manual tests are 22 to 27 in `TESTING.md`. Not committed yet |
-| M3 QA Mental Gym | ✅ 2026-12-07 | All 11 generators are built, registered and playable (`server/skills/generators/`), each with a 1,000-items-per-level test, plus `contract.test.js` over every generator. Generators committed in 565674b. **Technique cards** (2026-12-07): one per skill in `server/skills/techniques.js`, level by level, with worked examples taken from the generators, shown on a new skill page at `/practice/:skillId` (`client/src/screens/skill/SkillPage.jsx`). 204 unit tests pass; checked in the browser at desktop and 375px, as a guest and as a user. **The card copy waits for your review.** Not committed yet |
-| M4 QA Shortcuts | ⬜ | |
+| M3 QA Mental Gym | ✅ 2026-12-07 | All 11 generators are built, registered and playable (`server/skills/generators/`), each with a 1,000-items-per-level test, plus `contract.test.js` over every generator. Generators committed in 565674b. **Technique cards** (2026-12-07): one per skill in `server/skills/techniques.js`, level by level, with worked examples taken from the generators, shown on a new skill page at `/practice/:skillId` (`client/src/screens/skill/SkillPage.jsx`). 204 unit tests pass; checked in the browser at desktop and 375px, as a guest and as a user. **The card copy waits for your review.** Committed in 91f1e06 |
+| M4 QA Shortcuts | ✅ 2026-12-08 | The prototype's data is ported to `server/skills/tricks/prototype-data.js` and turned into bank items by `server/skills/tricks/index.js`: 202 trick questions (66 reworded PYQs and 136 practice) across the 17 trick skills, plus 253 Spot the trick questions, one per prototype question. Seeded on startup in one insert; the 5 M2 percent questions are switched off. Each trick's skill page shows how to spot it, the 3 steps and 3 worked examples with folded answers. PYQs show where they're from, and after answering, users get a link to the solved paper on Cracku (all 17 year and slot links checked). New `/qa/formulas` page, linked from the QA room. 216 unit tests pass (12 new in `tricks.test.js`). **The trick copy is the prototype's own wording and waits for your review.** Not committed yet |
 | M5 Habit layer | ⬜ | |
 | M6 DILR engine + skills | ⬜ | |
 | M7 DILR set selection | ⬜ | |
@@ -1257,4 +1257,28 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   - Found while testing: on page load, a failed sign-in check dropped the saved token whatever
     the reason, so a server restart or a network blip logged people out. Now only a 401 does;
     anything else is retried 3 times and the token is kept. Pre-existing, fixed in `auth.jsx`.
+- 2026-12-08: M4 QA Shortcuts.
+  - The prototype's data was copied by hand into `server/skills/tricks/prototype-data.js` (no
+    extraction script: it's a one-off, and the file is now the source). The trap list was
+    reworded so it no longer refers to one person's mock.
+  - Skill ids are `qa-trick-` plus the prototype's code in lower case. Seed keys are
+    `trick:<question id>` and `spot:<question id>`, so a restart never duplicates a row and an
+    admin edit is kept.
+  - PYQs are rated medium; practice questions keep the prototype's easy, medium or hard. With
+    unseen-first and easy-first serving, a new player sees the easy practice before the PYQs.
+  - Worked examples are not drill questions: they stay on the skill page with the answer
+    folded away. They do come back in Spot the trick, where the question is which trick fits.
+  - Spot the trick: easy items (worked examples and easy practice) get 3 wrong options that
+    look nothing like the right trick. The rest get at least one trick people confuse it with,
+    from a fixed list (ALL with INV, EXT with SYM, INT with DOM, and so on). Plug in the options
+    is only offered as a wrong option on typed-answer questions, and Special values only when
+    the options are plain numbers, because both tricks would really work otherwise. The options
+    and their order are fixed per question.
+  - PYQ links go to Cracku's solved paper for that year and slot, the same pages the prototype
+    used. They show after answering, to users only, because guests aren't shown answers (D5).
+  - Mastery for a trick is 8 of the last 10 right with a median of 90 seconds or less. The
+    skill page's side card now says the median part too, for every bank skill.
+  - Not done: the 150s cap from the spec (the par line already shows when you're slow), the
+    prototype's QA and DILR section strategy cards, and the parametric trick generators (left
+    as the MVP stretch).
 

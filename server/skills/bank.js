@@ -3,74 +3,38 @@
 // answered longest ago comes back first.
 const { ownerWhere } = require("../lib/owner");
 
-// Items that ship with the code. Inserted on startup under a stable seed_key,
-// so a restart never duplicates them and an admin edit to a row is kept.
-// M4 replaces the qa-trick-mul set with the full port of the QA Shortcut
-// Trainer prototype.
-const SEED_ITEMS = [
-  {
-    seed_key: "qa-trick-mul:m1-1",
-    skill_id: "qa-trick-mul",
-    difficulty: "easy",
-    text: "A price rises 20% and then falls 20%. What's the net change?",
-    options: ["No change", "4% lower", "2% lower", "4% higher"],
-    index: 1,
-    work: ["Multiply the two changes: ", { hl: "1.20 × 0.80 = 0.96" }, ". The price ends at 96% of where it started, so it's 4% lower."],
-  },
-  {
-    seed_key: "qa-trick-mul:m1-2",
-    skill_id: "qa-trick-mul",
-    difficulty: "easy",
-    text: "A town grows 10% a year for two years. What's the total growth?",
-    options: ["20%", "21%", "22%", "11%"],
-    index: 1,
-    work: ["Each year multiplies the size by 1.10, so two years give ", { hl: "1.10 × 1.10 = 1.21" }, ". That's 21% growth, not 20%."],
-  },
-  {
-    seed_key: "qa-trick-mul:m1-3",
-    skill_id: "qa-trick-mul",
-    difficulty: "medium",
-    text: "A salary is cut by 25%. By what percent must it rise to get back to where it was?",
-    options: ["25%", "30%", "33⅓%", "50%"],
-    index: 2,
-    work: ["After the cut the salary is 0.75 of what it was. Getting back needs ", { hl: "1 ÷ 0.75 = 4/3" }, ", which is a rise of 33⅓%."],
-  },
-  {
-    seed_key: "qa-trick-mul:m1-4",
-    skill_id: "qa-trick-mul",
-    difficulty: "medium",
-    text: "What single discount equals two discounts of 10% and 20%, one after the other?",
-    options: ["30%", "28%", "27%", "25%"],
-    index: 1,
-    work: ["You pay ", { hl: "0.90 × 0.80 = 0.72" }, " of the price, so the single discount is 28%."],
-  },
-  {
-    seed_key: "qa-trick-mul:m1-5",
-    skill_id: "qa-trick-mul",
-    difficulty: "hard",
-    text: "An item is marked 40% above its cost price and then sold at a 25% discount on the marked price. What is the profit, as a percentage of the cost price?",
-    options: ["5%", "10%", "12.5%", "15%"],
-    index: 0,
-    work: ["Turn each change into a multiplier and multiply them: ", { hl: "1.40 × 0.75 = 1.05" }, ". The item sells for 1.05 times its cost, so the profit is 5% of the cost."],
-  },
-];
+// Items that ship with the code: the QA Shortcuts bank (M4), ported from the
+// QA Shortcut Trainer prototype by ./tricks. Inserted on startup in one
+// statement under a stable seed_key, so a restart never duplicates them and
+// an admin edit to a row is kept.
+const { items: trickItems } = require("./tricks");
+
+const SEEDED_SKILLS = new Set(trickItems().map((i) => i.skill_id));
 
 async function seedBankItems(db) {
-  for (const it of SEED_ITEMS) {
-    await db.run(
-      `INSERT INTO items (skill_id, difficulty, format, payload_json, answer_json, explanation_json, source, seed_key)
-       VALUES ($1, $2, 'mcq', $3, $4, $5, 'authored', $6)
-       ON CONFLICT (seed_key) DO NOTHING`,
-      [
-        it.skill_id,
-        it.difficulty,
-        JSON.stringify({ text: it.text, options: it.options }),
-        JSON.stringify({ index: it.index }),
-        JSON.stringify(it.work),
-        it.seed_key,
-      ]
-    );
-  }
+  const rows = trickItems().map((i) => ({
+    skill_id: i.skill_id,
+    difficulty: i.difficulty,
+    format: i.format,
+    payload_json: i.payload,
+    answer_json: i.answer,
+    explanation_json: i.explanation,
+    source: i.source,
+    pyq_ref: i.pyq_ref,
+    seed_key: i.seed_key,
+  }));
+  await db.run(
+    `INSERT INTO items (skill_id, difficulty, format, payload_json, answer_json, explanation_json, source, pyq_ref, seed_key)
+     SELECT skill_id, difficulty, format, payload_json, answer_json, explanation_json, source, pyq_ref, seed_key
+     FROM jsonb_to_recordset($1::jsonb) AS x(
+       skill_id TEXT, difficulty TEXT, format TEXT, payload_json JSONB, answer_json JSONB,
+       explanation_json JSONB, source TEXT, pyq_ref TEXT, seed_key TEXT)
+     ON CONFLICT (seed_key) DO NOTHING`,
+    [JSON.stringify(rows)]
+  );
+  // The five placeholder percent questions from M2 make way for the port.
+  // Kept as rows (reps point at them), just no longer served.
+  await db.run("UPDATE items SET is_active = FALSE WHERE seed_key LIKE 'qa-trick-mul:m1-%' AND is_active");
 }
 
 // Picks the next item for this owner. `exclude` is the items already handed
@@ -103,4 +67,4 @@ async function countItems(db) {
   return new Map(rows.map((r) => [r.skill_id, r.n]));
 }
 
-module.exports = { seedBankItems, pickItem, countItems, SEED_ITEMS };
+module.exports = { seedBankItems, pickItem, countItems, SEEDED_SKILLS };
