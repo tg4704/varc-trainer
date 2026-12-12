@@ -288,8 +288,9 @@ punished; it only blocks level-up.
 
 ### 3.13 Mock Doctor
 
-> **Placement open (2026-12-05):** Mock Doctor was taken out of the top bar. Where it goes is still
-> to be decided by the user; the feature spec below stands.
+> **Placement (decided 2026-12-12):** Mock Doctor lives in the profile chip menu (Progress, Mock
+> Doctor, Leaderboard, Profile, Log out), on every screen size. Guests get the same menu with the
+> sample report.
 
 1. **New mock:** test series (IMS SimCAT, TIME AIMCAT, CL, Cracku, 2IIM, Rodha, Unacademy,
    Other), mock name, date, and optional sectional scores and percentiles.
@@ -1281,4 +1282,26 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   - Not done: the 150s cap from the spec (the par line already shows when you're slow), the
     prototype's QA and DILR section strategy cards, and the parametric trick generators (left
     as the MVP stretch).
-
+- 2026-12-12: Upfront answers for the autonomous build (M5 to M14). The user asked for the rest
+  of the app to be built without stopping, with questions asked now so later ones are rare.
+  - **Go live:** stop before merging revamp into main, run the full test pass, then notify the
+    user. Nothing deploys to graspr.in without their go-ahead.
+  - **Push:** commit and push revamp after every milestone (CI runs; graspr.in is untouched).
+  - **Content:** DILR sets, VARC annotations and VARC items are written in the build sessions
+    (no API cost), checked by validator scripts, with samples listed for a spot-check at the end.
+  - **Parallel work:** background agents are fine for pieces that don't share files; their output
+    is checked before it's committed.
+  - **Navigation:** Progress, Mock Doctor and the Leaderboard go in the profile chip menu (with
+    Profile and Log out). Guests get the menu too. This settles the Mock Doctor placement and the
+    missing log out.
+  - **Logo:** near M14, draw 3 SVG options in the paper style and ask the user to pick.
+  - **Currency:** "points".
+  - **Security:** fix all four sign-in gaps: refuse to boot in production without JWT_SECRET,
+    match Google emails ignoring case, replace the token in the OAuth redirect URL with a
+    one-time code, and bind the OAuth state to the browser with a short-lived cookie.
+  - **Build calls:** keep making them, log each with its reason; the user reviews the list at the
+    end. Stop only for things that are hard to undo.
+  - **Legal:** draft Privacy and Terms changes; the user approves them before deploy.
+  - **Trick copy:** rewrite the 17 trick pages and their working in plain sentences, same maths
+    and answer keys.
+  - **Pings:** notify when blocked on a decision, and one line per committed milestone.
