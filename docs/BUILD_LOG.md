@@ -74,7 +74,7 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 - Asked the 12 upfront questions above and recorded the answers in MVP_PLAN §12.
 - Set up this log, and a session job that restarts the build if a usage limit pauses it.
 
-**M5 Habit layer** (built 12 Dec; commit below):
+**M5 Habit layer** (built and committed 12 Dec, b524026, pushed to revamp):
 
 - The Daily Three: one QA, one DILR and one VARC question a day, the same for everyone, done one
   at a time from the Today panel (`/daily/1` to `/daily/3`), one try each. After each answer you
