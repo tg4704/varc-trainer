@@ -23,7 +23,13 @@ after(async () => {
 });
 
 // An answer for any format. Right or wrong doesn't matter here.
-const anyAnswer = (format) => (format === "mcq" ? { index: 0 } : format === "yes-no" ? { yes: true } : { value: "1" });
+const anyAnswer = (q) => {
+  if (q.format === "mcq") return { index: 0 };
+  if (q.format === "yes-no") return { yes: true };
+  if (q.format === "multi") return { indices: q.prompt.questions.map(() => 0) };
+  if (q.format === "buckets") return { buckets: q.prompt.statements.map(() => 0) };
+  return { value: "1" };
+};
 
 test("today's set: three items, one per slot, nothing given away", async () => {
   const res = await api.get("/api/daily/today", as);
@@ -66,7 +72,7 @@ test("playing all three: one try each, then the streak day and points", { skip }
   for (const slot of [0, 1, 2]) {
     const start = await api.post("/api/daily/start", { ...as, body: { slot } });
     assert.equal(start.status, 200);
-    const body = { token: start.body.token, response: anyAnswer(start.body.format), timeMs: 20000 };
+    const body = { token: start.body.token, response: anyAnswer(start.body), timeMs: 20000 };
     last = await api.post("/api/daily/answer", { ...as, body });
     assert.equal(last.status, 200);
     assert.equal(typeof last.body.correct, "boolean");

@@ -16,6 +16,8 @@ import { Note } from "../rooms/cards.jsx";
 import * as api from "../../api.js";
 import { SECTION_LABEL, fmtPar, fmtTime, loadRound, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 import { Working } from "./DrillPage.jsx";
+import { Figure } from "./figures.jsx";
+import { answerAsText } from "./sets.jsx";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
@@ -26,12 +28,7 @@ function median(xs) {
 }
 
 // What the student put down, as they'd read it.
-function theirAnswer(a) {
-  if (a.format === "mcq") return a.prompt.options?.[a.response.index] ?? "";
-  if (a.format === "yes-no") return a.response.yes ? a.prompt.yes : a.prompt.no;
-  const u = a.prompt.suffix || "";
-  return `${a.response.value}${/^[a-z]/i.test(u) ? ` ${u}` : u}`;
-}
+const theirAnswer = (a) => answerAsText(a.format, a.prompt, a.response);
 
 // Keyed by skill, so going from one skill's result to another's starts clean.
 export default function ResultPage() {
@@ -153,6 +150,7 @@ function Result({ skillId }) {
                   {!a.correct && !guest && a.explanation && (
                     <details className="p-ans__work">
                       <summary>The working</summary>
+                      {a.prompt.figure && <Figure fig={a.prompt.figure} rough={false} />}
                       <p><Working parts={a.explanation} /></p>
                     </details>
                   )}

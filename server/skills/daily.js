@@ -12,12 +12,13 @@
 //   - the skill used longest ago comes first, so they all come round;
 //   - levelled skills at level 2 or 3, bank skills at a medium item that
 //     hasn't been in a daily before.
-// A section with nothing playable yet (DILR and VARC until M6 and M8) is
-// filled from QA instead, and the item says so.
+// A section with nothing playable yet (VARC until M8) is filled from QA
+// instead, and the item says so.
 const db = require("../db");
 const { makeRng } = require("../lib/rng");
 const { SKILLS, getSkill, generatorFor, isRapid, parFor } = require("./registry");
 const { addDays, toDate } = require("./streakMath");
+const { generateItem } = require("./itemCache");
 
 const SLOTS = ["qa", "dilr", "varc"];
 const AVOID_DAYS = 5;
@@ -137,7 +138,7 @@ async function materialize(ref) {
   }
   const gen = generatorFor(skill.id);
   if (!gen) return null;
-  const item = gen.generate(ref.level, makeRng(ref.seed));
+  const item = generateItem(gen, ref.level, ref.seed);
   return { ...item, par: parFor(skill, ref.level) };
 }
 

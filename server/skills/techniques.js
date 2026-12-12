@@ -136,14 +136,31 @@ const CARDS = {
   },
 };
 
+// A generator can carry its own card (the DILR generators do, M6), so the
+// card sits next to the code that makes its examples.
+const { SKILLS, generatorFor } = require("./registry");
+for (const s of SKILLS) {
+  const gen = generatorFor(s.id);
+  if (gen && gen.card && !CARDS[s.id]) CARDS[s.id] = gen.card;
+}
+
 const SEARCH = 60000;
 const found = new Map();
 
 // The item a generator makes for this key at this level. Items come from a
 // seed, so look for a seed that makes it. Cached: each key is searched once.
+//
+// A key of the form "seed:N" names the seed itself. DILR puzzles take a few
+// milliseconds each to make, too slow to search for, so their cards use it.
 function findItem(gen, level, key) {
   const id = `${gen.id}:${level}:${key}`;
   if (found.has(id)) return found.get(id);
+  const bySeed = /^seed:(\d+)$/.exec(key);
+  if (bySeed) {
+    const it = gen.generate(level, makeRng(Number(bySeed[1])));
+    found.set(id, it);
+    return it;
+  }
   let item = null;
   for (let seed = 0; seed < SEARCH && !item; seed++) {
     const it = gen.generate(level, makeRng(seed));
@@ -164,9 +181,15 @@ function example(item) {
     text: prompt.text.replace(/^To 2 decimal places: /, ""),
     // a short typed prompt reads as a sum ("17² = 289"); anything else is a
     // question with the answer under it
-    sum: format !== "mcq" && !prompt.sentence,
+    sum: (format === "tita-number" || format === "yes-no") && !prompt.sentence,
     answer: answerText(format, prompt, item.answer),
     working: item.explanation,
+    // DILR examples (M6) come with their puzzle, the line above the
+    // question, and the sub-questions or statements
+    ...(prompt.lead ? { lead: prompt.lead } : {}),
+    ...(prompt.figure ? { figure: prompt.figure } : {}),
+    ...(prompt.questions ? { parts: prompt.questions.map((q) => q.text) } : {}),
+    ...(prompt.statements ? { parts: prompt.statements } : {}),
   };
 }
 

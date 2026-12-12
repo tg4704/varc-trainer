@@ -568,9 +568,9 @@ above their lines.
 
 # Revamp M5: the Daily Three, streaks, points and badges (2026-12-12)
 
-Until the DILR and VARC skills are written (M6 and M8), all three daily
-items are QA questions. The DILR and VARC slots say so ("In for DILR for
-now"). A day's set is picked the first time anyone opens it and then stays
+Since M6 the DILR slot is a real DILR question. Until the VARC skills are
+written (M8), the VARC slot borrows a QA question and says so ("In for
+VARC for now"). A day's set is picked the first time anyone opens it and then stays
 the same for everyone. Days run on Indian time, so the new set appears at
 midnight IST.
 
@@ -678,5 +678,160 @@ Expected: nothing scrolls sideways. The panel fits the screen with the
 Sprint ticket below the week strip. On the question page the drill bar
 shows just the skill name, and on the day page the back button reads
 "home page".
+
+- [ ] Pass
+
+---
+
+# Revamp M6: the DILR skills (2026-12-13)
+
+All eight DILR skills are levelled and made fresh from a seed, so there's
+nothing to load. To try a skill's higher levels without earning them, raise
+your level in psql (with the account's id):
+`UPDATE user_skills SET unlocked_level = 5, level = 5 WHERE user_id = <id> AND skill_id LIKE 'dilr-%';`
+If the row doesn't exist yet, answer one question in that skill first.
+
+`npm run gen:dilr` prints how long each level takes to make, and
+`npm run gen:dilr -- <skill> --n 2` prints real items with their answers.
+Two samples per level for every skill are in `docs/samples/`.
+
+## 42. Every DILR skill plays
+
+1. Open the DILR page. Press each of the eight skill cards (not Set
+   selection), then Start.
+
+Expected: each drill opens with a question, a par line and the rough-work
+pad, and a round has 5 questions. Translate, anchor and DI quick calc
+questions are multiple choice or a typed number; grid and arrangements
+have a puzzle with two questions (one at arrangements level 1); cases and
+certainty has four statements
+to sort; min-max and Venn ask for a typed number. No page shows an error,
+and the browser console stays clean.
+
+- [ ] Pass
+
+## 43. A grid puzzle with two questions
+
+1. Open Grid deduction. Read the puzzle: a setup, then numbered clues.
+2. Tap two clues, then tap one again.
+3. In "Your grid", tap a box once, twice and three times.
+4. Answer the first question right and the second wrong on purpose, then
+   press Check.
+
+Expected: a tapped clue is struck through and greyed; tapping again brings
+it back. A box goes ✓, then ✗, then blank. Check stays off until both
+questions have a pick. After Check the question counts as wrong, the first
+question shows a green tick and the second a red cross, your wrong pick is
+red and (signed in) the right one green. As a guest you still see which of
+the two you got right, but not the answer to the other.
+
+- [ ] Pass
+
+## 44. Seating: a row and a round table
+
+1. Open Arrangements at level 1 (a row of 4), then at level 4 or 5 (a
+   round table).
+2. Type initials into a few seats.
+
+Expected: the row shows numbered seats left to right. The round table
+shows seats around a circle with a dashed clockwise arrow and the word
+"clockwise" inside it, and a note that seats run clockwise seen from
+above. What you type stays while you work on that question and clears on
+the next one. Signed in, a wrong answer's working shows the puzzle again
+and the full seating highlighted.
+
+- [ ] Pass
+
+## 45. Translate the clue, with pictures as options
+
+1. Open Translate the clue at level 1, 2 and 5. At level 3 and 4 too.
+
+Expected: levels 1, 2 and 5 show four small seat pictures as the options
+(a row, or at level 5 a round table with a short stub showing which way
+each person faces), each with a caption. Levels 3 and 4 show four rules
+in words. Signed in, a wrong answer's working says how to read the clue
+and names the usual slip (like counting from the wrong end).
+
+- [ ] Pass
+
+## 46. Cases and certainty
+
+1. Open Cases and certainty. Put the four statements under Must, Could
+   and Cannot be true, getting one wrong on purpose. Press Check.
+
+Expected: Check stays off until every statement has a place. After Check
+each statement has a tick or a cross, and the question counts as wrong.
+Signed in, the working lists every case on its own line, then says which
+statements hold in every case, some, or none.
+
+- [ ] Pass
+
+## 47. Charts and tables in DI quick calc
+
+1. Play a few rounds of DI quick calc at each level (raise your level in
+   psql to reach the higher ones).
+2. At level 2, type the percent rounded to the nearest whole number.
+
+Expected: you see tables, bar charts, line charts and pie charts, each
+with a title and its unit. Bars and points have their values printed on
+them, and no two labels overlap. A rounded answer within half a percent
+counts as right, and the right answer shows as the whole number (like
+"15%"), with the exact value in the working. Where the options are
+numbers, they're at least 5% apart.
+
+- [ ] Pass
+
+## 48. Min-max and Venn diagrams
+
+1. Play Min-max reasoning and Venn diagrams at a few levels each.
+2. In a Venn question, type numbers into the blank regions of the
+   diagram.
+
+Expected: min-max questions are in words and take a typed number. Venn
+questions show two or three overlapping circles, with any regions the
+question gives filled in and the rest blank for your own numbers (four
+sets show as a list of regions instead of a picture). Your typed region
+numbers aren't marked. Signed in, the working shows the sums step by
+step.
+
+- [ ] Pass
+
+## 49. Skill pages and results for puzzles
+
+1. Open the skill page of Cases and certainty and open each level's
+   worked example.
+2. Finish a round of Arrangements and look at the result page.
+
+Expected: each worked example shows its puzzle, its statements or
+questions numbered, the answer and the working. The result page lists
+each question with "You:" and "Answer:" written out (for two-question
+puzzles, both parts), and opening the working shows the puzzle and the
+highlighted arrangement.
+
+- [ ] Pass
+
+## 50. The DILR question in the Daily Three
+
+1. Open the Today panel and start the DILR item.
+2. Answer it, then open `/daily/today` and its question.
+
+Expected: the slot names a DILR skill (no "In for DILR for now" note) and
+shows its puzzle, chart or diagram. After answering you see how everyone
+did. Signed in, the day page shows the figure again, your answer and the
+right one, and for a puzzle with two questions or four statements, a tick
+or cross for each.
+
+- [ ] Pass
+
+## 51. Phone layout of DILR
+
+1. At 375px, open a level 5 Grid deduction, a level 5 Arrangements and a
+   DI quick calc bar chart.
+
+Expected: the page never scrolls sideways. A grid too wide for the screen
+scrolls sideways inside its own box, with the names staying put on the
+left. The round table fits the screen. A bar or line chart keeps its
+labels readable and scrolls sideways inside its box. Seat-picture options
+stack one per row.
 
 - [ ] Pass

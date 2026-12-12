@@ -31,6 +31,8 @@ const answerSchema = z.object({
     index: z.number().int().optional(),
     value: z.union([z.string().max(40), z.number()]).optional(),
     yes: z.boolean().optional(),
+    indices: z.array(z.number().int()).max(6).optional(),
+    buckets: z.array(z.number().int()).max(8).optional(),
   }),
   timeMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).optional(),
 });
@@ -226,6 +228,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       completed,
       badges: newBadges,
     };
+    if (result.parts) body.parts = result.parts;
     if (owner.kind === "user") Object.assign(body, solution(item));
     res.json(body);
   } catch (e) {

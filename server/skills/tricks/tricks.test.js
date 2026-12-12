@@ -162,6 +162,55 @@ test("the formula sheet has every trick, 14 formulas and 7 traps", () => {
   assert.equal(f.traps.length, 7);
 });
 
+// Everything a learner reads from this bank: the working under each question,
+// the trick pages and the formula sheet. Question texts are left out of the
+// letter check because they name points and people A to D.
+const joinParts = (parts) => parts.map((p) => (typeof p === "string" ? p : p.hl)).join("");
+function readerCopy() {
+  const out = [];
+  for (const i of all) out.push([i.seed_key, joinParts(i.explanation)]);
+  for (const t of TRICKS) {
+    const card = trickCard(skillIdFor(t.id));
+    out.push([t.id, card.intro], ...card.spot.map((s) => [t.id, s]), ...card.how.map((s) => [t.id, s]));
+    for (const e of card.examples) out.push([t.id, joinParts(e.working)]);
+  }
+  const f = formulasPage();
+  for (const t of f.tricks) out.push([t.skillId, t.see], [t.skillId, t.rule]);
+  for (const x of f.formulas) out.push([x.name, x.name], ...x.lines.map((l) => [x.name, l]));
+  for (const t of f.traps) out.push(["trap", t]);
+  return out;
+}
+
+// The drill numbers options 1 to 4, so working that says "kills B" or
+// "start with B or C" points at nothing. Name the option by its value.
+const LETTER_OPTION = [
+  /\boptions? \(?[A-D]\b/, // "option B", "options (A"
+  /\b[A-D] or [A-D]\b/, // "(B or C)"
+  /\b(?:[Kk]ills?|[Rr]ules? out|[Cc]ross(?:es)? out|[Oo]nly) [A-D]\b/, // "kills B", "only A"
+  /\b[A-D](?:,? (?:and )?[A-D])* (?:is|contains|gives|works|survives)\b/, // "A gives 1/2"
+  /\bin [A-D] but not [A-D]\b/, // "in A but not D"
+];
+// Symbols standing in for words, and words that read as machine-written.
+const PROSE_SYMBOLS = /[✓✗→⇒∴∥Δ]|\d×(?=\s|$)/;
+const STOCK_WORDS = /\b(?:crucial|delve|leverage|simply|additionally|enhance|showcase|robust|seamless|pivotal|vital)\b|\bnote that\b/i;
+
+test("the shortcut copy is plain: no dashes, no option letters, no stand-in symbols", () => {
+  const copy = readerCopy();
+  assert.ok(copy.length > 700, `only ${copy.length} pieces of copy found`);
+  for (const [where, text] of copy) {
+    assert.doesNotMatch(text, /[—–]/, `${where}: dash in "${text}"`);
+    for (const re of LETTER_OPTION) assert.doesNotMatch(text, re, `${where}: names an option by letter in "${text}"`);
+    assert.doesNotMatch(text, PROSE_SYMBOLS, `${where}: symbol used as a word in "${text}"`);
+    assert.doesNotMatch(text, STOCK_WORDS, `${where}: "${text}"`);
+    assert.doesNotMatch(text, /[A-Za-z]!/, `${where}: exclamation in "${text}"`);
+  }
+  // questions and options carry no dashes either
+  for (const i of all) {
+    assert.doesNotMatch(i.payload.text, /[—–]/, i.seed_key);
+    for (const o of i.payload.options || []) assert.doesNotMatch(o, /[—–]/, i.seed_key);
+  }
+});
+
 test("the words Graspr adds around the prototype's copy read as plain English", () => {
   for (const i of spotItems) {
     assert.doesNotMatch(i.payload.lead, BAD_COPY);

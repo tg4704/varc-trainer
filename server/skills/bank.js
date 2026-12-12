@@ -4,9 +4,15 @@
 const { ownerWhere } = require("../lib/owner");
 
 // Items that ship with the code: the QA Shortcuts bank (M4), ported from the
-// QA Shortcut Trainer prototype by ./tricks. Inserted on startup in one
-// statement under a stable seed_key, so a restart never duplicates them and
-// an admin edit to a row is kept.
+// QA Shortcut Trainer prototype by ./tricks. Upserted on startup in one
+// statement under a stable seed_key, so a restart never duplicates them, and
+// the code's copy wins: if the question, working, difficulty or PYQ source
+// changed in the code, the row is brought in line on the next restart (rows
+// that already match aren't touched). The answer goes with the options, so
+// a reorder in the code can't leave a row marking the wrong option; past
+// attempts keep the verdict they were given. There is no admin item editor
+// yet; when one is built it will need a flag on the row so an edited item
+// can opt out of this update.
 const { items: trickItems } = require("./tricks");
 
 const SEEDED_SKILLS = new Set(trickItems().map((i) => i.skill_id));
@@ -29,7 +35,17 @@ async function seedBankItems(db) {
      FROM jsonb_to_recordset($1::jsonb) AS x(
        skill_id TEXT, difficulty TEXT, format TEXT, payload_json JSONB, answer_json JSONB,
        explanation_json JSONB, source TEXT, pyq_ref TEXT, seed_key TEXT)
-     ON CONFLICT (seed_key) DO NOTHING`,
+     ON CONFLICT (seed_key) DO UPDATE SET
+       payload_json = EXCLUDED.payload_json,
+       answer_json = EXCLUDED.answer_json,
+       explanation_json = EXCLUDED.explanation_json,
+       difficulty = EXCLUDED.difficulty,
+       pyq_ref = EXCLUDED.pyq_ref
+     WHERE items.payload_json IS DISTINCT FROM EXCLUDED.payload_json
+        OR items.answer_json IS DISTINCT FROM EXCLUDED.answer_json
+        OR items.explanation_json IS DISTINCT FROM EXCLUDED.explanation_json
+        OR items.difficulty IS DISTINCT FROM EXCLUDED.difficulty
+        OR items.pyq_ref IS DISTINCT FROM EXCLUDED.pyq_ref`,
     [JSON.stringify(rows)]
   );
   // The five placeholder percent questions from M2 make way for the port.

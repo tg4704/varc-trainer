@@ -17,9 +17,9 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M6 DILR engine and skills.
+**Now:** M7 DILR set selection.
 
-**Next, in order:** M6 DILR engine and skills, M7 DILR set selection, M8 VARC,
+**Next, in order:** M7 DILR set selection, M8 VARC,
 M9 Progress and leaderboard, M10 Discussion, M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
 analytics and admin, M14 Cleanup and launch prep. Then stop and ask before merging into main.
 
@@ -27,7 +27,7 @@ Folded into the milestones above:
 
 - ~~The 4 sign-in security fixes~~ (done in M5).
 - The profile chip menu with Progress, Mock Doctor, Leaderboard, Profile and Log out (M9).
-- Rewriting the trick copy in plain sentences (alongside M6).
+- ~~Rewriting the trick copy in plain sentences~~ (done in M6).
 - 3 logo options (M14).
 - Privacy and Terms drafts for your approval (M14).
 
@@ -64,6 +64,15 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 12 Dec | M5 | Past sets show users the questions and answers even if they skipped them | The day is over, so nothing is given away |
 | 12 Dec | M5 | Google sign-in refuses accounts whose email Google hasn't verified | Linking by an unverified email would allow an account takeover |
 | 12 Dec | M5 | The option letters in trick working ("Only A contains 4") get fixed in M6's copy rewrite | The rewrite touches every working line anyway |
+| 13 Dec | M6 | DILR puzzles are made live from a seed; no stored batch of 500 per level | Most take under 2ms to make, the slowest about 50ms on average. A seed never runs out, so a batch only adds a spot-check step |
+| 13 Dec | M6 | Grids step down to 4×2 and 4×3 at the top levels (spec: 4×3 and 5×3) | The bigger grids needed 10 to 14 clues, too many for a 2 to 3 minute rep |
+| 13 Dec | M6 | Venn diagrams and charts are pictures on ordinary questions, and the grid and seat boards are unmarked rough work | Marking, results and the daily need no changes; only two new answer shapes (two questions, sorting statements) |
+| 13 Dec | M6 | A two-question puzzle counts only if both are right; each part gets its own tick, guests included | That's how CAT sets score, and a tick per part is right or wrong, not the answer |
+| 13 Dec | M6 | Four-set Venn questions show a table of regions, not a four-ellipse drawing | Four ellipses are hard to read on a phone |
+| 13 Dec | M6 | On phones, charts keep their size and scroll sideways in their box | Squeezed to fit, the printed values shrink to about 7px |
+| 13 Dec | M6 | Rounded typed answers show as the whole number asked for ("15%") | The exact value is in the working; showing 14.88% next to "round it" reads as a mismatch |
+| 13 Dec | M6 | Min-max level 5 keeps the average near the top score | The spec's example (average 60, top 90, lowest minimum) has no positive answer |
+| 13 Dec | M6 | Trick examples number their options 1 to 4 and answers read "2 (option 2)" | Drills number options; letters on one page and numbers on another were confusing |
 
 ## Log
 
@@ -100,4 +109,41 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
   with an email code and keeping the streak, the day page with answers. Manual tests 35 to 41.
 - Not tested live: a real Google round trip (it needs Google's servers). The agent tested every
   step around it with curl and a headless browser.
+
+### 13 Dec 2026
+
+**M6 DILR engine and skills** (built 13 Dec, see the commit below, pushed to revamp):
+
+- A puzzle engine in `server/skills/dilr/`: people, things to match them with, and seats in a row
+  or around a table (facing in, out, or some of each). It has a library of clue types with
+  several wordings each, and a solver that counts how many arrangements the clues allow. Puzzles
+  are built from a random answer by adding true clues until exactly one arrangement is left (or
+  2 to 4 for the certainty skill), then dropping clues that add nothing.
+- Eight DILR skills, five levels each, all made fresh from a seed: Translate the clue, Find the
+  anchor, Grid deduction, Arrangements, Cases and certainty, Min-max reasoning, Venn diagrams and
+  DI quick calc. Each has a technique card with worked examples. Two background agents wrote
+  min-max and Venn, and DI quick calc; I reviewed both, fixed a few wording points (full stops
+  after the highlighted line, a vague sentence in Venn level 4, "the diagram" over what was a
+  list) and checked them in the browser.
+- Two new ways to answer: two questions on one puzzle, and sorting statements into Must, Could
+  and Cannot be true. Each part gets its own tick or cross.
+- Pictures: tables, bar, line and pie charts, Venn diagrams, seat pictures as answer options, and
+  rough work you can use or ignore (cross off clues, a tick-and-cross grid, seats to write
+  initials in, blank Venn regions). Worked examples on skill pages, the result page and the daily
+  review all show the picture again.
+- The daily DILR slot now gives a real DILR question.
+- The trick copy rewrite (an agent did the first pass; I checked every changed answer): 17 trick
+  pages and their working in plain sentences, same maths and answer keys. It found one wrong
+  formula in the source (two tangents from a point) and fixed it. Trick page examples now number
+  their options like drills.
+- `npm run gen:dilr` prints how long each level takes to make and writes two real items per level
+  to `docs/samples/` (one file per skill) for you to spot-check.
+- Tests: 363 unit tests pass. New ones check the puzzle engine against brute force (every
+  arrangement listed the slow way: the solver's count has to match, and a built puzzle has to
+  leave exactly what it claims with no spare clue; I broke the solver on purpose to make sure
+  these fail), and recompute every generator's answers independently for hundreds of seeds per
+  level. A new API test covers the two new answer shapes. All 66 API tests pass. Checked in the browser at desktop and 375px, signed in and
+  as a guest. Manual tests 42 to 51.
+- Not done: the DILR technique cards are waiting for your approval (in the tracker's "Your side"
+  list), and the sample items for your spot check.
 

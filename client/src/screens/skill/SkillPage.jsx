@@ -12,6 +12,7 @@ import { BackButton, Button, cx } from "../../paper/ui.jsx";
 import { Tick, TenBoxes } from "../../paper/marks.jsx";
 import { SECTION_LABEL, fmtPar, sectionOf, useSkill, useViewer } from "../data.js";
 import { Working } from "../drill/DrillPage.jsx";
+import { Figure } from "../drill/figures.jsx";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
@@ -93,8 +94,6 @@ function Sheet({ data, section, guest }) {
   );
 }
 
-const L = "ABCD";
-
 function TrickCard({ t }) {
   const years = t.years.length > 1 ? `${t.years[0]} to ${t.years[t.years.length - 1]}` : t.years[0];
   return (
@@ -122,7 +121,7 @@ function TrickCard({ t }) {
           {e.options ? (
             <ol className="p-trick__opts">
               {e.options.map((o, j) => (
-                <li key={j}><span className="p-trick__l">{L[j]}</span>{o}</li>
+                <li key={j}><span className="p-trick__l">{j + 1}</span>{o}</li>
               ))}
             </ol>
           ) : (
@@ -178,7 +177,16 @@ function Example({ e }) {
         </p>
       ) : (
         <>
+          {e.figure && <Figure fig={e.figure} rough={false} />}
+          {e.lead && <p className="p-qlead">{e.lead}</p>}
           <p className="p-tech__q">{e.text}</p>
+          {e.parts && (
+            <ol className="p-dq__parts">
+              {e.parts.map((t, k) => (
+                <li key={k}>{t}</li>
+              ))}
+            </ol>
+          )}
           <p className="p-tech__a">Answer: <b>{e.answer}</b></p>
         </>
       )}

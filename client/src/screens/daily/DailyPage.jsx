@@ -14,6 +14,8 @@ import { Tick, Cross, Ring } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
 import { SECTION_LABEL, fmtDay, fmtPar, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
+import { Figure } from "../drill/figures.jsx";
+import { Multi, Buckets, answerAsText } from "../drill/sets.jsx";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, statsLine, useHabit } from "../habit.js";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -188,8 +190,14 @@ function DailyItem({ n }) {
             <p className="p-qtext p-qtext--wait" aria-busy="true">Getting the question ready…</p>
           ) : (
             <>
-              <QHead prompt={q.prompt} />
+              <QHead key={`h${q.token}`} prompt={q.prompt} />
               {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={guest} />}
+              {q.format === "multi" && (
+                <Multi key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} hint="Answer both, then check. You get one try." />
+              )}
+              {q.format === "buckets" && (
+                <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} hint="Sort every statement, then check. You get one try." />
+              )}
               {q.format === "tita-number" && (
                 <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
               )}
@@ -215,7 +223,7 @@ function DailyItem({ n }) {
                   <p className={cx("p-feedback__v", ok ? "ok" : "bad")}>{ok ? "Right." : "Not quite."}</p>
                   {!guest && res.explanation && (
                     <p>
-                      {q.format !== "mcq" && !ok && <>The answer is <b>{res.answerText}</b>. </>}
+                      {(q.format === "tita-number" || q.format === "yes-no") && !ok && <>The answer is <b>{res.answerText}</b>. </>}
                       <Working parts={res.explanation} />
                     </p>
                   )}
@@ -417,8 +425,16 @@ function ReviewQuestion({ q }) {
   const prompt = q.prompt;
   return (
     <div className="p-dq">
+      {prompt.figure && <Figure fig={prompt.figure} rough={false} />}
       {prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
       <p className="p-dq__text">{prompt.text}{q.format === "tita-number" && !prompt.sentence ? " =" : ""}</p>
+      {(q.format === "multi" || q.format === "buckets") && (
+        <ol className="p-dq__parts">
+          {(prompt.questions?.map((x) => x.text) || prompt.statements).map((t, k) => (
+            <li key={k}>{t}</li>
+          ))}
+        </ol>
+      )}
       {q.format === "mcq" && (
         <ol className="p-dq__opts">
           {prompt.options.map((o, i) => (
@@ -433,7 +449,7 @@ function ReviewQuestion({ q }) {
       )}
       {q.format !== "mcq" && (
         <p className="p-dq__line">
-          {r && <>You: <b>{q.format === "yes-no" ? (r.yes ? prompt.yes : prompt.no) : r.value}</b>. </>}
+          {r && <>You: <b>{answerAsText(q.format, prompt, r)}</b>. </>}
           Answer: <b>{q.answerText}</b>
         </p>
       )}

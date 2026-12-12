@@ -157,7 +157,6 @@ function items() {
 }
 
 // ── Skill pages ──────────────────────────────────────────────────────────
-const L = "ABCD";
 
 function trickCard(skillId) {
   const code = CODE_FOR.get(skillId);
@@ -172,7 +171,8 @@ function trickCard(skillId) {
       level: LEVEL[q.lvl],
       text: stripTita(q.q),
       options: q.o,
-      answer: q.o === null ? q.a : `${L[q.a]}) ${q.o[q.a]}`,
+      // numbered like the options in a drill
+      answer: q.o === null ? q.a : `${q.o[q.a]} (option ${q.a + 1})`,
       working: [q.s],
     })),
     pyqs: t.pyq.length,

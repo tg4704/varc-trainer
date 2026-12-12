@@ -7,11 +7,21 @@
 //                response { value: "17.5" }        (typed, so a string)
 //   yes-no       prompt { text, yes, no }          answer { yes: true|false }
 //                response { yes: true|false }
+//   multi        prompt { text, questions: [{ text, options: [..] }] }   (M6)
+//                answer { indices: [..] }, response { indices: [..] }
+//                right only if every question is right (a DILR set's 2 questions)
+//   buckets      prompt { text, statements: [..], buckets: [..] }        (M6)
+//                answer { buckets: [..] }, response { buckets: [..] }
+//                each statement goes in one bucket (Must, Could, Cannot);
+//                right only if all of them are
+//
+// Any prompt can also carry a figure (prompt.figure) and option pictures
+// (prompt.optionFigs): see figures.js.
 //
 // Explanations are a list of parts: plain strings, or { hl: "..." } for the
 // line of working the client marks with the highlighter.
 
-const FORMATS = ["mcq", "tita-number", "yes-no"];
+const FORMATS = ["mcq", "tita-number", "yes-no", "multi", "buckets"];
 
 // What a typed TITA answer means as a number: allows spaces and thousands
 // commas ("10,816"), a leading minus and a decimal point. Anything else
@@ -45,14 +55,37 @@ function check(format, answer, response) {
     if (typeof response.yes !== "boolean") return { error: "Answer yes or no" };
     return { ok: response.yes === answer.yes, response: { yes: response.yes } };
   }
+  if (format === "multi") {
+    const got = response.indices;
+    const n = (answer.indices || []).length;
+    if (!n || !Array.isArray(got) || got.length !== n || !got.every((i) => Number.isInteger(i) && i >= 0 && i <= 5)) {
+      return { error: "Answer every question" };
+    }
+    return { ok: got.every((i, k) => i === answer.indices[k]), response: { indices: got }, parts: got.map((i, k) => i === answer.indices[k]) };
+  }
+  if (format === "buckets") {
+    const got = response.buckets;
+    const n = (answer.buckets || []).length;
+    if (!n || !Array.isArray(got) || got.length !== n || !got.every((b) => Number.isInteger(b) && b >= 0 && b <= 3)) {
+      return { error: "Put every statement in a box" };
+    }
+    return { ok: got.every((b, k) => b === answer.buckets[k]), response: { buckets: got }, parts: got.map((b, k) => b === answer.buckets[k]) };
+  }
   return { error: "Unknown format" };
 }
 
 // The answer as people read it, for the result screen ("289", "Not prime").
 function answerText(format, prompt, answer) {
   if (format === "mcq") return prompt.options[answer.index];
-  if (format === "tita-number") return `${formatNumber(answer.value)}${unit(prompt.suffix)}`;
+  if (format === "tita-number") {
+    // "round to the nearest whole number" items are marked within half a
+    // unit: show the whole number they asked for (the working has the rest)
+    const shown = answer.tol >= 0.5 ? Math.round(answer.value) : answer.value;
+    return `${formatNumber(shown)}${unit(prompt.suffix)}`;
+  }
   if (format === "yes-no") return answer.yes ? prompt.yes : prompt.no;
+  if (format === "multi") return answer.indices.map((i, k) => `${k + 1}. ${prompt.questions[k].options[i]}`).join("  ");
+  if (format === "buckets") return answer.buckets.map((b, k) => `${k + 1}. ${prompt.buckets[b]}`).join("  ");
   return "";
 }
 

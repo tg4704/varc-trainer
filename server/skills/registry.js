@@ -12,19 +12,30 @@
 // a bank skill once it has active items. Generators and items arrive
 // milestone by milestone (M3 QA Mental Gym, M4 Shortcuts, M6–M8 the rest).
 
-const GENERATORS = {
-  "qa-squares": require("./generators/qa-squares"),
-  "qa-primes": require("./generators/qa-primes"),
-  "qa-cubes": require("./generators/qa-cubes"),
-  "qa-fractions": require("./generators/qa-fractions"),
-  "qa-factorise": require("./generators/qa-factorise"),
-  "qa-multiply": require("./generators/qa-multiply"),
-  "qa-divisibility": require("./generators/qa-divisibility"),
-  "qa-cyclicity": require("./generators/qa-cyclicity"),
-  "qa-percent-chains": require("./generators/qa-percent-chains"),
-  "qa-powers-logs": require("./generators/qa-powers-logs"),
-  "qa-triplets": require("./generators/qa-triplets"),
-};
+// Generator modules, by skill id. The DILR ones (M6) load only once their
+// file exists, so a skill can be listed before its generator is written.
+const GENERATOR_IDS = [
+  "qa-squares", "qa-primes", "qa-cubes", "qa-fractions", "qa-factorise", "qa-multiply",
+  "qa-divisibility", "qa-cyclicity", "qa-percent-chains", "qa-powers-logs", "qa-triplets",
+  "dilr-translate", "dilr-anchor", "dilr-grid", "dilr-arrange", "dilr-certainty",
+  "dilr-minmax", "dilr-venn", "dilr-di-calc",
+];
+
+function load(id) {
+  try {
+    return require(`./generators/${id}`);
+  } catch (e) {
+    // a missing file means "not written yet"; any other error is a real bug
+    if (e.code === "MODULE_NOT_FOUND" && e.message.includes(`generators/${id}`)) return null;
+    throw e;
+  }
+}
+
+const GENERATORS = {};
+for (const id of GENERATOR_IDS) {
+  const gen = load(id);
+  if (gen) GENERATORS[id] = gen;
+}
 
 const TRICK = { kind: "bank", par: 90, mastery: { window: 10, need: 8 }, group: "Shortcuts" };
 const GYM = { kind: "levelled", group: "Mental Gym" };
@@ -67,7 +78,7 @@ const SKILLS = [
   { kind: "levelled", group: "DILR", id: "dilr-translate", name: "Translate the clue", par: 10, desc: "Turn a sentence into a rule you can use." },
   { kind: "levelled", group: "DILR", id: "dilr-anchor", name: "Find the anchor", par: 30, desc: "Spot the clue that fixes the most." },
   { kind: "levelled", group: "DILR", id: "dilr-grid", name: "Grid deduction", par: 60, desc: "Grouping and assignment, the most common CAT set." },
-  { kind: "levelled", group: "DILR", id: "dilr-arrange", name: "Arrangements", par: 60, desc: "Rows, circles and floors." },
+  { kind: "levelled", group: "DILR", id: "dilr-arrange", name: "Arrangements", par: 60, desc: "Rows and circles, facing in or out." },
   { kind: "levelled", group: "DILR", id: "dilr-certainty", name: "Cases and certainty", par: 45, desc: "Must be, could be, cannot be." },
   { kind: "levelled", group: "DILR", id: "dilr-minmax", name: "Min-max reasoning", par: 30, desc: "Find the most and the least a number can be." },
   { kind: "levelled", group: "DILR", id: "dilr-venn", name: "Venn diagrams", par: 30, desc: "Two, three and four sets." },

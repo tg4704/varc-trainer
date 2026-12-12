@@ -43,8 +43,8 @@ off" note for the skill you did last.
 
 There are two kinds of skill:
 
-- **Levelled skills** (the Mental Gym) have 5 levels, from easy to CAT-hard. Questions are made
-  fresh each time, so they never run out. You move up a level when you get 8 of your last 10 right
+- **Levelled skills** (QA's Mental Gym and the DILR skills) have 5 levels, from easy to CAT-hard.
+  Questions are made fresh each time, so they never run out. You move up a level when you get 8 of your last 10 right
   at your level, with a median time at or under par. Levels never go down.
 - **Bank skills** (Shortcuts and Spot the trick) use written questions, including reworded past CAT
   questions. You master one by getting 8 of your last 10 right (12 of 15 for some) with a median
@@ -66,7 +66,37 @@ level, with worked examples (answers folded away so you can try first). Press St
 - **The formula sheet** (`/qa/formulas`, linked from the QA page): every trick on one page with how
   to spot it and the rule, then 14 formulas worth knowing and 7 common traps.
 
-DILR and VARC pages list their skills already, marked as coming soon.
+### What DILR has today
+
+Eight levelled skills. Every puzzle is made fresh and checked by a solver, so it always has exactly
+the answer it claims (or exactly the number of cases it claims).
+
+- **Translate the clue:** read one clue ("Bela sits second to the left of Aman", "If Kavi has tea,
+  Ravi doesn't") and pick the picture or the rule that matches. The wrong options are the usual
+  misreadings: left and right swapped, "immediately" read as "somewhere", the converse of an if.
+  Level 5 is a round table with people facing out, drawn as four little tables to pick from.
+- **Find the anchor:** a puzzle with 5 to 7 clues, and you pick the clue to start with: the one that
+  pins down the most on its own. The working says how many arrangements each option leaves.
+- **Grid deduction:** grouping and assignment, CAT's most common set. People, and two or three things
+  to match them with (city, drink, subject...), from 3 people and 2 things up to 4 people with
+  either-or and if-then clues. Two questions per puzzle.
+- **Arrangements:** seating in a row of 4 up to a round table of 8 with some people facing out. Two
+  questions per puzzle from level 2.
+- **Cases and certainty:** the clues leave 2 to 4 possible arrangements, and you sort four
+  statements into Must be true, Could be true and Cannot be true.
+- **Min-max reasoning:** the most or least a number can be: sharing marbles among boxes, people in
+  order, overlaps of three sets, and averages. You type the number.
+- **Venn diagrams:** two, three and four sets, with the diagram drawn for you. Some levels ask for a
+  region that isn't fixed, so you find its least or most.
+- **DI quick calc:** a table, bar chart, line chart or pie chart, then a question: read a value,
+  percent change, compare ratios, growth rates, and questions with several steps.
+
+Puzzles come with **rough work** you can use or ignore: tap a clue to cross it off once you've used
+it, fill a grid with ticks and crosses, or write initials into the seats of a row or a round table.
+None of it is marked; only your answers are.
+
+Set selection, on the same page, comes in M7. The VARC page lists its skills already, marked as
+coming soon.
 
 ## A drill
 
@@ -79,6 +109,10 @@ Answering:
 - **Multiple choice:** press an option (or keys 1 to 4), then Check (or Enter).
 - **Typed numbers:** type and press Enter. The +/− button flips the sign on phones.
 - **Yes or no:** press the button, or Y and N.
+- **Two questions on one puzzle** (grids and arrangements): pick an answer for each, then Check.
+  Both have to be right for the question to count, and each one gets its own tick or cross.
+- **Sorting statements** (cases and certainty): put each statement under Must, Could or Cannot be
+  true, then Check. All four have to be right.
 
 Next to the question is a **rough-work pad** for scribbling with a mouse or finger. Nothing on it is
 saved. Rapid-fire rounds keep moving by themselves after a right answer.
@@ -92,8 +126,9 @@ how far you are from the next level. It suggests a skill to try next.
 ## The Daily Three
 
 Every day there's one QA, one DILR and one VARC question, the same for everyone, about 10
-minutes in all. A new set comes out at midnight IST. Until the DILR and VARC skills are written,
-all three are QA questions, and the DILR and VARC slots say so.
+minutes in all. A new set comes out at midnight IST. The DILR question comes from the DILR
+skills at level 2 or 3. Until the VARC skills are written (M8), the VARC slot borrows a QA question
+and says so.
 
 Open the Today panel and press Start on any of them. You can do them in any order, on separate
 visits. Each one gets **one try**. After you answer you see:
@@ -147,8 +182,7 @@ stamp on the screen where you earned it.
 
 These are planned and not built yet:
 
-- **DILR** (M6 and M7): puzzle skills like translating clues, finding the anchor clue, grids and
-  seating arrangements, then picking which set to attempt.
+- **Set selection** (M7): looking at whole DILR sets and picking which ones to attempt.
 - **VARC** (M8): reading and verbal skills.
 - **Progress and the leaderboard** (M9), in a menu under your initial, with Profile and Log out.
 - **Discussion** under each day's set (M10).

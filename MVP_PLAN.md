@@ -848,7 +848,7 @@ remainders) · qa-trick-geo (Geometry shortcuts).
 | **Clue library** | Typed predicates, each with 2–3 English phrasings and a mini-diagram rendering: is, is-not, same-entity, left-of, immediately-left-of, adjacent, not-adjacent, exactly-k-between, at-an-end, opposite (circular), facing, either-or (exactly one), neither-nor, if-then, count constraints |
 | **Solver** | Backtracking with propagation; counts solutions up to a cap (50) |
 | **Generator** | Random solution → candidate clues true in it → add clues until 1 solution remains (or k solutions for certainty puzzles) → remove redundant clues → rate difficulty (clue count, clue types, propagation depth / backtracks needed) |
-| **Batch mode** | Heavy generation runs **offline**: `npm run gen:dilr -- --skill dilr-grid --level 3 --count 500` writes inactive `items` (`source='generated_batch'`). Spot-check, then activate. 500 per level is effectively endless for the MVP, and the server never solves puzzles live |
+| ~~**Batch mode**~~ | **Changed in M6 (2026-12-13): puzzles are made live from a seed**, like the Mental Gym. The generator is fast enough (the slowest level averages about 50ms and its worst case is about 300ms; most items take under 2ms), and a seed is endless, so a stored batch adds nothing. `npm run gen:dilr` now prints timings per level and writes real sample items to `docs/samples/` for spot checks. Built items are cached by seed (`server/skills/itemCache.js`, 500 entries) so checking an answer never rebuilds the puzzle |
 
 All DILR skills below are levelled (L1–L5) unless marked bank.
 
@@ -888,9 +888,13 @@ All DILR skills below are levelled (L1–L5) unless marked bank.
 |---|---|---|---|
 | L1 | 3 entities × 2 categories | Direct | 60s |
 | L2 | 3×3 | | 90s |
-| L3 | 4×3 | | 120s |
-| L4 | 4×3 | With negations and either-or | 150s |
-| L5 | 5×3 | With conditionals | 180s |
+| L3 | 4×2 | | 120s |
+| L4 | 4×2 | With either-or and neither-nor | 150s |
+| L5 | 4×3 | With if-then | 180s |
+
+As built in M6. The spec had 4×3 at L3 and L4 and 5×3 at L5; those made puzzles with 10 to 14
+clues, more than a 2 to 3 minute rep can hold, so the size steps down and the clue types carry the
+difficulty instead.
 
 #### dilr-arrange: Arrangements
 
@@ -930,6 +934,10 @@ All DILR skills below are levelled (L1–L5) unless marked bank.
 
 #### dilr-venn: Venn diagrams
 
+(As built: the diagram is a figure on a `tita-number` question rather than its own format, with
+blank regions the student can fill as rough work. Four sets show as a list of regions, since a
+four-ellipse picture is hard to read at phone size.)
+
 - **Generator:** picks region counts → derives the given data (set totals, pairwise overlaps, "only
   A", "none") → asks for an unknown region or a derived total ("exactly one", "at least two").
 - `venn` format: labelled regions, optional fill, then `tita-number`.
@@ -959,6 +967,9 @@ All DILR skills below are levelled (L1–L5) unless marked bank.
 | L5 | Multi-step ("highest share of the total in year 3") | 75s |
 
 - **Approximation options** are at least 5% apart.
+- As built: tables, bars, lines and pies are figures (`prompt.figure`) on ordinary `mcq` and
+  `tita-number` questions, not formats of their own. L2's percent is typed and rounded to the
+  nearest whole number (within 0.5), since options would let you multiply back from each one.
 
 #### dilr-set-select: Set selection (bank, curated)
 
@@ -1120,7 +1131,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M3 QA Mental Gym | ✅ 2026-12-07 | All 11 generators are built, registered and playable (`server/skills/generators/`), each with a 1,000-items-per-level test, plus `contract.test.js` over every generator. Generators committed in 565674b. **Technique cards** (2026-12-07): one per skill in `server/skills/techniques.js`, level by level, with worked examples taken from the generators, shown on a new skill page at `/practice/:skillId` (`client/src/screens/skill/SkillPage.jsx`). 204 unit tests pass; checked in the browser at desktop and 375px, as a guest and as a user. **The card copy waits for your review.** Committed in 91f1e06 |
 | M4 QA Shortcuts | ✅ 2026-12-08 | The prototype's data is ported to `server/skills/tricks/prototype-data.js` and turned into bank items by `server/skills/tricks/index.js`: 202 trick questions (66 reworded PYQs and 136 practice) across the 17 trick skills, plus 253 Spot the trick questions, one per prototype question. Seeded on startup in one insert; the 5 M2 percent questions are switched off. Each trick's skill page shows how to spot it, the 3 steps and 3 worked examples with folded answers. PYQs show where they're from, and after answering, users get a link to the solved paper on Cracku (all 17 year and slot links checked). New `/qa/formulas` page, linked from the QA room. 216 unit tests pass (12 new in `tricks.test.js`). **The trick copy is the prototype's own wording and waits for your review.** Committed in 3cf4159 |
 | M5 Habit layer | ✅ 2026-12-12 | **The Daily Three:** a set per IST day, the same for everyone, picked the first time it's asked for and frozen in `daily_challenges` (`server/skills/daily.js`). One QA, one DILR and one VARC slot; until M6 and M8 the DILR and VARC slots borrow QA items and say so. No skill twice within 5 days, the least recently used skill first, levelled skills at L2 or L3 (never a rapid-fire level), bank skills at an unused medium item. Spot the trick is left out. One try per item (`daily_answers`); daily answers are saved as reps with context `daily` and count towards points but not levels or mastery. `/daily/1` to `/daily/3` ask the questions like drills; `/daily/today` and `/daily/<date>` show the set with everyone's % right and median time, and for users the question with the answer. **Streaks** are worked out from `daily_completions` and `streak_events`, never stored (`server/skills/streakMath.js`, 13 tests). **Points:** +10 for the daily, +5 if all right, +30/100/300 at 7/30/100 days once per run. **Freezes** (50 points, hold 2) are used up on a missed day automatically, but only cover days after they were bought; **repairs** (100 points) bring back yesterday. Spending needs an account. **Badges:** a code registry and `user_badges` (`server/skills/badges.js`): First rep, First daily, streak lengths, perfect month, skill master and explorer; Sprint and Mock Doctor badges are defined for M11 and M12. The guest merge carries daily answers, completed days, freeze and repair days and badges. The Today button and panel run on real data, with the points, freezes and repairs under the week strip; the login wall says what logging in keeps. `screens/demo.js` now holds only the Sprint preview (until M11). Also in this milestone: the four sign-in fixes from the 2026-12-12 answers, plus refusing Google accounts whose email Google hasn't verified. 249 unit tests and a new guest-only API test (`tests/api/daily.test.js`). Checked in the browser at desktop and 375px. Manual tests 35 to 41 in `TESTING.md` |
-| M6 DILR engine + skills | ⬜ | |
+| M6 DILR engine + skills | ✅ 2026-12-13 | **The puzzle engine** (`server/skills/dilr/`): a model of people, attribute categories and seats (a row, or a circle facing in, out or mixed), a clue library (position, left/right, immediately and k-between, ends, opposite, facing, same way, has/has-not, linked/unlinked, either-or, neither-nor, if-then, and negations), each clue with several wordings, and a solver that counts solutions up to a cap. `build()` starts from a random answer and adds true clues until the count is right (one solution, or 2 to 4 cases for certainty), then drops clues that add nothing. **Eight levelled skills**, each generated live from a seed (§5.1 changed: no offline batch): Translate the clue (seat pictures as options at L1, L2 and L5), Find the anchor (the solver counts what each clue leaves), Grid deduction (3×2 to 4×3 with if-then; sizes stepped down from the spec, see §12), Arrangements (a row of 4 to a circle of 8 with mixed facing), Cases and certainty (sort 4 statements into Must, Could, Cannot), Min-max reasoning, Venn diagrams and DI quick calc (tables, bars, lines and pies). Each has a technique card with seeded worked examples. **Two new answer formats:** `multi` (two questions on one puzzle, both must be right) and `buckets` (sort statements); each part gets its own ✓/✗, for guests too. Venn, tables and charts are **figures** on ordinary questions (`prompt.figure`, drawn in plain SVG in `client/src/screens/drill/figures.jsx`), and the grid board, seat board, struck-through clues and blank Venn regions are optional rough work that is never marked. Built items are cached by seed (`itemCache.js`, 500). The DILR daily slot now uses real DILR items. `npm run gen:dilr` prints timings and writes 2 sample items per level to `docs/samples/`. Alongside: the 17 trick pages and their working rewritten in plain sentences (same maths and answer keys; one tangent formula corrected), trick example options numbered 1 to 4 like drills. 363 unit tests, including the puzzle engine checked against brute force (`dilr/engine.test.js`: solver counts, built puzzles with no spare clue), and a new API test for set answers (`tests/api/drill.test.js`). Checked in the browser at desktop and 375px. Manual tests 42 to 51 in `TESTING.md` |
 | M7 DILR set selection | ⬜ | |
 | M8 VARC | ⬜ | |
 | M9 Progress + leaderboard | ⬜ | |
@@ -1330,4 +1341,38 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     agent doing the four sign-in fixes.
   - **Option letters in trick working** (like "Only A contains 4") don't match the numbered
     options. Left for M6's rewrite of the trick copy, which touches every working line anyway.
+- 2026-12-13: M6 DILR, calls made during the build (the user reviews these at the end):
+  - **DILR items are made live from a seed, not stored in an offline batch** (§5.1 updated). Most
+    items take under 2ms to make; the slowest level (a circle of 8 with mixed facing) averages
+    about 50ms with a worst case near 300ms, which is fine for one request. A seed never runs out,
+    so a batch of 500 adds storage and a spot-check step without adding anything a student sees.
+    `npm run gen:dilr` became a sampler: timings per level, plus real items in `docs/samples/`.
+  - **Grid sizes stepped down:** L3 is 4×2, L4 4×2 with either-or and neither-nor, L5 4×3 with
+    if-then (the spec had 4×3, 4×3 and 5×3). The bigger grids needed 10 to 14 clues, more than a
+    2 to 3 minute rep can hold; the clue types carry the difficulty instead.
+  - **Venn and charts are figures, not formats.** A figure sits on an ordinary typed or
+    multiple-choice question, so marking, the result page and the daily work unchanged. The grid
+    board and seat board are rough work that is never marked, like the scribble pad, rather than
+    answer formats. The two genuinely new answer shapes are `multi` and `buckets`.
+  - **A set question is right only if every part is right**, and each part shows its own tick or
+    cross. Guests see the per-part ticks too: that is right or wrong, not the answer.
+  - **Four-set Venn diagrams are a table of regions**, not a four-ellipse drawing, which is hard
+    to read on a phone. When a four-set question gives only counts, no table is shown.
+  - **Rounded typed answers** ("round to the nearest whole number", marked within 0.5) show as the
+    whole number on the result, like "15%", with the exact value in the working.
+  - **On phones, bar and line charts keep a 500px width and scroll sideways in their box**, so the
+    printed values stay readable for exact reads; wide grids scroll the same way with the names
+    pinned on the left.
+  - **Chart layouts avoid overlapping labels on the generator side:** a line chart whose labels
+    would collide is drawn as bars, and bars too narrow for their labels as a table. This copies
+    the renderer's sizes into `dilr-di-calc.js` (a test enforces it); if the chart drawing changes,
+    that copy needs updating.
+  - **Min-max L5 sets the average close to the top score.** The spec's example (five different
+    scores averaging 60 with a top of 90, lowest possible minimum) has no positive answer.
+  - **The trick bank's seed now updates `answer_json` too**, so a corrected answer key reaches an
+    existing database on restart, not just the wording.
+  - **Trick copy rewrite:** same maths and answers in plain sentences. The tangent shortcut was
+    wrong in the source ("∠AOB = 90° − ∠P/2"); it now reads ∠AOP = 90° − ∠P/2, so ∠AOB = 180° − ∠P.
+    The 2x/(x²+1) range solution gained a missing step. Worked-example options on trick pages are
+    numbered 1 to 4 like drills, and an answer reads "2 (option 2)".
 

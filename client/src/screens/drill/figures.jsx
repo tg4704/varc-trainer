@@ -1,0 +1,559 @@
+// Figures a question can carry (server/skills/figures.js has the spec):
+// a DILR set's setup and clues with a board to mark, tables and charts for
+// DI, Venn diagrams, and small seat pictures used as answer options.
+//
+// Everything here is drawn in plain SVG or HTML. The boards, the struck-out
+// clues and the Venn boxes are rough work: nothing on them is sent or saved,
+// and they start blank with each question (the parent keys them by token).
+import { useState } from "react";
+import { cx } from "../../paper/ui.jsx";
+
+export function Figure({ fig, rough = true }) {
+  if (!fig) return null;
+  switch (fig.kind) {
+    case "puzzle":
+      return <Puzzle fig={fig} rough={rough} />;
+    case "table":
+      return <DataTable fig={fig} />;
+    case "bars":
+      return <Bars fig={fig} />;
+    case "lines":
+      return <Lines fig={fig} />;
+    case "pie":
+      return <Pie fig={fig} />;
+    case "venn":
+      return <Venn fig={fig} rough={rough} />;
+    case "seats":
+      return <SeatPic fig={fig} />;
+    default:
+      return null;
+  }
+}
+
+// ── A DILR set ────────────────────────────────────────────────────────────
+function Puzzle({ fig, rough }) {
+  const [used, setUsed] = useState(() => new Set());
+  const toggle = (i) =>
+    setUsed((s) => {
+      const t = new Set(s);
+      t.has(i) ? t.delete(i) : t.add(i);
+      return t;
+    });
+  return (
+    <div className="p-puz">
+      <p className="p-puz__setup">{fig.setup}</p>
+      <ol className="p-puz__clues">
+        {fig.clues.map((c, i) =>
+          rough ? (
+            <li key={i}>
+              <button
+                type="button"
+                className={cx("p-puz__clue", used.has(i) && "is-used")}
+                aria-pressed={used.has(i)}
+                title={used.has(i) ? "Mark as not used yet" : "Cross off once you've used it"}
+                onClick={() => toggle(i)}
+              >
+                <span className="p-puz__n">{i + 1}</span>
+                <span className="p-puz__t">{c}</span>
+              </button>
+            </li>
+          ) : (
+            <li key={i} className="p-puz__clue">
+              <span className="p-puz__n">{i + 1}</span>
+              <span className="p-puz__t">{c}</span>
+            </li>
+          )
+        )}
+      </ol>
+      {rough && fig.clues.length > 1 && <p className="p-puz__tip">Tap a clue to cross it off once you've used it.</p>}
+      {rough && fig.board?.kind === "grid" && <GridBoard b={fig.board} />}
+      {rough && (fig.board?.kind === "row" || fig.board?.kind === "circle") && <SeatBoard b={fig.board} />}
+    </div>
+  );
+}
+
+// A tick-and-cross grid, like the one you'd draw on the rough sheet.
+const MARKS = ["", "✓", "✗"];
+function GridBoard({ b }) {
+  const [cells, setCells] = useState({});
+  const cycle = (k) => setCells((c) => ({ ...c, [k]: ((c[k] || 0) + 1) % 3 }));
+  return (
+    <div className="p-board">
+      <p className="p-board__t">Your grid <span>Tap a box once for ✓ and again for ✗. It's rough work, nothing here is checked.</span></p>
+      <div className="p-board__scroll">
+        <table className="p-gridb">
+          <thead>
+            <tr>
+              <th rowSpan={2} />
+              {b.cols.map((c) => (
+                <th key={c.name} colSpan={c.values.length} className="p-gridb__grp" scope="colgroup">{c.name}</th>
+              ))}
+            </tr>
+            <tr>
+              {b.cols.flatMap((c, ci) =>
+                c.values.map((v, vi) => (
+                  <th key={`${c.name}:${v}`} scope="col" className={cx(vi === 0 && ci > 0 && "p-gridb__edge")}>{v}</th>
+                ))
+              )}
+            </tr>
+          </thead>
+          <tbody>
+            {b.rows.map((r) => (
+              <tr key={r}>
+                <th scope="row">{r}</th>
+                {b.cols.flatMap((c, ci) =>
+                  c.values.map((v, vi) => {
+                    const k = `${r}|${c.name}|${v}`;
+                    const m = cells[k] || 0;
+                    return (
+                      <td key={k} className={cx(vi === 0 && ci > 0 && "p-gridb__edge")}>
+                        <button
+                          type="button"
+                          className={cx("p-gridb__cell", m === 1 && "is-yes", m === 2 && "is-no")}
+                          aria-label={`${r}, ${v}: ${m === 1 ? "yes" : m === 2 ? "no" : "blank"}`}
+                          onClick={() => cycle(k)}
+                        >
+                          {MARKS[m]}
+                        </button>
+                      </td>
+                    );
+                  })
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+// Seats to write initials into: a row numbered from the left, or a round
+// table with seat 1 at the bottom and the rest going clockwise.
+function SeatBoard({ b }) {
+  const [names, setNames] = useState(() => Array(b.seats).fill(""));
+  const set = (i, v) => setNames((n) => n.map((x, k) => (k === i ? v.toUpperCase().slice(0, 3) : x)));
+  const seat = (i) => (
+    <input
+      key={i}
+      className="p-seatb__in"
+      value={names[i]}
+      maxLength={3}
+      autoComplete="off"
+      aria-label={`Seat ${i + 1}`}
+      onChange={(e) => set(i, e.target.value)}
+    />
+  );
+  if (b.kind === "row") {
+    return (
+      <div className="p-board">
+        <p className="p-board__t">Your seats <span>Write initials in. It's rough work, nothing here is checked.</span></p>
+        <div className="p-seatb p-seatb--row">
+          {names.map((_, i) => (
+            <label key={i} className="p-seatb__seat">
+              {seat(i)}
+              <span>{i + 1}</span>
+            </label>
+          ))}
+        </div>
+      </div>
+    );
+  }
+  const n = b.seats;
+  return (
+    <div className="p-board">
+      <p className="p-board__t">Your table <span>Seats run clockwise, seen from above. Write initials in; nothing here is checked.</span></p>
+      <div className="p-seatb p-seatb--circle">
+        <svg viewBox="0 0 200 200" aria-hidden="true">
+          <circle cx="100" cy="100" r="54" className="p-seatb__table" />
+          <path d="M 132 124 A 36 36 0 0 1 68 124" className="p-seatb__arrow" markerEnd="url(#cw)" />
+          <text x="100" y="96" className="p-seatb__cw">clockwise</text>
+          <defs>
+            <marker id="cw" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 z" fill="currentColor" />
+            </marker>
+          </defs>
+        </svg>
+        {names.map((_, i) => {
+          const [x, y] = clockPos(i, n, 41);
+          return (
+            <span key={i} className="p-seatb__abs" style={{ left: `${50 + x}%`, top: `${50 + y}%` }}>
+              {seat(i)}
+            </span>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+// Seat i of n round a table, seat 0 at the bottom, going clockwise on screen.
+// Returns an offset from the centre, in whatever unit r is.
+function clockPos(i, n, r) {
+  const a = Math.PI + (2 * Math.PI * i) / n; // clock angle from 12 o'clock
+  return [r * Math.sin(a), -r * Math.cos(a)];
+}
+
+// ── A seat picture, for answer options ────────────────────────────────────
+export function SeatPic({ fig }) {
+  const who = {};
+  for (const [k, v] of Object.entries(fig.at)) who[v] = k;
+  if (fig.shape === "row") {
+    const w = 34;
+    const width = fig.n * w + 4;
+    return (
+      <span className="p-seatpic">
+        <svg viewBox={`0 0 ${width} 36`} width={Math.min(width, 260)} aria-hidden="true">
+          {Array.from({ length: fig.n }, (_, i) => {
+            const x = 2 + i * w;
+            const name = who[i];
+            const dots = fig.gaps && !name;
+            return (
+              <g key={i}>
+                {name ? (
+                  <>
+                    <rect x={x + 2} y="3" width={w - 4} height="30" rx="5" className="p-seatpic__seat" />
+                    <text x={x + w / 2} y="23" className="p-seatpic__name">{name}</text>
+                  </>
+                ) : dots ? (
+                  <text x={x + w / 2} y="23" className="p-seatpic__gap">…</text>
+                ) : (
+                  <line x1={x + 8} x2={x + w - 8} y1="26" y2="26" className="p-seatpic__empty" />
+                )}
+              </g>
+            );
+          })}
+        </svg>
+        {fig.either && <span className="p-seatpic__note">either way round</span>}
+      </span>
+    );
+  }
+  const n = fig.n;
+  return (
+    <span className="p-seatpic">
+      <svg viewBox="0 0 120 120" width="112" aria-hidden="true">
+        <circle cx="60" cy="60" r="28" className="p-seatpic__table" />
+        {Array.from({ length: n }, (_, i) => {
+          const [x, y] = clockPos(i, n, 44);
+          const name = who[i];
+          const out = fig.facing?.[name] === "out";
+          const [fx, fy] = clockPos(i, n, out ? 60 : 26);
+          return (
+            <g key={i}>
+              {name ? (
+                <>
+                  <line x1={60 + x} y1={60 + y} x2={60 + fx} y2={60 + fy} className="p-seatpic__face" />
+                  <circle cx={60 + x} cy={60 + y} r="11" className="p-seatpic__seat" />
+                  <text x={60 + x} y={60 + y + 4.5} className="p-seatpic__name">{name}</text>
+                </>
+              ) : (
+                <circle cx={60 + x} cy={60 + y} r="3" className="p-seatpic__dot" />
+              )}
+            </g>
+          );
+        })}
+      </svg>
+    </span>
+  );
+}
+
+// ── DI: tables and charts ─────────────────────────────────────────────────
+const fmt = (v) => (typeof v === "number" ? v.toLocaleString("en-IN") : v);
+
+function DataTable({ fig }) {
+  return (
+    <figure className="p-fig">
+      <div className="p-board__scroll">
+        <table className="p-dtable">
+          {fig.title && <caption>{fig.title}</caption>}
+          <thead>
+            <tr>
+              {fig.cols.map((c, i) => (
+                <th key={i} scope="col">{c}</th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {fig.rows.map((r, i) => (
+              <tr key={i}>
+                {r.map((c, j) =>
+                  j === 0 ? (
+                    <th key={j} scope="row">{c}</th>
+                  ) : (
+                    <td key={j} className={typeof c === "number" ? "is-num" : undefined}>{fmt(c)}</td>
+                  )
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {fig.note && <figcaption>{fig.note}</figcaption>}
+    </figure>
+  );
+}
+
+const SERIES = ["var(--pen)", "var(--qa)", "var(--stamp)", "var(--violet)", "var(--graphite)"];
+
+// A scale from 0 to a round number above the largest value.
+function scale(max) {
+  if (max <= 0) return { top: 1, step: 1 };
+  const raw = max / 4;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw);
+  return { top: Math.ceil(max / step) * step, step };
+}
+
+function Legend({ series }) {
+  if (series.length < 2) return null;
+  return (
+    <p className="p-legend">
+      {series.map((s, i) => (
+        <span key={s.name}><i style={{ background: SERIES[i] }} />{s.name}</span>
+      ))}
+    </p>
+  );
+}
+
+function Axes({ fig, W, H, L, B, top, step, children }) {
+  const ticks = [];
+  for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
+  const y = (v) => H - B - ((H - B - 12) * v) / top;
+  return (
+    <>
+      {ticks.map((t) => (
+        <g key={t}>
+          <line x1={L} x2={W - 6} y1={y(t)} y2={y(t)} className="p-chart__grid" />
+          <text x={L - 6} y={y(t) + 4} className="p-chart__tick" textAnchor="end">{fmt(Math.round(t * 100) / 100)}</text>
+        </g>
+      ))}
+      {children(y)}
+      <line x1={L} x2={W - 6} y1={H - B} y2={H - B} className="p-chart__axis" />
+      {fig.unit && <text x={L} y="10" className="p-chart__unit">{fig.unit}</text>}
+    </>
+  );
+}
+
+function Bars({ fig }) {
+  const W = 560, H = 280, L = 52, B = 34;
+  const max = Math.max(...fig.series.flatMap((s) => s.values));
+  const { top, step } = scale(max);
+  const gw = (W - L - 10) / fig.cats.length;
+  const bw = Math.min(40, (gw - 14) / fig.series.length);
+  return (
+    <figure className="p-fig">
+      {fig.title && <figcaption className="p-fig__t">{fig.title}</figcaption>}
+      <div className="p-chart__wrap">
+      <svg viewBox={`0 0 ${W} ${H}`} className="p-chart" role="img" aria-label={chartLabel(fig)}>
+        <Axes fig={fig} W={W} H={H} L={L} B={B} top={top} step={step}>
+          {(y) =>
+            fig.cats.map((c, ci) => {
+              const gx = L + 5 + ci * gw + (gw - bw * fig.series.length) / 2;
+              return (
+                <g key={c}>
+                  {fig.series.map((s, si) => {
+                    const v = s.values[ci];
+                    const x = gx + si * bw;
+                    return (
+                      <g key={s.name}>
+                        <rect x={x + 1} y={y(v)} width={bw - 2} height={y(0) - y(v)} fill={SERIES[si]} className="p-chart__bar" />
+                        <text x={x + bw / 2} y={y(v) - 4} className="p-chart__val" textAnchor="middle">{fmt(v)}</text>
+                      </g>
+                    );
+                  })}
+                  <text x={L + 5 + ci * gw + gw / 2} y={H - B + 18} className="p-chart__cat" textAnchor="middle">{c}</text>
+                </g>
+              );
+            })
+          }
+        </Axes>
+      </svg>
+      </div>
+      <Legend series={fig.series} />
+    </figure>
+  );
+}
+
+function Lines({ fig }) {
+  const W = 560, H = 280, L = 52, B = 34;
+  const max = Math.max(...fig.series.flatMap((s) => s.values));
+  const { top, step } = scale(max);
+  const gw = (W - L - 30) / (fig.cats.length - 1 || 1);
+  const x = (i) => L + 15 + i * gw;
+  return (
+    <figure className="p-fig">
+      {fig.title && <figcaption className="p-fig__t">{fig.title}</figcaption>}
+      <div className="p-chart__wrap">
+      <svg viewBox={`0 0 ${W} ${H}`} className="p-chart" role="img" aria-label={chartLabel(fig)}>
+        <Axes fig={fig} W={W} H={H} L={L} B={B} top={top} step={step}>
+          {(y) => (
+            <>
+              {fig.series.map((s, si) => (
+                <g key={s.name}>
+                  <polyline points={s.values.map((v, i) => `${x(i)},${y(v)}`).join(" ")} stroke={SERIES[si]} className="p-chart__line" />
+                  {s.values.map((v, i) => (
+                    <g key={i}>
+                      <circle cx={x(i)} cy={y(v)} r="3.5" fill={SERIES[si]} />
+                      <text x={x(i)} y={y(v) - 8} className="p-chart__val" textAnchor="middle">{fmt(v)}</text>
+                    </g>
+                  ))}
+                </g>
+              ))}
+              {fig.cats.map((c, i) => (
+                <text key={c} x={x(i)} y={H - B + 18} className="p-chart__cat" textAnchor="middle">{c}</text>
+              ))}
+            </>
+          )}
+        </Axes>
+      </svg>
+      </div>
+      <Legend series={fig.series} />
+    </figure>
+  );
+}
+
+function Pie({ fig }) {
+  const total = fig.slices.reduce((a, s) => a + s.value, 0);
+  const R = 92, cx0 = 130, cy0 = 120;
+  let at = 0;
+  const parts = fig.slices.map((s, i) => {
+    const a0 = (at / total) * 2 * Math.PI;
+    at += s.value;
+    const a1 = (at / total) * 2 * Math.PI;
+    const p = (a, r = R) => [cx0 + r * Math.sin(a), cy0 - r * Math.cos(a)];
+    const [x0, y0] = p(a0);
+    const [x1, y1] = p(a1);
+    const [lx, ly] = p((a0 + a1) / 2, R * 0.64);
+    const big = a1 - a0 > Math.PI ? 1 : 0;
+    const d = fig.slices.length === 1 ? "" : `M${cx0},${cy0} L${x0},${y0} A${R},${R} 0 ${big} 1 ${x1},${y1} Z`;
+    const share = (100 * s.value) / total;
+    return { s, d, lx, ly, share, fill: PIE[i % PIE.length] };
+  });
+  const label = (pt) => (fig.unit === "%" ? `${fmt(pt.s.value)}%` : fig.unit ? `${fmt(pt.s.value)}` : `${Math.round(pt.share * 10) / 10}%`);
+  return (
+    <figure className="p-fig">
+      {fig.title && <figcaption className="p-fig__t">{fig.title}</figcaption>}
+      <div className="p-pie">
+        <svg viewBox="0 0 260 240" className="p-chart p-chart--pie" role="img" aria-label={chartLabel(fig)}>
+          {parts.map((pt) => (
+            <path key={pt.s.name} d={pt.d} fill={pt.fill} className="p-chart__slice" />
+          ))}
+          {parts.map((pt) => (
+            <text key={pt.s.name} x={pt.lx} y={pt.ly + 4} className="p-chart__plab" textAnchor="middle">{label(pt)}</text>
+          ))}
+        </svg>
+        <ul className="p-legend p-legend--col">
+          {parts.map((pt) => (
+            <li key={pt.s.name}><i style={{ background: pt.fill }} />{pt.s.name}</li>
+          ))}
+        </ul>
+      </div>
+      {fig.unit && fig.unit !== "%" && <p className="p-qhint">Values in {fig.unit}.</p>}
+    </figure>
+  );
+}
+const PIE = ["#2342A0", "#2B6E4A", "#AE2329", "#563F8E", "#B8862B", "#3A3E44", "#3D8FA8", "#8A5A2B"];
+
+// A screen reader gets the numbers as text.
+function chartLabel(fig) {
+  if (fig.kind === "pie") return `${fig.title ? `${fig.title}. ` : ""}${fig.slices.map((s) => `${s.name} ${fmt(s.value)}`).join(", ")}`;
+  const per = fig.series.map((s) => `${s.name}: ${fig.cats.map((c, i) => `${c} ${fmt(s.values[i])}`).join(", ")}`);
+  return `${fig.title ? `${fig.title}. ` : ""}${fig.unit ? `In ${fig.unit}. ` : ""}${per.join(". ")}`;
+}
+
+// ── Venn diagrams ─────────────────────────────────────────────────────────
+// Where each region's number sits, as % of the picture, for 2 and 3 sets.
+const VENN = {
+  2: {
+    box: [400, 250],
+    circles: [[150, 130, 98], [250, 130, 98]],
+    labels: [[95, 22, "end"], [305, 22, "start"]],
+    regions: { 0: [100, 130], 1: [300, 130], "01": [200, 130], out: [365, 232] },
+  },
+  3: {
+    box: [400, 360],
+    circles: [[155, 135, 98], [245, 135, 98], [200, 213, 98]],
+    labels: [[92, 30, "end"], [308, 30, "start"], [312, 318, "start"]],
+    regions: { 0: [112, 105], 1: [288, 105], 2: [200, 268], "01": [200, 88], "02": [140, 205], "12": [260, 205], "012": [200, 160], out: [365, 345] },
+  },
+};
+
+function Venn({ fig, rough }) {
+  const n = fig.sets.length;
+  const L = VENN[n];
+  const [typed, setTyped] = useState({});
+  if (!L) return <VennList fig={fig} />;
+  const [w, h] = L.box;
+  const pct = ([x, y]) => ({ left: `${(100 * x) / w}%`, top: `${(100 * y) / h}%` });
+  const regionName = (k) =>
+    k === "out" ? `none of ${fig.sets.join(", ")}` : [...k].map((c) => fig.sets[Number(c)]).join(" and ") + (k.length < n ? " only" : "");
+  return (
+    <figure className="p-fig">
+      <div className="p-venn" style={{ aspectRatio: `${w} / ${h}` }}>
+        <svg viewBox={`0 0 ${w} ${h}`} aria-hidden="true">
+          <rect x="1" y="1" width={w - 2} height={h - 2} className="p-venn__box" />
+          {L.circles.map(([x, y, r], i) => (
+            <circle key={i} cx={x} cy={y} r={r} className="p-venn__c" style={{ stroke: SERIES[i] }} />
+          ))}
+          {L.labels.map(([x, y, anchor], i) => (
+            <text key={i} x={x} y={y} textAnchor={anchor} className="p-venn__lab" style={{ fill: SERIES[i] }}>{fig.sets[i]}</text>
+          ))}
+        </svg>
+        {Object.entries(L.regions).map(([k, pos]) => {
+          const v = fig.values?.[k];
+          if (v !== undefined) {
+            return (
+              <span key={k} className="p-venn__v" style={pct(pos)} aria-label={`${regionName(k)}: ${v}`}>{fmt(v)}</span>
+            );
+          }
+          if (!rough) return null;
+          return (
+            <input
+              key={k}
+              className="p-venn__in"
+              style={pct(pos)}
+              inputMode="numeric"
+              maxLength={4}
+              aria-label={`Your note for ${regionName(k)}`}
+              value={typed[k] || ""}
+              onChange={(e) => setTyped((t) => ({ ...t, [k]: e.target.value.replace(/[^0-9a-z?]/gi, "") }))}
+            />
+          );
+        })}
+      </div>
+      <figcaption>
+        {fig.total !== undefined && <>Total {fmt(fig.total)}. </>}
+        {rough && <span className="p-qhint">The empty boxes are for your own working; nothing in them is checked.</span>}
+      </figcaption>
+    </figure>
+  );
+}
+
+// Four sets don't draw well as circles: list the known regions instead.
+function VennList({ fig }) {
+  // four sets: a table of regions, the ones in a single set first, then
+  // pairs, threes and all of them, with "none" last
+  const list = (names) => (names.length < 2 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
+  const name = (k) =>
+    k === "out" ? "None of them" : k.length === fig.sets.length ? `All ${fig.sets.length}` : `${list([...k].map((c) => fig.sets[Number(c)]))} only`;
+  const order = (k) => (k === "out" ? 99 : k.length);
+  const rows = Object.entries(fig.values || {}).sort(([a], [b]) => order(a) - order(b) || a.localeCompare(b));
+  // a question built from counts only gives a region or two, which its
+  // wording already says; a table of them would just repeat it
+  if (rows.length < 4) return null;
+  return (
+    <figure className="p-fig">
+      <table className="p-dtable p-vennlist">
+        <tbody>
+          {rows.map(([k, v]) => (
+            <tr key={k}>
+              <th scope="row">{name(k)}</th>
+              <td className="is-num">{fmt(v)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {fig.total !== undefined && <figcaption>Total {fmt(fig.total)}.</figcaption>}
+    </figure>
+  );
+}

@@ -8,15 +8,19 @@
 // questions per skill, or one round of 10 for rapid fire (D6); then the
 // result screen offers the login wall.
 //
-// Formats built so far: mcq, tita-number (typed numbers) and yes-no. The
-// question parts (QHead, Mcq, Tita, YesNo, RoughPad) are exported for the
-// Daily Three, which asks its questions the same way.
+// Formats: mcq (with option pictures for seat diagrams), tita-number (typed
+// numbers), yes-no, and from M6 the DILR set's multi and buckets (sets.jsx).
+// A question can carry a figure (figures.jsx): a DILR set, a table, a chart
+// or a Venn diagram. The question parts (QHead, Mcq, Tita, YesNo, RoughPad)
+// are exported for the Daily Three, which asks its questions the same way.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
+import { Figure, SeatPic } from "./figures.jsx";
+import { Multi, Buckets } from "./sets.jsx";
 import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
@@ -181,6 +185,7 @@ function Round({ info, section, guest }) {
         timeMs: r.timeMs,
         par: q.par,
         points: r.points,
+        parts: r.parts,
         answerText: r.answerText,
         explanation: r.explanation,
       });
@@ -273,8 +278,10 @@ function Round({ info, section, guest }) {
             <p className="p-qtext p-qtext--wait" aria-busy="true">Getting a question ready…</p>
           ) : (
             <>
-              <QHead prompt={q.prompt} />
+              <QHead key={`h${q.token}`} prompt={q.prompt} />
               {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={guest} />}
+              {q.format === "multi" && <Multi key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
+              {q.format === "buckets" && <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
               {q.format === "tita-number" && (
                 <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
               )}
@@ -328,11 +335,14 @@ function Round({ info, section, guest }) {
 }
 
 // Above the question: what to do with it (Spot the trick asks you to name
-// the trick, not solve it) and, for a past CAT question, where it's from.
+// the trick, not solve it), for a past CAT question where it's from, and the
+// figure it's about (a DILR set's clues, a chart). Key it by the question's
+// token so the figure's rough work starts blank.
 export function QHead({ prompt }) {
-  if (!prompt.lead && !prompt.src) return null;
+  if (!prompt.lead && !prompt.src && !prompt.figure) return null;
   return (
     <>
+      {prompt.figure && <Figure fig={prompt.figure} />}
       {prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
       {prompt.src && <p className="p-qsrc">From {prompt.src.ref}, reworded.</p>}
     </>
@@ -342,10 +352,11 @@ export function QHead({ prompt }) {
 export function Mcq({ q, picked, setPicked, res, phase, guest }) {
   const checked = phase === "checked";
   const ok = res?.correct;
+  const pics = q.prompt.optionFigs;
   return (
     <>
-      <p className="p-qtext">{q.prompt.text}</p>
-      <div className="p-opts" role="group" aria-label="Options">
+      <p className={cx("p-qtext", (q.prompt.figure || q.prompt.lead) && "p-qtext--sm")}>{q.prompt.text}</p>
+      <div className={cx("p-opts", pics && "p-opts--pics")} role="group" aria-label="Options">
         {q.prompt.options.map((text, i) => {
           // the right option is only shown to users (D5); a guest who picks
           // wrong sees the cross and nothing else
@@ -362,7 +373,14 @@ export function Mcq({ q, picked, setPicked, res, phase, guest }) {
               onClick={() => setPicked(i)}
             >
               <span className="p-opt__k">{i + 1}</span>
-              {text}
+              {pics ? (
+                <span className="p-opt__pic">
+                  <SeatPic fig={pics[i]} />
+                  <span className="p-opt__cap">{text}</span>
+                </span>
+              ) : (
+                text
+              )}
               {showRight && <span className="p-opt__mark"><Tick fresh label={i === picked ? "Your answer, right" : "The right answer"} /></span>}
               {wrong && <span className="p-opt__mark"><Cross fresh label="Your answer, wrong" /></span>}
             </button>

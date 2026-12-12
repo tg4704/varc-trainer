@@ -2,8 +2,8 @@ const test = require("node:test");
 const assert = require("node:assert/strict");
 const { FORMATS, check, answerText, parseTypedNumber } = require("./formats");
 
-test("FORMATS lists the three M2 formats", () => {
-  assert.deepEqual([...FORMATS].sort(), ["mcq", "tita-number", "yes-no"]);
+test("FORMATS lists the M2 formats and the two DILR ones", () => {
+  assert.deepEqual(FORMATS, ["mcq", "tita-number", "yes-no", "multi", "buckets"]);
 });
 
 // ── parseTypedNumber ──
@@ -153,6 +153,38 @@ test("a missing or non-object response is an error for every format", () => {
   }
 });
 
+// ── multi and buckets (M6) ──
+
+test("multi: right only when every question is right, with a mark per part", () => {
+  const answer = { indices: [2, 0] };
+  assert.deepEqual(check("multi", answer, { indices: [2, 0] }), { ok: true, response: { indices: [2, 0] }, parts: [true, true] });
+  assert.deepEqual(check("multi", answer, { indices: [2, 1] }).parts, [true, false]);
+  assert.equal(check("multi", answer, { indices: [2, 1] }).ok, false);
+});
+
+test("multi: a missing or extra answer is an error", () => {
+  const answer = { indices: [2, 0] };
+  for (const indices of [[2], [2, 0, 1], [2, "0"], [2, -1], [2, 1.5], "20"]) {
+    assert.ok(check("multi", answer, { indices }).error, JSON.stringify(indices));
+  }
+});
+
+test("buckets: right only when every statement is in its box", () => {
+  const answer = { buckets: [0, 2, 1, 1] };
+  assert.equal(check("buckets", answer, { buckets: [0, 2, 1, 1] }).ok, true);
+  const r = check("buckets", answer, { buckets: [0, 2, 1, 0] });
+  assert.equal(r.ok, false);
+  assert.deepEqual(r.parts, [true, true, true, false]);
+  for (const buckets of [[0, 2, 1], [0, 2, 1, 4], [0, 2, 1, null]]) assert.ok(check("buckets", answer, { buckets }).error);
+});
+
+test("answerText: multi and buckets list each part", () => {
+  const p = { questions: [{ text: "a", options: ["x", "y"] }, { text: "b", options: ["p", "q"] }] };
+  assert.equal(answerText("multi", p, { indices: [1, 0] }), "1. y  2. p");
+  const b = { statements: ["s", "t"], buckets: ["Must be true", "Could be true", "Cannot be true"] };
+  assert.equal(answerText("buckets", b, { buckets: [2, 0] }), "1. Cannot be true  2. Must be true");
+});
+
 // ── answerText ──
 test("answerText: mcq gives the option text", () => {
   const prompt = { text: "Which?", options: ["3/8", "3/7", "5/12", "1/3"] };
@@ -178,4 +210,10 @@ test("answerText: yes-no gives the prompt's own label", () => {
 
 test("answerText: unknown format gives an empty string", () => {
   assert.equal(answerText("essay", { text: "x" }, { value: 1 }), "");
+});
+
+test("a rounded answer shows as the whole number asked for", () => {
+  const { answerText } = require("./formats");
+  assert.equal(answerText("tita-number", { suffix: "%" }, { value: 6.666666, tol: 0.5 }), "7%");
+  assert.equal(answerText("tita-number", { suffix: "%" }, { value: 14.29, tol: 0.01 }), "14.29%");
 });

@@ -15,7 +15,8 @@ const db = require("../db");
 const { identify, requireOwner, ownerCols, ownerWhere } = require("../lib/owner");
 const { validateBody, z } = require("../lib/validate");
 const repToken = require("../lib/repToken");
-const { makeRng, newSeed } = require("../lib/rng");
+const { newSeed } = require("../lib/rng");
+const { generateItem } = require("../skills/itemCache");
 const { getSkill, generatorFor, parFor, isRapid, guestLimit } = require("../skills/registry");
 const { check, answerText } = require("../skills/formats");
 const { pickItem } = require("../skills/bank");
@@ -38,6 +39,9 @@ const answerSchema = z.object({
     index: z.number().int().optional(),
     value: z.union([z.string().max(40), z.number()]).optional(),
     yes: z.boolean().optional(),
+    // a DILR set's questions, or a statement-sorting item's boxes (M6)
+    indices: z.array(z.number().int()).max(6).optional(),
+    buckets: z.array(z.number().int()).max(8).optional(),
   }),
   timeMs: z.number().int().min(0).max(24 * 60 * 60 * 1000).optional(),
 });
@@ -57,7 +61,7 @@ async function rebuild(p) {
   }
   const gen = generatorFor(p.s);
   if (!gen || !p.l || p.r == null) return null;
-  return gen.generate(p.l, makeRng(p.r));
+  return generateItem(gen, p.l, p.r);
 }
 
 const solution = (item) => ({
@@ -89,7 +93,7 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
       let seed;
       for (let tries = 0; tries < 12; tries++) {
         seed = newSeed();
-        item = gen.generate(level, makeRng(seed));
+        item = generateItem(gen, level, seed);
         if (!avoid.has(item.key)) break;
       }
       payload = { s: skill.id, l: level, r: seed, i: null, c: "practice" };
@@ -171,6 +175,9 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       points: earned,
       badges: newBadges,
     };
+    // which parts of a several-part item were right: guests get this too,
+    // it's right or wrong per part, not the answer
+    if (result.parts) body.parts = result.parts;
     if (owner.kind === "user") Object.assign(body, solution(item));
     res.json(body);
   } catch (e) {

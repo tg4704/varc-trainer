@@ -10,7 +10,8 @@
     "test": "node --test --test-concurrency=1 $(find tests/api -name '*.test.js')",
     "test:unit": "NODE_ENV=test node --test $(find server -name '*.test.js' -not -path '*/node_modules/*')",
     "test:e2e": "playwright test",
-    "smoke": "node --test --test-concurrency=1 $(find tests/api -name '*.test.js')"
+    "smoke": "node --test --test-concurrency=1 $(find tests/api -name '*.test.js')",
+    "gen:dilr": "node server/skills/dilr/sample.js"
   },
   "dependencies": {
     "@logtail/node": "^0.4.21",
