@@ -44,6 +44,7 @@ import Room from "./screens/rooms/Room.jsx";
 import DrillPage from "./screens/drill/DrillPage.jsx";
 import SkillPage from "./screens/skill/SkillPage.jsx";
 import FormulasPage from "./screens/formulas/FormulasPage.jsx";
+import DailyPage from "./screens/daily/DailyPage.jsx";
 import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import Placeholder from "./screens/Placeholder.jsx";
@@ -168,7 +169,8 @@ function AppShell() {
         {/* the skill list now lives in the section rooms; the daily and the
             Sprint in the top bar's Today panel; Mock Doctor's home is open */}
         <Route path="/practice" element={<Navigate to="/" replace />} />
-        <Route path="/daily" element={<Navigate to="/" replace />} />
+        <Route path="/daily" element={<Navigate to="/daily/today" replace />} />
+        <Route path="/daily/:key" element={<DailyPage />} />
         <Route path="/mocks" element={<Navigate to="/" replace />} />
       </Route>
 

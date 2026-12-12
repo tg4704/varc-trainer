@@ -14,12 +14,13 @@ async function loadRows(owner, skillIds) {
   const params = skillIds ? [w.param, skillIds] : [w.param];
   const [levels, recent, totals, days] = await Promise.all([
     db.all(`SELECT skill_id, level, unlocked_level, mastered_at FROM user_skills WHERE ${w.sql} ${only}`, params),
-    // newest first, the last 15 at each level of each skill
+    // newest first, the last 15 practice answers at each level of each skill
+    // (daily and Sprint answers count in the totals, not towards levels)
     db.all(
       `SELECT skill_id, level, is_correct, time_ms FROM (
          SELECT skill_id, level, is_correct, time_ms,
                 ROW_NUMBER() OVER (PARTITION BY skill_id, COALESCE(level, 0) ORDER BY id DESC) AS rn
-         FROM reps WHERE ${w.sql} ${only}
+         FROM reps WHERE ${w.sql} ${only} AND context = 'practice'
        ) x WHERE rn <= ${RECENT} ORDER BY skill_id, level, rn`,
       params
     ),

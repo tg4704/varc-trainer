@@ -17,7 +17,12 @@ const {
 const { SECRET } = require("../lib/secret");
 const { uniqueUsername } = require("../lib/usernames");
 const { mergeFromRequest, mergeGuestIntoUser } = require("../skills/merge");
-const { isGuestId } = require("../lib/owner");
+const { parseCookies } = require("../lib/cookies");
+const {
+  STATE_TTL_MS, NONCE_COOKIE, BIND_COOKIE, EXCHANGE_CODE_TTL_SEC,
+  newNonce, makeOAuthState, verifyOAuthState, nonceMatches, nonceCookieOptions,
+  bindCookieOptions, newExchangeCode, hashExchangeCode, isExchangeCode, bindMatches,
+} = require("../lib/oauthState");
 
 // ── Google OAuth config ───────────────────────────────────────────────────────
 const GOOGLE_CLIENT_ID     = process.env.GOOGLE_CLIENT_ID;
@@ -25,45 +30,8 @@ const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET;
 const FRONTEND_URL = (process.env.FRONTEND_URL || "http://localhost:5173").replace(/\/$/, "");
 const BACKEND_URL  = (process.env.BACKEND_URL  || "http://localhost:3001").replace(/\/$/, "");
 
-// Stateless CSRF state, signed so it can't be altered on the way through
-// Google: base64url(JSON { t: time, g: guest id, p: path to return to }) +
-// "." + HMAC. Carrying the guest id is how a guest's progress follows them
-// into the account (MVP_PLAN.md §3.16); carrying the path is how they land
-// back where they were.
-const stateKey = crypto.createHash("sha256").update(`graspr-oauth-state:${SECRET}`).digest();
-const signState = (body) => crypto.createHmac("sha256", stateKey).update(body).digest("base64url");
-
-// Same-site paths only, so nobody can use the round trip to send a user to
-// another site.
-function safePath(p) {
-  return typeof p === "string" && p.length <= 300 && p.startsWith("/") && !p.startsWith("//") && !p.includes("\\")
-    ? p
-    : null;
-}
-
-function makeOAuthState({ guestId, then } = {}) {
-  const body = Buffer.from(JSON.stringify({
-    t: Date.now(),
-    g: isGuestId(guestId) ? guestId.toLowerCase() : null,
-    p: safePath(then),
-  })).toString("base64url");
-  return `${body}.${signState(body)}`;
-}
-
-// Returns the payload, or null if it's forged, malformed or over 10 minutes old.
-function verifyOAuthState(state) {
-  if (typeof state !== "string" || state.length > 1000) return null;
-  const dot = state.lastIndexOf(".");
-  if (dot < 1) return null;
-  const body = state.slice(0, dot);
-  const given = Buffer.from(state.slice(dot + 1));
-  const want = Buffer.from(signState(body));
-  if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) return null;
-  let p;
-  try { p = JSON.parse(Buffer.from(body, "base64url").toString("utf8")); } catch { return null; }
-  if (!p || typeof p.t !== "number" || Date.now() - p.t > 10 * 60 * 1000) return null;
-  return p;
-}
+// The OAuth state, its browser-binding nonce and the one-time exchange code
+// live in lib/oauthState.js (pure, unit tested). See the comment there.
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -417,7 +385,11 @@ router.get("/google", (req, res) => {
   if (!GOOGLE_CLIENT_ID) {
     return res.status(503).json({ error: "Google OAuth is not configured on this server." });
   }
-  const state  = makeOAuthState({ guestId: req.query.guest, then: req.query.then });
+  // Tie this sign-in to this browser: the nonce goes into the signed state
+  // and into a cookie only this browser holds; the callback needs both.
+  const nonce  = newNonce();
+  res.cookie(NONCE_COOKIE, nonce, { ...nonceCookieOptions(), maxAge: STATE_TTL_MS });
+  const state  = makeOAuthState({ guestId: req.query.guest, then: req.query.then, nonce });
   const params = new URLSearchParams({
     client_id:     GOOGLE_CLIENT_ID,
     redirect_uri:  `${BACKEND_URL}/api/auth/google/callback`,
@@ -434,11 +406,22 @@ router.get("/google", (req, res) => {
 router.get("/google/callback", async (req, res) => {
   const { code, state, error } = req.query;
 
+  // The nonce cookie is good for one callback whatever happens next.
+  const cookieNonce = parseCookies(req.headers.cookie)[NONCE_COOKIE];
+  res.clearCookie(NONCE_COOKIE, nonceCookieOptions());
+
   if (error === "access_denied") {
     return res.redirect(`${FRONTEND_URL}/login?error=google_cancelled`);
   }
   const st = verifyOAuthState(state);
   if (!st) {
+    return res.redirect(`${FRONTEND_URL}/login?error=google_state_invalid`);
+  }
+  // A state minted in another browser (or a cookie that has expired) fails
+  // here, so nobody can finish their own Google sign-in in someone else's
+  // browser and leave them logged in as the attacker.
+  if (!nonceMatches(st.n, cookieNonce)) {
+    console.warn("[google oauth] state nonce did not match the browser's cookie", { hasCookie: !!cookieNonce });
     return res.redirect(`${FRONTEND_URL}/login?error=google_state_invalid`);
   }
   if (!code) {
@@ -471,9 +454,19 @@ router.get("/google/callback", async (req, res) => {
     const gUser = await profileRes.json();
     const { id: googleId, email, name } = gUser;
 
-    if (!googleId || !email) {
+    if (!googleId || !email || typeof email !== "string") {
       return res.redirect(`${FRONTEND_URL}/login?error=google_no_email`);
     }
+    // Google accounts can carry an email Google never checked (a work
+    // address typed in at sign-up). Linking by an unchecked email would let
+    // someone take over the Graspr account that owns it, so it's refused.
+    // (oauth2/v2/userinfo calls the flag verified_email.)
+    if (gUser.verified_email !== true && gUser.email_verified !== true) {
+      return res.redirect(`${FRONTEND_URL}/login?error=google_unverified`);
+    }
+    // Emails match ignoring case, the same as the email-code route, so
+    // Riya@Gmail.com from Google finds the account riya@gmail.com made.
+    const emailLower = email.trim().toLowerCase();
 
     // 3. Find or create user
     let user = await db.get("SELECT * FROM users WHERE google_id = $1", [googleId]);
@@ -481,7 +474,7 @@ router.get("/google/callback", async (req, res) => {
 
     if (!user) {
       // Check if email is already registered → link accounts
-      user = await db.get("SELECT * FROM users WHERE email = $1", [email]);
+      user = await db.get("SELECT * FROM users WHERE LOWER(email) = $1 ORDER BY id LIMIT 1", [emailLower]);
       if (user) {
         await db.run(
           "UPDATE users SET google_id = $1, email_verified = 1 WHERE id = $2",
@@ -491,11 +484,11 @@ router.get("/google/callback", async (req, res) => {
         // New user. The username comes from their Google name and can be
         // changed in Profile; the consent line under the sign-in buttons is
         // their agreement to the Terms (§3.16), so it's stamped now.
-        const username = await uniqueUsername(name || email.split("@")[0], { digits: false });
+        const username = await uniqueUsername(name || emailLower.split("@")[0], { digits: false });
         const ins = await db.run(
           `INSERT INTO users (username, email, password_hash, google_id, name, email_verified, role, terms_accepted_at)
            VALUES ($1, $2, NULL, $3, $4, 1, 'user', NOW()) RETURNING id`,
-          [username, email, googleId, name || null]
+          [username, emailLower, googleId, name || null]
         );
         user = await db.get("SELECT * FROM users WHERE id = $1", [ins.lastId]);
         isNewUser = true;
@@ -510,16 +503,56 @@ router.get("/google/callback", async (req, res) => {
       await mergeGuestIntoUser(st.g, user.id).catch((e) => console.error("[google oauth] guest merge failed:", e.message));
     }
 
-    // 5. Issue JWT and redirect to frontend, back to where they started
-    const token       = signToken(user.id);
-    const userPayload = encodeURIComponent(JSON.stringify(publicUser(user)));
+    // 5. Hand the browser a one-time code, not the token: anything in this
+    // URL ends up in browser history. The client swaps the code for the
+    // token with POST /api/auth/oauth/exchange (single use, 60 seconds, and
+    // only from this browser, which gets the bind cookie). The guest merge
+    // above has already happened, so the exchange doesn't merge again.
+    const { code: oneTimeCode, hash, bind, bindHash } = newExchangeCode();
+    await db.run("DELETE FROM oauth_codes WHERE expires_at < NOW()").catch(() => {});
+    await db.run(
+      `INSERT INTO oauth_codes (code_hash, user_id, browser_hash, is_new, expires_at)
+       VALUES ($1, $2, $3, $4, NOW() + make_interval(secs => $5))`,
+      [hash, user.id, bindHash, isNewUser, EXCHANGE_CODE_TTL_SEC]
+    );
+    res.cookie(BIND_COOKIE, bind, { ...bindCookieOptions(), maxAge: EXCHANGE_CODE_TTL_SEC * 1000 });
     const newUserFlag = isNewUser ? "&newUser=1" : "";
     const thenParam   = st.p ? `&then=${encodeURIComponent(st.p)}` : "";
-    res.redirect(`${FRONTEND_URL}/oauth-callback?token=${token}&user=${userPayload}${newUserFlag}${thenParam}`);
+    res.redirect(`${FRONTEND_URL}/oauth-callback?code=${oneTimeCode}${newUserFlag}${thenParam}`);
   } catch (err) {
     console.error("[google oauth] callback error:", err);
     res.redirect(`${FRONTEND_URL}/login?error=google_failed`);
   }
+});
+
+// ── POST /api/auth/oauth/exchange { code } ───────────────────────────────────
+// Swaps the one-time code from the Google callback for a sign-in token.
+// Works once: the row is deleted as it's read, so a second call (or a race
+// of two) gets nothing. An expired code, or one presented without the bind
+// cookie of the browser that finished the sign-in, is burned and refused.
+router.post("/oauth/exchange", authLimiter, async (req, res, next) => {
+  try {
+    res.set("Cache-Control", "no-store");
+    const bindCookie = parseCookies(req.headers.cookie)[BIND_COOKIE];
+    res.clearCookie(BIND_COOKIE, bindCookieOptions());
+    const code = req.body?.code;
+    const refuse = () => res.status(400).json({ error: "That sign-in link has expired. Try signing in again." });
+    if (!isExchangeCode(code)) return refuse();
+    const row = await db.get(
+      `DELETE FROM oauth_codes WHERE code_hash = $1
+       RETURNING user_id, browser_hash, is_new, (expires_at > NOW()) AS live`,
+      [hashExchangeCode(code)]
+    );
+    if (!row || !row.live) return refuse();
+    if (!bindMatches(row.browser_hash, bindCookie)) {
+      console.warn("[google oauth] exchange code used without its browser's cookie", { hasCookie: !!bindCookie });
+      return refuse();
+    }
+    const user = await db.get("SELECT * FROM users WHERE id = $1", [row.user_id]);
+    if (!user) return refuse();
+    db.run("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [user.id]).catch(() => {});
+    res.json({ token: signToken(user.id), user: publicUser(user), isNew: !!row.is_new });
+  } catch (e) { next(e); }
 });
 
 // ── GET /api/auth/me ──────────────────────────────────────────────────────────

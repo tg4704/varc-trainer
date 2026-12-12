@@ -72,6 +72,28 @@ export function getSkills(section) {
 export function getSkill(id) {
   return request(`/api/skills/${encodeURIComponent(id)}`);
 }
+// ── The Daily Three, streaks and points (M5) ──
+export function getDailyToday() {
+  return request("/api/daily/today");
+}
+export function getDailyDay(date) {
+  return request(`/api/daily/${encodeURIComponent(date)}`);
+}
+export function dailyStart(slot) {
+  return request("/api/daily/start", { method: "POST", body: JSON.stringify({ slot }) });
+}
+export function dailyAnswer(body) {
+  return request("/api/daily/answer", { method: "POST", body: JSON.stringify(body) });
+}
+export function getMeSummary() {
+  return request("/api/me/summary");
+}
+export function buyFreeze() {
+  return request("/api/me/freeze", { method: "POST" });
+}
+export function buyRepair() {
+  return request("/api/me/repair", { method: "POST" });
+}
 export function getFormulas() {
   return request("/api/skills/formulas");
 }
@@ -91,6 +113,16 @@ export function emailStart(email) {
 }
 export function emailVerify(email, code) {
   return request("/api/auth/email/verify", { method: "POST", body: JSON.stringify({ email, code }) });
+}
+// Google sign-in: swap the one-time code from /oauth-callback?code= for the
+// token. Works once. The server also checks a cookie it set on this browser
+// during the callback, so cookies must go along.
+export function exchangeOAuthCode(code) {
+  return request("/api/auth/oauth/exchange", {
+    method: "POST",
+    credentials: "include",
+    body: JSON.stringify({ code }),
+  });
 }
 
 // ── Auth ──────────────────────────────────────────────

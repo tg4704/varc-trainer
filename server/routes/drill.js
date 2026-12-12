@@ -21,6 +21,7 @@ const { check, answerText } = require("../skills/formats");
 const { pickItem } = require("../skills/bank");
 const { readyToLevelUp, isMastered, MAX_LEVEL } = require("../skills/levels");
 const points = require("../skills/points");
+const badges = require("../skills/badges");
 const { guestUsage } = require("./skills");
 
 const nextSchema = z.object({
@@ -158,6 +159,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     let earned = result.ok ? await points.awardRep(owner, repId) : 0;
     const progress = await afterRep(owner, skill, p.l);
     earned += progress.points;
+    const newBadges = await badges.award(owner, ["rep"], { section: skill.section });
 
     const body = {
       repId,
@@ -167,6 +169,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       levelUp: progress.levelUp,
       mastered: progress.mastered,
       points: earned,
+      badges: newBadges,
     };
     if (owner.kind === "user") Object.assign(body, solution(item));
     res.json(body);
@@ -177,7 +180,8 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
 
 // Levels and mastery after a rep (§3.3). Levelled skills move up when the
 // last 10 at the unlocked level are good enough; replaying a lower level
-// never moves anything. Bank skills get marked mastered once.
+// never moves anything. Bank skills get marked mastered once. Only practice
+// reps count: a daily or Sprint item is set by the day, not by your level.
 async function afterRep(owner, skill, repLevel) {
   const [u, g] = ownerCols(owner);
   const w = ownerWhere(owner, 1);
@@ -192,7 +196,7 @@ async function afterRep(owner, skill, repLevel) {
     if (repLevel !== us.unlocked_level || us.unlocked_level >= MAX_LEVEL) return out;
     const recent = await db.all(
       `SELECT is_correct AS correct, time_ms AS "timeMs" FROM reps
-       WHERE ${w.sql} AND skill_id = $2 AND level = $3 ORDER BY id DESC LIMIT 10`,
+       WHERE ${w.sql} AND skill_id = $2 AND level = $3 AND context = 'practice' ORDER BY id DESC LIMIT 10`,
       [w.param, skill.id, repLevel]
     );
     if (!readyToLevelUp(recent, parFor(skill, repLevel))) return out;
@@ -215,7 +219,7 @@ async function afterRep(owner, skill, repLevel) {
   const rule = skill.mastery || { window: 15, need: 12 };
   const recent = await db.all(
     `SELECT is_correct AS correct, time_ms AS "timeMs" FROM reps
-     WHERE ${w.sql} AND skill_id = $2 ORDER BY id DESC LIMIT ${rule.window}`,
+     WHERE ${w.sql} AND skill_id = $2 AND context = 'practice' ORDER BY id DESC LIMIT ${rule.window}`,
     [w.param, skill.id]
   );
   if (!isMastered(recent, skill.par, rule)) return out;

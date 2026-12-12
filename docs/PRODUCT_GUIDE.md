@@ -1,0 +1,158 @@
+# Graspr: how to use it
+
+Graspr is a practice gym for CAT. CAT questions come down to a handful of small moves (turning a
+percent change into a multiplier, spotting the clue that pins a puzzle down, finding the line a
+paragraph turns on), and Graspr gives each move its own short drill. You do a few minutes a day,
+and the moves get fast enough that you stop thinking about them in the exam.
+
+This guide covers what's built so far on the `revamp` branch. It grows with each milestone. What's
+still coming is listed at the end.
+
+## Getting around
+
+The top bar has the same parts on every page:
+
+- **Graspr**, top left, takes you home.
+- **The countdown** next to it counts to CAT 2027 (28 November 2027, until the real date is out).
+  Click it to switch between weeks, days and months.
+- **QA, DILR and VARC** in the middle are the three sections, each on its own paper: graph paper
+  for QA, manila for DILR and a book page for VARC. On a phone they move to a bar at the bottom,
+  with Home.
+- **The Today button** on the right shows a box for each of today's three questions and your
+  streak next to a flame. Press it to open the Today panel (see "The Daily Three").
+- **Log in**, or your initial once you're signed in.
+
+## You don't need an account to start
+
+Anyone can practise as a guest. Graspr keeps a random guest id in your browser, and everything you
+do is saved against it: answers, levels, points, streak days and badges.
+
+A guest gets 4 questions per skill (or one round of 10 for rapid-fire skills) and sees right or
+wrong, but not the answers or the working. Logging in is free and takes an email code or a Google
+account. When you log in, everything you did as a guest moves into your account, including your
+streak and points. The login page tells you what you'll keep.
+
+There's no separate sign-up. The first time you log in with an email, that sets up your account.
+
+## Skills
+
+Each section page lists its skills as cards, grouped by topic. A card shows the skill's name, a
+line about it, your level or progress, your last 10 answers as ticks and crosses, and when you last
+practised. Filter chips at the top narrow the list. Each section also has a "pick up where you left
+off" note for the skill you did last.
+
+There are two kinds of skill:
+
+- **Levelled skills** (the Mental Gym) have 5 levels, from easy to CAT-hard. Questions are made
+  fresh each time, so they never run out. You move up a level when you get 8 of your last 10 right
+  at your level, with a median time at or under par. Levels never go down.
+- **Bank skills** (Shortcuts and Spot the trick) use written questions, including reworded past CAT
+  questions. You master one by getting 8 of your last 10 right (12 of 15 for some) with a median
+  under par.
+
+Press a card to open the skill page. It has a short card on how to do it: the method, level by
+level, with worked examples (answers folded away so you can try first). Press Start to drill.
+
+### What QA has today
+
+- **Mental Gym (11 skills):** squares and roots, cubes, fractions to percentages, prime or not,
+  factorising, multiplying fast, divisibility and remainders, unit digits and cycles, percent
+  chains, powers and logs, and Pythagorean triplets.
+- **Shortcuts (17 skills):** one per trick, like Plug in the options, Test a point, Alligation and
+  Invariants. Each has a page with how to spot it, three steps and three worked examples, and its
+  questions include past CAT questions, reworded, with a link to the solved paper on Cracku after
+  you answer.
+- **Spot the trick:** you see a question and pick which trick cracks it, without solving it.
+- **The formula sheet** (`/qa/formulas`, linked from the QA page): every trick on one page with how
+  to spot it and the rule, then 14 formulas worth knowing and 7 common traps.
+
+DILR and VARC pages list their skills already, marked as coming soon.
+
+## A drill
+
+A drill is a round of 5 questions, or 10 for rapid-fire skills (the ones with a par of a few
+seconds). Each question shows a **par line**: the time a well-practised student would take. Going
+over par is fine; it just shows on your result.
+
+Answering:
+
+- **Multiple choice:** press an option (or keys 1 to 4), then Check (or Enter).
+- **Typed numbers:** type and press Enter. The +/− button flips the sign on phones.
+- **Yes or no:** press the button, or Y and N.
+
+Next to the question is a **rough-work pad** for scribbling with a mouse or finger. Nothing on it is
+saved. Rapid-fire rounds keep moving by themselves after a right answer.
+
+When you're signed in, a wrong answer shows the right one and the working before you move on.
+
+At the end, the **result page** marks your answers like a teacher would: a tick or cross per
+question, your score in a red circle, "over par" on slow ones, your median time, points earned, and
+how far you are from the next level. It suggests a skill to try next.
+
+## The Daily Three
+
+Every day there's one QA, one DILR and one VARC question, the same for everyone, about 10
+minutes in all. A new set comes out at midnight IST. Until the DILR and VARC skills are written,
+all three are QA questions, and the DILR and VARC slots say so.
+
+Open the Today panel and press Start on any of them. You can do them in any order, on separate
+visits. Each one gets **one try**. After you answer you see:
+
+- whether you were right,
+- how everyone did on it today, like "62% of today's 340 solvers got this right. Median 48s.",
+- the points you earned and any new badge,
+- and, if you're signed in, the answer and the working.
+
+When all three are done, right or wrong, that day counts towards your streak. "See today's set"
+(`/daily/today`) shows the three again with your results and everyone's; signed in, you can open
+each question with its answer. Past days are at `/daily/` plus the date, like `/daily/2026-12-12`.
+
+## Streaks
+
+Your streak is how many days in a row you've finished the Daily Three. Today doesn't break it until
+the day is over, so you can do today's set any time before midnight. The Today panel shows this
+week day by day: a tick for a finished day, a snowflake for a frozen one, a stitched patch for a
+repaired one.
+
+If you miss a day:
+
+- **With a streak freeze held,** the freeze is used up by itself and the streak carries on. A
+  freeze costs 50 points and you can hold 2. It only covers a day you miss after buying it.
+- **Without one,** the streak breaks. Until midnight the next day you can **repair** it for 100
+  points, which brings back the day you missed.
+
+Buying freezes and repairs needs an account. Both are in the Today panel, under the week strip,
+next to your points.
+
+## Points
+
+| You do | You get |
+|---|---|
+| A right answer in a drill or the daily | +1 (up to 40 a day from answers) |
+| Finish the Daily Three | +10, and +5 more if all three are right |
+| Reach a 7, 30 or 100-day streak | +30, +100 or +300 |
+| Move up a level | +5, or +20 for reaching level 5 or mastering a bank skill |
+
+Points can be spent on freezes and repairs. They have no cash value and can't be bought or
+transferred.
+
+## Badges
+
+Badges are earned once and kept: First rep, First daily, streaks of 7, 30, 50, 100, 200 and 365
+days, a perfect month (every Daily Three in a calendar month), Skill master for each skill you take
+to level 5 or master, and Explorer for trying every skill in a section. A new badge shows as a
+stamp on the screen where you earned it.
+
+## Coming next
+
+These are planned and not built yet:
+
+- **DILR** (M6 and M7): puzzle skills like translating clues, finding the anchor clue, grids and
+  seating arrangements, then picking which set to attempt.
+- **VARC** (M8): reading and verbal skills.
+- **Progress and the leaderboard** (M9), in a menu under your initial, with Profile and Log out.
+- **Discussion** under each day's set (M10).
+- **The Weekly Sprint** (M11): 12 questions in 20 minutes every Sunday, the same for everyone, with
+  a leaderboard. The ticket in the Today panel is a preview until then.
+- **Mock Doctor** (M12): log a mock and get advice on what to practise.
+- **Feedback** from any page (M13).

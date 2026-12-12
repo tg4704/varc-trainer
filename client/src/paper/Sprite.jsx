@@ -73,6 +73,10 @@ export default function Sprite() {
       <symbol id="i-back" viewBox="0 0 24 24"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"/></symbol>
       <symbol id="i-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8.5 10.5V8a3.5 3.5 0 0 1 7 0v2.5"/></g></symbol>
       <symbol id="i-flame" viewBox="0 0 24 24"><path d="M12.2 2.8c.5 3 3.3 4.9 4.6 7.7 1.7 3.7-.3 9-5 9.8-4.4.8-7.7-2.3-7.7-6 0-2.5 1.3-4.1 2.7-5.4.2 1.6.8 2.8 2 3.4-.3-3.6 1.6-6.7 3.4-9.5Z"/></symbol>
+      {/* a streak freeze: a snowflake drawn in pen */}
+      <symbol id="i-snow" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round"><path d="M12 3v18M4.2 7.5l15.6 9M4.2 16.5l15.6-9"/><path d="M9.6 4.6 12 6.6l2.4-2M9.6 19.4l2.4-2 2.4 2"/></g></symbol>
+      {/* a repaired day: a stitched patch */}
+      <symbol id="i-patch" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round"><rect x="4.5" y="4.5" width="15" height="15" rx="2.5" transform="rotate(-8 12 12)"/><path d="M8 9.5l2 1.5M11 8.5l2 1.5M14 7.5l2 1.5M8 15l2 1.5M11 14l2 1.5M14 13l2 1.5"/></g></symbol>
       </defs>
     </svg>
   );

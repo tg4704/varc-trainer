@@ -7,9 +7,13 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import Sprite from "./Sprite.jsx";
 import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
-import { Tick } from "./marks.jsx";
-import { DAILY, STREAK_BEFORE_TODAY, TZ, demo, getDemo, useDemo, useDemoParams } from "../screens/demo.js";
-import { sectionOf, useViewer } from "../screens/data.js";
+import { Tick, Cross } from "./marks.jsx";
+import { demo, getDemo, useDemo, useDemoParams } from "../screens/demo.js";
+import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js";
+import { PAPER, SLOT_SECTION, habit, refreshHabit, useHabit } from "../screens/habit.js";
+import * as api from "../api.js";
+
+const TZ = "Asia/Kolkata";
 
 // While a paper route is mounted, switch the page itself (body background,
 // colour scheme, selection colour) to paper. theme.jsx still forces the old
@@ -72,7 +76,8 @@ let poppedThisLoad = false;
 
 function TopBar({ open, setOpen }) {
   const viewer = useViewer();
-  const { done, sprint, sprintEntered } = useDemo();
+  const { sprint, sprintEntered } = useDemo();
+  const { today, summary } = useHabit();
   const location = useLocation();
   const section = useSection();
   const navRef = useRef(null);
@@ -110,7 +115,12 @@ function TopBar({ open, setOpen }) {
   // ── the Today panel
   const toggle = (want) => setOpen(want ?? !open);
   useEffect(() => { if (open) hidePop(); }, [open, hidePop]);
-  useEffect(() => { if (!open) demo.settle(); }, [open]);
+  useEffect(() => {
+    if (!open) {
+      demo.settle();
+      habit.settle();
+    }
+  }, [open]);
   useEffect(() => { setOpen(false); }, [location.pathname, setOpen]);
   // Back from logging in to enter the Sprint: open the panel on the ticket.
   useEffect(() => {
@@ -138,9 +148,9 @@ function TopBar({ open, setOpen }) {
     };
   }, [open, setOpen]);
 
-  const n = DAILY.filter((d) => done[d.key]).length;
-  const allDone = n === 3;
-  const streak = viewer.kind === "guest" ? (allDone ? 1 : 0) : STREAK_BEFORE_TODAY + (allDone ? 1 : 0);
+  const items = today?.items || null;
+  const n = items ? items.filter((d) => d.done).length : 0;
+  const streak = summary?.streak?.current || 0;
 
   return (
     <header className="p-nav" ref={navRef}>
@@ -168,7 +178,7 @@ function TopBar({ open, setOpen }) {
             <TodayButton
               open={open}
               onClick={(e) => { e.stopPropagation(); toggle(); }}
-              done={done}
+              items={items}
               n={n}
               streak={streak}
               sprintOpen={sprintOpen}
@@ -199,7 +209,7 @@ function TopBar({ open, setOpen }) {
           )}
         </div>
       </div>
-      {open && <TodayPanel viewer={viewer} n={n} streak={streak} />}
+      {open && <TodayPanel viewer={viewer} items={items} n={n} summary={summary} />}
     </header>
   );
 }
@@ -236,8 +246,11 @@ function Countdown() {
 }
 
 // ── The Today button: a box per section, then the streak ────────
-function TodayButton({ open, onClick, done, n, streak, sprintOpen, stickerPop, nudge }) {
-  const { fresh } = useDemo();
+// Before today's set has loaded, three blank boxes stand in.
+const BLANK = SLOT_SECTION.map((section, slot) => ({ slot, section, done: false }));
+
+function TodayButton({ open, onClick, items, n, streak, sprintOpen, stickerPop, nudge }) {
+  const { fresh } = useHabit();
   return (
     <button
       className={cx("p-daily", n === 3 && "is-complete", nudge && "is-nudge")}
@@ -249,10 +262,10 @@ function TodayButton({ open, onClick, done, n, streak, sprintOpen, stickerPop, n
     >
       <span className="p-daily__word" aria-hidden="true">Today</span>
       <span className="p-dboxes" aria-hidden="true">
-        {DAILY.map((d) => (
-          <span key={d.key} className={cx("p-dbox", `p-dbox--${d.key}`, d.paper, done[d.key] && "is-done")}>
-            {d.label.charAt(0)}
-            {done[d.key] && <Tick fresh={fresh === d.key} />}
+        {(items || BLANK).map((d) => (
+          <span key={d.slot} className={cx("p-dbox", `p-dbox--${d.section}`, PAPER[d.section], d.done && "is-done")}>
+            {SECTION_LABEL[d.section].charAt(0)}
+            {d.done && <Tick fresh={fresh === d.slot} />}
           </span>
         ))}
       </span>
@@ -282,33 +295,45 @@ function istNow() {
   return p;
 }
 
-function TodayPanel({ viewer, n, streak }) {
+function TodayPanel({ viewer, items, n, summary }) {
   const ref = useRef(null);
   useEffect(() => {
     ref.current?.querySelector("button, a")?.focus({ preventScroll: true });
   }, []);
-  // Start and "Enter the Sprint" disappear once pressed, so keep focus in
-  // the panel rather than letting it fall back to the page
+  // "Enter the Sprint" and the freeze buttons change once pressed, so keep
+  // focus in the panel rather than letting it fall back to the page
   const keepFocus = () => ref.current?.focus({ preventScroll: true });
   return (
     <div className="p-leaf-pop" id="today-panel" ref={ref} tabIndex={-1} role="region" aria-label="Today">
-      <Leaf viewer={viewer} n={n} streak={streak} keepFocus={keepFocus} />
+      <Leaf viewer={viewer} items={items} n={n} summary={summary} keepFocus={keepFocus} />
       <Ticket viewer={viewer} keepFocus={keepFocus} />
     </div>
   );
 }
 
-function Leaf({ viewer, n, streak, keepFocus }) {
-  const { done, fresh } = useDemo();
+const DOW = ["M", "T", "W", "T", "F", "S", "S"];
+
+function Leaf({ viewer, items, n, summary, keepFocus }) {
+  const { fresh } = useHabit();
   const t = istNow();
-  const guest = viewer.kind === "guest";
-  const left = DAILY.filter((d) => !done[d.key]).map((d) => d.label);
-  const allFresh = n === 3 && DAILY.some((d) => d.key === fresh);
+  const s = summary?.streak;
+  const streak = s?.current || 0;
+  const allFresh = n === 3 && fresh !== null;
+  // while the set loads (or if it fails), the panel keeps its shape
+  const rows = items || BLANK.map((b) => ({ ...b, name: "Loading…", est: "" }));
+  const left = rows.filter((d) => !d.done).map((d) => SECTION_LABEL[SLOT_SECTION[d.slot]]);
+
   let msg;
-  if (n === 3) msg = guest ? "All three done. Log in to keep this streak and see the solutions." : `All three done. That's ${streak} days in a row.`;
-  else if (n === 0) msg = "Do them in any order. Your streak goes up when all three are done.";
-  else msg = `${n} of 3 done. Finish ${left.join(" and ")} today ${guest ? "to start a streak." : `to make it ${STREAK_BEFORE_TODAY + 1} days in a row.`}`;
-  const before = guest ? 0 : STREAK_BEFORE_TODAY;
+  if (!items) msg = "Getting today's set…";
+  else if (n === 3) {
+    const run = streak === 1 ? "Your streak starts today." : `That's ${streak} days in a row.`;
+    msg = `All three done. ${run}`;
+  } else if (n === 0) msg = streak ? `Do them in any order. Finish all three to make it ${streak + 1} days in a row.` : "Do them in any order. Your streak goes up when all three are done.";
+  else msg = `${n} of 3 done. Finish ${left.join(" and ")} today ${streak ? `to make it ${streak + 1} days in a row.` : "to start a streak."}`;
+
+  // the week strip: real days once the summary's in, blank till then
+  const week = s?.week?.length ? s.week : DOW.map((_, i) => ({ state: i < t.dow ? "missed" : i === t.dow ? "today" : "future" }));
+
   return (
     <div className="p-leaf">
       <div className="p-leaf__date">
@@ -318,23 +343,31 @@ function Leaf({ viewer, n, streak, keepFocus }) {
           <span className="p-leaf__day">{t.weekday}</span>
         </span>
         <span className="p-leaf__stampslot">
-          {n === 3 && <Stamp fresh={allFresh} small="in a row">{streak} days</Stamp>}
+          {n === 3 && streak > 0 && <Stamp fresh={allFresh} small="in a row">{streak === 1 ? "1 day" : `${streak} days`}</Stamp>}
         </span>
       </div>
       <ul className="p-leaf__rows" aria-label="Today's set">
-        {DAILY.map((d) => (
-          <li key={d.key} className="p-lrow">
-            <span className={cx("p-lrow__sw", d.paper, `p-sw--${d.key}`)} aria-hidden="true">{d.label}</span>
+        {rows.map((d) => (
+          <li key={d.slot} className="p-lrow">
+            <span className={cx("p-lrow__sw", PAPER[d.section], `p-sw--${d.section}`)} aria-hidden="true">{SECTION_LABEL[d.section]}</span>
             <span className="p-lrow__txt">
-              <span className="sr-only">{d.label}</span>
-              <span className="p-lrow__skill">{d.skill}</span>
-              <span className="p-lrow__est">{done[d.key] ? `Median ${d.median}` : d.est}</span>
+              <span className="sr-only">{SECTION_LABEL[SLOT_SECTION[d.slot]]}</span>
+              <span className="p-lrow__skill">{d.name}</span>
+              <span className="p-lrow__est">
+                {d.done
+                  ? d.stats ? `${d.stats.pctRight}% got it right. Median ${fmtTime(d.stats.medianMs)}` : "Done"
+                  : d.section !== SLOT_SECTION[d.slot]
+                    ? `${d.est}. In for ${SECTION_LABEL[SLOT_SECTION[d.slot]]} for now`
+                    : d.est}
+              </span>
             </span>
-            {done[d.key] ? (
-              <span className="p-lrow__done"><Tick fresh={fresh === d.key} label="Done" />{d.time}</span>
+            {d.done ? (
+              <Link className={cx("p-lrow__done", !d.correct && "is-no")} to="/daily/today" aria-label={`Done in ${fmtTime(d.timeMs)}. See today's set`}>
+                {d.correct ? <Tick fresh={fresh === d.slot} label="Right" /> : <Cross fresh={fresh === d.slot} label="Wrong" />}
+                {fmtTime(d.timeMs)}
+              </Link>
             ) : (
-              // TODO(M5): open the daily item. For now it marks it done so the panel can be reviewed.
-              <Button size="sm" onClick={() => { demo.finishDaily(d.key); keepFocus(); }}>Start</Button>
+              <Button size="sm" to={items ? `/daily/${d.slot + 1}` : undefined} disabled={!items || undefined}>Start</Button>
             )}
           </li>
         ))}
@@ -342,18 +375,89 @@ function Leaf({ viewer, n, streak, keepFocus }) {
       <div className="p-leaf__foot">
         <p className="p-leaf__msg">{msg}</p>
         <ol className="p-week" aria-label="This week">
-          {["M", "T", "W", "T", "F", "S", "S"].map((L, i) => {
-            const isToday = i === t.dow;
-            const ticked = i < t.dow ? t.dow - i <= before : isToday && n === 3;
-            return (
-              <li key={i} className={cx(isToday && "is-today", i > t.dow && "is-future")}>
-                <span>{L}</span>
-                <span className="p-wk">{ticked && <Tick fresh={isToday && allFresh} />}</span>
-              </li>
-            );
-          })}
+          {week.map((w, i) => (
+            <li key={i} className={cx(i === t.dow && "is-today", w.state === "future" && "is-future", w.state === "frozen" && "is-frozen", w.state === "repaired" && "is-repaired")}>
+              <span>{DOW[i]}</span>
+              <span className="p-wk" title={WEEK_TITLE[w.state]}>
+                {w.state === "done" && <Tick fresh={i === t.dow && allFresh} />}
+                {w.state === "frozen" && <Icon name="snow" />}
+                {w.state === "repaired" && <Icon name="patch" />}
+              </span>
+              <span className="sr-only">{WEEK_TITLE[w.state]}</span>
+            </li>
+          ))}
         </ol>
+        <Bank viewer={viewer} summary={summary} keepFocus={keepFocus} />
       </div>
+    </div>
+  );
+}
+
+const WEEK_TITLE = {
+  done: "Done",
+  frozen: "Missed, covered by a streak freeze",
+  repaired: "Missed, repaired with points",
+  missed: "Missed",
+  today: "Today",
+  future: "",
+};
+
+// Points, freezes and repairs. Guests are told what logging in keeps.
+function Bank({ viewer, summary, keepFocus }) {
+  const location = useLocation();
+  const [busy, setBusy] = useState(null);
+  const [msg, setMsg] = useState(null);
+  if (!summary) return null;
+  const { streak, points } = summary;
+  if (viewer.kind === "guest") {
+    if (!streak.current && !points.balance) return null;
+    const what = [streak.current && `your ${streak.current}-day streak`, points.balance && `${points.balance} points`].filter(Boolean).join(" and ");
+    return (
+      <div className="p-bank">
+        <p className="p-bank__t">Log in to keep {what}, and to see the answers.</p>
+        <Button size="sm" variant="line" to="/login" state={{ from: location.pathname }}>Log in</Button>
+      </div>
+    );
+  }
+  const f = streak.freezes;
+  async function spend(kind) {
+    setBusy(kind);
+    setMsg(null);
+    try {
+      await (kind === "repair" ? api.buyRepair() : api.buyFreeze());
+      await refreshHabit();
+      setMsg(kind === "repair" ? "Repaired. Yesterday counts now." : "Bought. It covers the next day you miss.");
+    } catch (e) {
+      setMsg(e.message || "That didn't go through.");
+    } finally {
+      setBusy(null);
+      keepFocus();
+    }
+  }
+  return (
+    <div className="p-bank">
+      {streak.repair && (
+        <div className="p-bank__row p-bank__row--repair">
+          <p className="p-bank__t">
+            You missed yesterday. Repair your {streak.repair.streak}-day streak for {streak.repair.cost} points before midnight.
+          </p>
+          <Button size="sm" variant="ink" disabled={busy !== null || points.balance < streak.repair.cost} onClick={() => spend("repair")}>
+            {busy === "repair" ? "Repairing…" : "Repair it"}
+          </Button>
+        </div>
+      )}
+      <div className="p-bank__row">
+        <p className="p-bank__t">
+          <b>{points.balance}</b> points. Streak freezes: {f.held} of {f.max}
+          {f.held < f.max && `. A freeze costs ${f.cost} and covers a day you miss.`}
+        </p>
+        {f.held < f.max && (
+          <Button size="sm" variant="line" disabled={busy !== null || points.balance < f.cost} onClick={() => spend("freeze")}>
+            {busy === "freeze" ? "Buying…" : "Buy a freeze"}
+          </Button>
+        )}
+      </div>
+      {msg && <p className="p-bank__msg" role="status">{msg}</p>}
     </div>
   );
 }

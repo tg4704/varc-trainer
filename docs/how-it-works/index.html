@@ -362,14 +362,14 @@ section.block { margin-top: 56px; }
 
 <script>
 // Everything this page draws: the boxes on the map, the links between them,
-// the tables, the four flows and the loose ends. The script further down
+// the tables, the five flows and the loose ends. The script further down
 // reads window.GRASPR and builds the diagrams from it. It lives inline, not
 // in its own file, so the page still works when opened as a single file.
 //
 // Each box matches a real file on the revamp branch. If you move or rename a
 // file, change its `path` here. Keep the copy plain: no em or en dashes.
 window.GRASPR = {
-  built: "7 December 2026",
+  built: "12 December 2026",
 
   zones: [
     { id: "out", title: "Outside services", sub: "Run by other companies" },
@@ -441,7 +441,7 @@ window.GRASPR = {
       desc: [
         "PaperLayout.jsx is the frame: the Graspr wordmark, the QA, DILR and VARC tabs, the CAT countdown, the Today button, and your initial (or a Log in button) along the top. On phones the tabs move to a bar at the bottom. While a paper screen is open it switches the whole page to the paper look.",
         "The other files are the look itself: buttons, stamps and torn bands in ui.jsx, the pen ticks, crosses and rings in marks.jsx, icons and spot art in Sprite.jsx, torn edges in tear.js, paper grain drawn in code in textures.js, and the styles in paper.css.",
-        "The Today panel (the daily three, the streak and the Weekly Sprint) still shows sample data from screens/demo.js. The real version comes in M5.",
+        "The Today button and panel run on real data from screens/habit.js: a box per daily item that ticks off, the streak, the week strip, and your points, freezes and any repair on offer. Only the Weekly Sprint ticket still shows sample data, from screens/demo.js, until M11.",
       ],
     },
     {
@@ -530,8 +530,18 @@ window.GRASPR = {
       id: "oauthcb", group: "screens", name: "OAuthCallback.jsx", path: "client/src/screens/auth/OAuthCallback.jsx",
       cap: "where Google sends you back",
       desc: [
-        "/oauth-callback. After Google sign-in the server sends the browser here, with the sign-in token, the user and the return page in the address.",
-        "This page stores the token through auth.jsx and moves on to the return page. The guest's progress has already been merged on the server by then.",
+        "/oauth-callback. After Google sign-in the server sends the browser here with a one-time code and the return page in the address. The sign-in token itself never appears in the address, so it can't end up in the browser's history.",
+        "This page clears the code from the address bar at once, swaps it for the token with POST /api/auth/oauth/exchange, stores the token through auth.jsx and moves on to the return page. The code works once, for 60 seconds, and only in the browser that finished the sign-in. The guest's progress has already been merged on the server by then.",
+      ],
+    },
+
+    {
+      id: "daily", group: "screens", name: "DailyPage.jsx", path: "client/src/screens/daily/DailyPage.jsx",
+      cap: "the Daily Three",
+      desc: [
+        "/daily/1, /daily/2 and /daily/3 ask one of today's items, the same way a drill asks a question, with one try each. After the answer it shows how everyone did today, the points earned and any new badge, and after the third a note about the streak.",
+        "/daily/today and /daily/<date> show a whole day's set: a tick or cross per item, your time, everyone's % right and median, and for signed-in users the question again with the answer and working.",
+        "It borrows the question parts (Mcq, Tita, YesNo, the rough-work pad) from DrillPage.jsx.",
       ],
     },
 
@@ -543,6 +553,14 @@ window.GRASPR = {
         "The data layer for the paper screens. useSkills(section) and useSkill(id) fetch skills from the server and keep each result in a small cache in memory. The cache is keyed by who is looking, so a guest's numbers never show up after logging in.",
         "A screen gets the cached copy at once while the hook fetches a fresh one. forgetSkills() empties the cache when a drill ends. useViewer() says whether you're a guest or a user.",
         "saveRound() and loadRound() keep the round you just played in sessionStorage, so the result page survives a reload or a trip to Google and back.",
+      ],
+    },
+    {
+      id: "habit", group: "plumbing", name: "habit.js", path: "client/src/screens/habit.js",
+      cap: "today's set, streak and points",
+      desc: [
+        "One store shared by the Today button, the Today panel, the daily pages and the login wall. useHabit() fetches /api/daily/today and /api/me/summary once per viewer, and refreshHabit() fetches both again after each daily answer, so the top bar ticks off without a reload.",
+        "It's keyed by who's looking, so signing in fetches again. A tab left open past midnight fetches again when you come back to it.",
       ],
     },
     {
@@ -602,7 +620,7 @@ window.GRASPR = {
       cap: "signing in",
       desc: [
         "Email code. /email/start makes a 6-digit code, stores only a keyed hash of it for 10 minutes, and asks Resend to send it. /email/verify checks the code (5 wrong tries allowed), creates the account if the email is new, and merges the guest's progress.",
-        "Google. /google sends the browser to Google with a signed \"state\" holding the time, the guest id and the page to come back to. /google/callback checks that state, gets the person's profile from Google, finds or creates the user, merges the guest's progress and sends the browser to /oauth-callback with a token.",
+        "Google. /google sets a short-lived cookie with a random nonce and sends the browser to Google with a signed \"state\" holding the time, the guest id, the page to come back to and that nonce. /google/callback checks the state and that its nonce matches this browser's cookie, gets the person's profile from Google (refusing an email Google hasn't verified), finds the user by Google id or by email ignoring capitals, or creates one, and merges the guest's progress. It then stores a one-time code (as a hash, for 60 seconds) and sends the browser to /oauth-callback with it. POST /oauth/exchange swaps that code for the token, once, and only with the cookie the callback set.",
         "Password login, /me, and the profile edits (name, username, avatar, password) live here too. Every route that signs someone in also merges their guest progress.",
       ],
     },
@@ -623,6 +641,22 @@ window.GRASPR = {
         "POST /api/drill/:skill/next hands out one question with a signed rep token. For a generated skill it makes the question from a fresh seed. For a written skill it picks one from the items table. If a guest is out of free questions, it says so instead.",
         "POST /api/drill/answer checks the token, rebuilds the question, marks the answer and saves a row in reps. Then it adds points and moves you up a level if you've earned it. Users get the answer and working back. Guests get right or wrong only.",
         "GET /api/drill/reveal gives a signed-in user the answers to questions they answered as a guest.",
+      ],
+    },
+    {
+      id: "r_daily", group: "routes", name: "routes/daily.js", path: "server/routes/daily.js",
+      cap: "the Daily Three",
+      desc: [
+        "GET /api/daily/today gives today's three items (skill, time estimate) and, for the ones you've done, your result and everyone's % right and median time. GET /api/daily/<date> does the same for a past day. Signed-in users also get the questions with their answers once they've answered (or once the day is over).",
+        "POST /api/daily/start hands out one item with a signed rep token marked as a daily, with the date and slot in it. POST /api/daily/answer checks it, saves a rep and a daily_answers row together (one try per item), adds the rep point, and when all three are in, marks the day done, adds the daily and streak bonus points and awards badges. An answer to yesterday's set after midnight is refused.",
+      ],
+    },
+    {
+      id: "r_me", group: "routes", name: "routes/me.js", path: "server/routes/me.js",
+      cap: "streak, points, badges",
+      desc: [
+        "GET /api/me/summary: the current and longest streak, this week day by day, any repair on offer, freezes held, the points balance and today's points, and the badges earned. Works for guests too.",
+        "POST /api/me/freeze buys a streak freeze and POST /api/me/repair buys back yesterday. Both need an account, and both lock the owner's points while they run, so two quick taps can't spend the same points twice.",
       ],
     },
     {
@@ -663,8 +697,16 @@ window.GRASPR = {
       id: "secret", group: "helpers", name: "secret.js", path: "server/lib/secret.js",
       cap: "the server secret",
       desc: [
-        "Holds JWT_SECRET, the one secret everything is signed with. Sign-in tokens use it as it is. Rep tokens, the Google state and the email codes each make their own key from it, so one kind can't pass for another.",
-        "If JWT_SECRET isn't set, it quietly uses a built-in development value.",
+        "The secret everything is signed with: sign-in tokens, rep tokens, the Google state and email codes. It comes from JWT_SECRET.",
+        "The server refuses to start without JWT_SECRET (or with the public development value) unless NODE_ENV is exactly \"development\" or \"test\". An unset or misspelled NODE_ENV counts as production.",
+      ],
+    },
+    {
+      id: "oauthstate", group: "helpers", name: "oauthState.js", path: "server/lib/oauthState.js",
+      cap: "the Google round trip's checks",
+      desc: [
+        "The signed state, the nonce that ties it to the browser, and the one-time exchange code, kept apart from the database so they can be unit tested. cookies.js next to it reads the Cookie header.",
+        "Both cookies are httpOnly, SameSite=Lax, limited to their own route, and Secure outside local dev.",
       ],
     },
     {
@@ -729,7 +771,8 @@ window.GRASPR = {
       cap: "adds up points",
       desc: [
         "Adds rows to the points ledger: +1 for each right answer, up to 40 a day by Indian time, +5 for a level up, and +20 for reaching level 5 or mastering a bank skill.",
-        "Rows are only ever added, and your balance is their sum. The daily set, streaks and the Sprint will add rows here from M5.",
+        "Since M5 it also adds +10 for finishing the Daily Three (+5 more if all three are right) and +30, +100 and +300 when a streak reaches 7, 30 and 100 days, once per run of the streak. Freezes and repairs are rows with minus points.",
+        "Rows are only ever added, and your balance is their sum. The Sprint and Mock Doctor will add rows here too.",
       ],
     },
     {
@@ -752,8 +795,32 @@ window.GRASPR = {
       id: "merge", group: "engine", name: "merge.js", path: "server/skills/merge.js",
       cap: "guest progress moves to the account",
       desc: [
-        "Runs at every sign-in. In one database transaction it moves the guest's reps to the account, keeps the higher level on each skill, moves their points rows, and marks the guest row as merged into that user.",
+        "Runs at every sign-in. In one database transaction it moves the guest's reps to the account, keeps the higher level on each skill, moves their points rows, joins their daily answers, finished days, freeze and repair days and badges with the account's own (the account's row wins where both have one), and marks the guest row as merged into that user. The streak is worked out again from the joined days.",
         "If it fails, the error goes in the log and the sign-in still goes ahead.",
+      ],
+    },
+    {
+      id: "e_daily", group: "engine", name: "daily.js", path: "server/skills/daily.js",
+      cap: "picks the Daily Three",
+      desc: [
+        "Makes a day's set the first time anyone asks for it, then stores it in daily_challenges so it never changes. One slot each for QA, DILR and VARC; a section with no playable skills yet lends its slot to QA, and the item says so.",
+        "The rules: no skill used in the last 5 days if there's a choice, the skill used longest ago first, levelled skills at level 2 or 3 (never a rapid-fire level), bank skills at a medium question that hasn't been in a daily before. Spot the trick is left out. materialize() turns a slot back into the question and its answer.",
+      ],
+    },
+    {
+      id: "streaks", group: "engine", name: "streaks.js", path: "server/skills/streaks.js",
+      cap: "streaks, freezes, repairs",
+      desc: [
+        "The streak is never stored. streakMath.js works it out from finished days, frozen days and repaired days: finished days count, frozen and repaired ones keep it going without counting, and today never breaks it. It also gives the longest streak and this week day by day. 13 unit tests cover it.",
+        "settle() runs whenever someone's streak is looked at. If days were missed and the freezes held cover all of them, it uses them up. A freeze only covers a day after it was bought. buyFreeze() and buyRepair() spend points.",
+      ],
+    },
+    {
+      id: "badges", group: "engine", name: "badges.js", path: "server/skills/badges.js",
+      cap: "who earned which badge",
+      desc: [
+        "The badge list lives here in code: First rep, First daily, 7 to 365-day streaks, a perfect month, skill master for each skill, explorer for each section, and the Sprint and Mock Doctor badges for later milestones.",
+        "award() is called after a drill answer or a daily answer, checks only the badges that could have changed, and records new ones in user_badges.",
       ],
     },
     {
@@ -819,7 +886,7 @@ window.GRASPR = {
       id: "t_points", group: "newt", name: "points_ledger", path: "table: points_ledger",
       cap: "points, one row per award",
       desc: [
-        "Each award of points is its own row, with a reason (rep, level_up or mastered) and what it was for. Rows are never edited, and the balance is the sum. Has a user_id or a guest_id.",
+        "Each award of points is its own row, with a reason (rep, level_up, mastered, daily or streak) and what it was for. Freezes and repairs are rows with minus points. Rows are never edited, and the balance is the sum. Has a user_id or a guest_id.",
       ],
     },
     {
@@ -828,6 +895,48 @@ window.GRASPR = {
       desc: [
         "One row per guest id, made on the guest's first request that saves something. last_seen_at is refreshed at most once an hour, and merged_into_user_id is filled in when the guest signs in. No IP address is stored.",
         "The plan says guests unused for 60 days get cleaned up. That job isn't built yet.",
+      ],
+    },
+    {
+      id: "t_dailych", group: "newt", name: "daily_challenges", path: "table: daily_challenges",
+      cap: "each day's set",
+      desc: [
+        "One row per Indian date with the three items: the slot, the section, the skill, and either a level and seed or a question id. Written once and never changed.",
+      ],
+    },
+    {
+      id: "t_dailyans", group: "newt", name: "daily_answers", path: "table: daily_answers",
+      cap: "one try per item",
+      desc: [
+        "One row per owner per daily item: right or wrong, the time, and the rep it saved. A unique index per owner, date and slot is what stops a second try. Everyone's % right and median come from here.",
+      ],
+    },
+    {
+      id: "t_completions", group: "newt", name: "daily_completions", path: "table: daily_completions",
+      cap: "streak days",
+      desc: [
+        "One row per owner per day all three were answered, with how many were right. The streak is worked out from these.",
+      ],
+    },
+    {
+      id: "t_streakev", group: "newt", name: "streak_events", path: "table: streak_events",
+      cap: "frozen and repaired days",
+      desc: [
+        "A missed day covered by a freeze (freeze_used) or bought back (repair). Freezes held are the freezes bought in points_ledger minus the freeze_used rows here.",
+      ],
+    },
+    {
+      id: "t_badges", group: "newt", name: "user_badges", path: "table: user_badges",
+      cap: "badges earned",
+      desc: [
+        "One row per owner per badge, with when it was earned. The names and descriptions come from badges.js.",
+      ],
+    },
+    {
+      id: "t_oauthcodes", group: "newt", name: "oauth_codes", path: "table: oauth_codes",
+      cap: "one-time Google codes",
+      desc: [
+        "The one-time codes from the Google callback, stored as hashes with the user, a hash of the browser's cookie and an expiry 60 seconds out. A row is deleted as it's used.",
       ],
     },
     {
@@ -860,6 +969,18 @@ window.GRASPR = {
     ["app", "result", "/drill/:skill/result"],
     ["app", "login", "/login"],
     ["app", "oauthcb", "/oauth-callback"],
+    ["app", "daily", "/daily/1 to 3, /daily/today, /daily/:date"],
+    ["paper", "habit", "useHabit() for the Today button and panel"],
+    ["paper", "daily", "Start, and a done item's time"],
+    ["paper", "api", "buyFreeze(), buyRepair()"],
+    ["daily", "habit", "useHabit(), refreshHabit()"],
+    ["daily", "api", "dailyStart(), dailyAnswer(), getDailyDay()"],
+    ["daily", "drill", "borrows the question parts"],
+    ["daily", "login", "\"Log in to see the answer\""],
+    ["login", "habit", "\"Log in to keep your streak\" line"],
+    ["habit", "api", "getDailyToday(), getMeSummary()"],
+    ["habit", "auth", "who is looking"],
+    ["oauthcb", "api", "exchangeOAuthCode()"],
     ["paper", "data", "useViewer() for the top bar"],
     ["paper", "legacy", "your initial links to /profile"],
     ["home", "data", "useSkills()"],
@@ -905,6 +1026,8 @@ window.GRASPR = {
     ["index", "r_skills", "/api/skills"],
     ["index", "r_drill", "/api/drill"],
     ["index", "r_account", "/api/account"],
+    ["index", "r_daily", "/api/daily"],
+    ["index", "r_me", "/api/me"],
     ["index", "db", "health check"],
 
     ["r_auth", "srvauth", "signToken()"],
@@ -916,6 +1039,25 @@ window.GRASPR = {
     ["r_auth", "google", "swaps the code for a profile"],
     ["r_auth", "t_users", "finds or creates accounts"],
     ["r_auth", "t_otp", "stores and checks codes"],
+    ["r_auth", "oauthstate", "state, nonce, one-time code"],
+    ["r_auth", "t_oauthcodes", "stores and swaps one-time codes"],
+    ["oauthstate", "secret", "key for the state"],
+
+    ["r_daily", "owner", "identify()"],
+    ["r_daily", "reptoken", "issue(), verify()"],
+    ["r_daily", "e_daily", "getDaily(), materialize()"],
+    ["r_daily", "formats", "check(), answerText()"],
+    ["r_daily", "points", "awardRep(), awardDaily(), streak bonuses"],
+    ["r_daily", "streaks", "summary() once the day is done"],
+    ["r_daily", "badges", "award()"],
+    ["r_daily", "t_reps", "saves the rep"],
+    ["r_daily", "t_dailyans", "one row per item"],
+    ["r_daily", "t_completions", "marks the day done"],
+    ["r_me", "owner", "identify()"],
+    ["r_me", "streaks", "summary(), buyFreeze(), buyRepair()"],
+    ["r_me", "points", "balance(), today()"],
+    ["r_me", "badges", "list()"],
+    ["r_drill", "badges", "award() after each answer"],
 
     ["r_skills", "owner", "identify()"],
     ["r_skills", "registry", "the skill list"],
@@ -968,6 +1110,20 @@ window.GRASPR = {
     ["merge", "t_userskills", "higher level wins"],
     ["merge", "t_points", "moves to the user"],
     ["merge", "t_guests", "marks as merged"],
+    ["merge", "t_dailyans", "joins"],
+    ["merge", "t_completions", "joins"],
+    ["merge", "t_streakev", "joins"],
+    ["merge", "t_badges", "joins, earliest date kept"],
+    ["e_daily", "registry", "which skills can be played"],
+    ["e_daily", "generators", "builds levelled items"],
+    ["e_daily", "t_dailych", "stores and reads each day's set"],
+    ["e_daily", "t_items", "picks medium questions"],
+    ["streaks", "t_completions", "reads finished days"],
+    ["streaks", "t_streakev", "reads and adds frozen and repaired days"],
+    ["streaks", "t_points", "freezes bought, points spent"],
+    ["badges", "t_badges", "records badges"],
+    ["badges", "t_reps", "first rep, explorer"],
+    ["badges", "t_userskills", "skill master"],
     ["bank", "t_items", "seeds and picks questions"],
     ["bank", "tricks", "items() to seed"],
     ["tricks", "registry", "trick names"],
@@ -981,6 +1137,12 @@ window.GRASPR = {
     ["schema", "t_userskills", "creates"],
     ["schema", "t_points", "creates"],
     ["schema", "t_otp", "adds email codes"],
+    ["schema", "t_dailych", "creates"],
+    ["schema", "t_dailyans", "creates"],
+    ["schema", "t_completions", "creates"],
+    ["schema", "t_streakev", "creates"],
+    ["schema", "t_badges", "creates"],
+    ["db", "t_oauthcodes", "creates"],
 
     ["t_reps", "t_users", "user_id"],
     ["t_reps", "t_guests", "guest_id"],
@@ -991,6 +1153,16 @@ window.GRASPR = {
     ["t_points", "t_guests", "guest_id"],
     ["t_guests", "t_users", "merged_into_user_id"],
     ["t_otp", "t_users", "user_id, for the old app's codes"],
+    ["t_dailyans", "t_reps", "rep_id"],
+    ["t_dailyans", "t_users", "user_id"],
+    ["t_dailyans", "t_guests", "guest_id"],
+    ["t_completions", "t_users", "user_id"],
+    ["t_completions", "t_guests", "guest_id"],
+    ["t_streakev", "t_users", "user_id"],
+    ["t_streakev", "t_guests", "guest_id"],
+    ["t_badges", "t_users", "user_id"],
+    ["t_badges", "t_guests", "guest_id"],
+    ["t_oauthcodes", "t_users", "user_id"],
   ],
 
   // Kinds set the lane colour: browser, server, engine, db, out.
@@ -1041,11 +1213,12 @@ window.GRASPR = {
         { from: "server", lane: "db", call: "merge, in one transaction", text: "merge.js moves the guest's reps, skill levels and points to the account and marks the guest row as merged.", files: ["merge", "t_reps", "t_userskills", "t_points", "t_guests"] },
         { from: "server", lane: "browser", call: "token + user", text: "auth.jsx stores the token and swaps the guest id for a new one. The page goes back to then=.", files: ["auth", "guest", "login"] },
         { divider: "If they choose Google" },
-        { from: "browser", lane: "server", call: "GET /api/auth/google?guest=…&then=…", text: "\"Continue with Google\" is a plain link. The server signs a state holding the time, the guest id and the return page.", files: ["signin", "r_auth"] },
+        { from: "browser", lane: "server", call: "GET /api/auth/google?guest=…&then=…", text: "\"Continue with Google\" is a plain link. The server sets a 10-minute cookie with a random nonce and signs a state holding the time, the guest id, the return page and that nonce.", files: ["signin", "r_auth", "oauthstate"] },
         { from: "server", lane: "out", call: "redirect to Google", text: "The whole tab leaves the app for Google, where the guest picks an account. The round they just played waits in sessionStorage.", files: ["google", "storage"] },
-        { from: "out", lane: "server", call: "GET /api/auth/google/callback", text: "Google sends the tab back with a code. The server checks the state's signature and that it's under 10 minutes old, then swaps the code for the person's Google id, email and name.", files: ["r_auth", "google"] },
-        { from: "server", lane: "db", call: "find or create user, merge", text: "It finds the user by Google id, or links an account with the same email, or creates a new one. Then merge.js moves the guest's progress, using the guest id carried in the state.", files: ["t_users", "merge"] },
-        { from: "server", lane: "browser", call: "/oauth-callback?token=…&then=…", text: "OAuthCallback.jsx stores the token, swaps the guest id and goes back to then=.", files: ["oauthcb", "auth"] },
+        { from: "out", lane: "server", call: "GET /api/auth/google/callback", text: "Google sends the tab back with a code. The server checks the state's signature, that it's under 10 minutes old and that its nonce matches this browser's cookie, then swaps the code for the person's Google id, email and name. An email Google hasn't verified is refused.", files: ["r_auth", "google", "oauthstate"] },
+        { from: "server", lane: "db", call: "find or create user, merge", text: "It finds the user by Google id, or links an account with the same email (ignoring capitals), or creates a new one. Then merge.js moves the guest's progress, using the guest id carried in the state.", files: ["t_users", "merge"] },
+        { from: "server", lane: "browser", call: "/oauth-callback?code=…&then=…", text: "The server stores a one-time code as a hash, sets a cookie binding it to this browser, and sends the tab to /oauth-callback with the code. The token is never in the address.", files: ["r_auth", "t_oauthcodes", "oauthcb"] },
+        { from: "browser", lane: "server", call: "POST /api/auth/oauth/exchange", text: "OAuthCallback.jsx clears the code from the address bar and swaps it for the token. The code works once, for 60 seconds, and only with this browser's cookie. Then it stores the token, swaps the guest id and goes back to then=.", files: ["oauthcb", "r_auth", "auth"] },
         { divider: "Either way" },
         { from: "browser", lane: "server", call: "GET /api/drill/reveal?repIds=…", text: "The result page loads again, now for a user, with a note saying \"You're in.\" It asks for the answers it held back. The reps belong to the account now, so the server allows it.", files: ["result", "r_drill"] },
         { from: "server", lane: "browser", call: "answers + working", text: "The server rebuilds each question from its seed (or its items row) and sends the answer and the working. The page fills them in, and the skill's numbers reload for the new user.", files: ["r_drill", "generators", "result", "data"] },
@@ -1111,13 +1284,34 @@ window.GRASPR = {
         { lane: "screen", text: "The round itself never comes from the server as a whole. DrillPage collects each answer as it's marked, and saveRound() writes the round to sessionStorage. ResultPage reads it back with loadRound(), so it survives a reload or the trip to Google. It lives in this tab only, and the next round replaces it.", files: ["drill", "result", "data", "storage"] },
       ],
     },
+    {
+      id: "f5",
+      title: "A day of the Daily Three",
+      intro: "A guest opens the Today panel, answers all three items, and the streak day is marked. The first person to ask for a date makes its set.",
+      lanes: [
+        { id: "browser", label: "Browser", kind: "browser" },
+        { id: "server", label: "Server", kind: "server" },
+        { id: "db", label: "Database", kind: "db" },
+      ],
+      steps: [
+        { from: "browser", lane: "server", call: "GET /api/daily/today, GET /api/me/summary", text: "The top bar loads. habit.js asks for today's set and the summary once, and the Today button draws a box per item next to the streak.", files: ["paper", "habit", "r_daily", "r_me"] },
+        { from: "server", lane: "db", call: "daily_challenges for today", text: "If no one has asked for today yet, daily.js picks the three items from the rotation rules and stores them. Everyone after that gets the same row.", files: ["e_daily", "t_dailych"] },
+        { from: "server", lane: "db", call: "completions, streak events, points", text: "For the summary, streaks.js reads the finished, frozen and repaired days. If days were missed and the freezes held cover them all, it uses them up now. Then it works out the streak and this week.", files: ["streaks", "t_completions", "t_streakev", "t_points"] },
+        { lane: "browser", text: "The guest opens the panel and presses Start on an item. That opens /daily/1.", files: ["paper", "daily"] },
+        { from: "browser", lane: "server", call: "POST /api/daily/start { slot: 0 }", text: "The server checks the item hasn't been answered, builds the question (from its seed or its items row) and signs a rep token that says it's a daily, for this date and slot.", files: ["r_daily", "e_daily", "reptoken"] },
+        { from: "browser", lane: "server", call: "POST /api/daily/answer", text: "The guest answers. The server checks the token and that the date is still today, rebuilds the question and marks the answer.", files: ["daily", "r_daily", "formats"] },
+        { from: "server", lane: "db", call: "reps + daily_answers, together", text: "The rep (context daily) and the daily_answers row go in one transaction. The unique index on daily_answers means a second try at the same item fails. Daily reps earn the rep point but don't count towards levels.", files: ["t_reps", "t_dailyans", "points"] },
+        { from: "server", lane: "browser", call: "right or wrong, everyone's numbers", text: "The page shows Right or Not quite, how today's solvers did, the points and any badge. habit.js refreshes, so the box in the top bar ticks.", files: ["daily", "habit", "badges"] },
+        { divider: "After the third answer" },
+        { from: "server", lane: "db", call: "daily_completions, points_ledger, user_badges", text: "All three are in, so the day is marked done, +10 points go in (+5 if all three were right), streak bonuses are checked, and First daily and any streak badges are awarded.", files: ["r_daily", "t_completions", "points", "badges", "t_badges"] },
+        { lane: "browser", text: "The page says the streak, and for a guest, that logging in keeps it. If they sign in, merge.js joins the daily answers, days and badges into the account and the streak comes out the same.", files: ["daily", "login", "merge"] },
+      ],
+    },
   ],
 
   looseEnds: [
-    { text: "secret.js falls back to a built-in value when JWT_SECRET isn't set, and nothing stops the server starting without it. Sign-in tokens, rep tokens, the Google state and email codes all depend on that secret, so a missing setting in production would make every one of them forgeable.", files: ["secret"] },
-    { text: "Google sign-in looks for an existing account by the exact email, capitals included. The email-code route ignores capitals. An old account saved as Riya@Gmail.com could end up with a second account through Google.", files: ["r_auth", "t_users"] },
-    { text: "After Google, the sign-in token arrives in the page address (/oauth-callback?token=…), so it ends up in the browser's history.", files: ["r_auth", "oauthcb"] },
-    { text: "The Google state is signed but isn't tied to the browser that started it. It stops anyone changing the guest id or the return page. It doesn't stop someone sending you a link that signs you in to their account.", files: ["r_auth"] },
+    { text: "The old password login, register and forgot-password routes still match emails with capitals as typed. The email-code and Google routes ignore capitals. Worth lining up when the old pages go in M14.", files: ["r_auth", "t_users"] },
+    { text: "Daily answers from guests count in everyone's % right and median, like anyone else's. Someone could skew one item's numbers by clearing site data and answering again as a new guest; the guest rate limits make that slow.", files: ["r_daily", "t_dailyans", "guest"] },
     { text: "The plan says guests unused for 60 days are cleaned up. No job does that yet, so guest rows and their reps pile up.", files: ["t_guests", "owner"] },
     { text: "Free questions are counted per guest id, and the id lives in localStorage. Clearing site data makes a fresh guest with fresh free questions. The only limit per network is the 600-a-minute rate limit.", files: ["guest", "r_skills", "limits"] },
     { text: "Points earned as a guest move to the account as they are, so someone who plays as a guest and then signs in on the same day can go past the 40-a-day cap for answers.", files: ["merge", "points"] },

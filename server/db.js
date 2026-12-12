@@ -4,6 +4,10 @@ const { Pool, types } = require("pg");
 // instead of strings - pg driver returns them as strings by default.
 types.setTypeParser(20,   (v) => (v === null ? null : parseInt(v, 10)));
 types.setTypeParser(1700, (v) => (v === null ? null : parseFloat(v)));
+// DATE (1082) stays a "YYYY-MM-DD" string. The default turns it into a Date at
+// local midnight, which is the previous day in UTC: in IST, 12 Dec became
+// "2026-12-11" once serialised. Days here are calendar days, not instants.
+types.setTypeParser(1082, (v) => v);
 
 // Single shared pool for the whole app (this module is required once - Node
 // caches it - so every route reuses the same pool, never opens one per
@@ -52,13 +56,15 @@ const db = {
     await pool.query(sql);
   },
 
-  // Wraps asyncFn in a BEGIN/COMMIT/ROLLBACK transaction using a dedicated client
+  // Wraps asyncFn in a BEGIN/COMMIT/ROLLBACK transaction using a dedicated client,
+  // and returns whatever asyncFn returns
   async transaction(asyncFn) {
     const client = await pool.connect();
     try {
       await client.query("BEGIN");
-      await asyncFn(client);
+      const out = await asyncFn(client);
       await client.query("COMMIT");
+      return out;
     } catch (err) {
       await client.query("ROLLBACK");
       throw err;
@@ -586,6 +592,25 @@ async function schemaIsStale() {
         UNIQUE (subscription_id, charge_id)
       )
     `);
+
+    // One-time codes the Google sign-in callback hands the browser in place
+    // of the sign-in token, so the token never lands in browser history
+    // (routes/auth.js, POST /api/auth/oauth/exchange). Only a SHA-256 of
+    // the code is kept; a row lives 60 seconds and is deleted when used.
+    // browser_hash is a SHA-256 of a cookie set on the browser that finished
+    // the sign-in, so a code can't be swapped in some other browser.
+    await db.exec(`
+      CREATE TABLE IF NOT EXISTS oauth_codes (
+        code_hash TEXT PRIMARY KEY,
+        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        browser_hash TEXT NOT NULL,
+        is_new BOOLEAN NOT NULL DEFAULT FALSE,
+        expires_at TIMESTAMPTZ NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      )
+    `);
+    // Sign-in looks emails up ignoring case (email-code and Google routes).
+    await db.exec("CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email))");
 
     // Skill-gym revamp tables (MVP_PLAN.md §3.19), then the written items
     // the bank skills need to be playable.

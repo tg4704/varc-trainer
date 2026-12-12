@@ -8,7 +8,9 @@
 // questions per skill, or one round of 10 for rapid fire (D6); then the
 // result screen offers the login wall.
 //
-// Formats built so far: mcq, tita-number (typed numbers) and yes-no.
+// Formats built so far: mcq, tita-number (typed numbers) and yes-no. The
+// question parts (QHead, Mcq, Tita, YesNo, RoughPad) are exported for the
+// Daily Three, which asks its questions the same way.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
@@ -327,7 +329,7 @@ function Round({ info, section, guest }) {
 
 // Above the question: what to do with it (Spot the trick asks you to name
 // the trick, not solve it) and, for a past CAT question, where it's from.
-function QHead({ prompt }) {
+export function QHead({ prompt }) {
   if (!prompt.lead && !prompt.src) return null;
   return (
     <>
@@ -337,7 +339,7 @@ function QHead({ prompt }) {
   );
 }
 
-function Mcq({ q, picked, setPicked, res, phase, guest }) {
+export function Mcq({ q, picked, setPicked, res, phase, guest }) {
   const checked = phase === "checked";
   const ok = res?.correct;
   return (
@@ -376,7 +378,7 @@ function Mcq({ q, picked, setPicked, res, phase, guest }) {
 const isLong = (text) => [...text].length > 12;
 
 // A typed number, CAT's TITA. Enter submits.
-function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit }) {
+export function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit }) {
   const checked = phase === "checked";
   return (
     <form
@@ -437,7 +439,7 @@ function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit }) {
 }
 
 // Rapid yes or no ("Prime" / "Not prime"). Y and N on a keyboard.
-function YesNo({ q, said, res, phase, onSay }) {
+export function YesNo({ q, said, res, phase, onSay }) {
   const checked = phase === "checked";
   return (
     <div className="p-rapid">
@@ -467,7 +469,7 @@ function YesNo({ q, said, res, phase, onSay }) {
 
 // A scribble pad, like the rough sheet at the exam. Nothing on it is saved,
 // and it clears when the next question comes up.
-const RoughPad = forwardRef(function RoughPad(_, ref) {
+export const RoughPad = forwardRef(function RoughPad(_, ref) {
   const pad = useRef(null);
   const cv = useRef(null);
   const [blank, setBlank] = useState(true);

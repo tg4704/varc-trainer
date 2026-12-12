@@ -3,12 +3,15 @@
 //   reps           re-owned to the user
 //   skill levels   the higher level per skill wins
 //   points         ledger rows re-owned, so the balances add up
-// M5 extends this with daily completions, streak events and badges.
+//   daily answers  union by date and item (the account's own answer wins)
+//   streak days    union of completions and freeze/repair days; the streak
+//                  is worked out from these, so it's simply recomputed
+//   badges         union, keeping the earliest date
 const db = require("../db");
 const { guestIdFrom } = require("../lib/owner");
 
 async function mergeGuestIntoUser(guestId, userId) {
-  let moved = { reps: 0, points: 0, skills: 0 };
+  let moved = { reps: 0, points: 0, skills: 0, days: 0 };
   await db.transaction(async (c) => {
     const guest = await c.query("SELECT id FROM guests WHERE id = $1 FOR UPDATE", [guestId]);
     if (!guest.rowCount) return;
@@ -32,11 +35,53 @@ async function mergeGuestIntoUser(guestId, userId) {
       [userId, guestId]
     );
 
+    // Daily answers, completions and streak days: the account keeps its own
+    // row where both have one for the same day, and takes the guest's
+    // where it has none.
+    await c.query(
+      `INSERT INTO daily_answers (user_id, date, slot, rep_id, is_correct, time_ms, created_at)
+       SELECT $1, date, slot, rep_id, is_correct, time_ms, created_at FROM daily_answers WHERE guest_id = $2
+       ON CONFLICT (user_id, date, slot) WHERE user_id IS NOT NULL DO NOTHING`,
+      [userId, guestId]
+    );
+    await c.query("DELETE FROM daily_answers WHERE guest_id = $1", [guestId]);
+    const days = await c.query(
+      `INSERT INTO daily_completions (user_id, date, correct_count, completed_at)
+       SELECT $1, date, correct_count, completed_at FROM daily_completions WHERE guest_id = $2
+       ON CONFLICT (user_id, date) WHERE user_id IS NOT NULL DO NOTHING`,
+      [userId, guestId]
+    );
+    await c.query("DELETE FROM daily_completions WHERE guest_id = $1", [guestId]);
+    // a day half done as a guest and half as the user is a whole day now
+    await c.query(
+      `INSERT INTO daily_completions (user_id, date, correct_count)
+       SELECT $1, date, COUNT(*) FILTER (WHERE is_correct) FROM daily_answers
+       WHERE user_id = $1 GROUP BY date HAVING COUNT(DISTINCT slot) >= 3
+       ON CONFLICT (user_id, date) WHERE user_id IS NOT NULL DO NOTHING`,
+      [userId]
+    );
+    await c.query(
+      `INSERT INTO streak_events (user_id, date, kind, created_at)
+       SELECT $1, date, kind, created_at FROM streak_events WHERE guest_id = $2
+       ON CONFLICT (user_id, date) WHERE user_id IS NOT NULL DO NOTHING`,
+      [userId, guestId]
+    );
+    await c.query("DELETE FROM streak_events WHERE guest_id = $1", [guestId]);
+    await c.query(
+      `INSERT INTO user_badges (user_id, badge_id, earned_at)
+       SELECT $1, badge_id, earned_at FROM user_badges WHERE guest_id = $2
+       ON CONFLICT (user_id, badge_id) WHERE user_id IS NOT NULL
+       DO UPDATE SET earned_at = LEAST(user_badges.earned_at, EXCLUDED.earned_at)`,
+      [userId, guestId]
+    );
+    await c.query("DELETE FROM user_badges WHERE guest_id = $1", [guestId]);
+
     await c.query("UPDATE guests SET merged_into_user_id = $1 WHERE id = $2", [userId, guestId]);
     moved = {
       reps: reps.rowCount,
       skills: skills.rowCount,
       points: pts.rows.reduce((a, r) => a + r.delta, 0),
+      days: days.rowCount,
     };
   });
   return moved;

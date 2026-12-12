@@ -103,6 +103,84 @@ async function createRevampTables(db) {
   await db.exec("ALTER TABLE otp_tokens ADD COLUMN IF NOT EXISTS email TEXT");
   await db.exec("CREATE INDEX IF NOT EXISTS idx_otp_email ON otp_tokens(email, purpose) WHERE email IS NOT NULL");
 
+  // ── M5 habit layer (§3.6–§3.9) ──────────────────────────────────────────
+  // The Daily Three: one row per IST date, the same three items for everyone.
+  // items_json is a list of { slot, section, skillId, level?, seed?, itemId? }.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_challenges (
+      date DATE PRIMARY KEY,
+      items_json JSONB NOT NULL,
+      created_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  // One answer per owner per daily item. One try each: the unique indexes
+  // are what stop a second attempt.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_answers (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      slot SMALLINT NOT NULL,
+      rep_id BIGINT REFERENCES reps(id) ON DELETE SET NULL,
+      is_correct BOOLEAN NOT NULL,
+      time_ms INTEGER NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_daily_answers_user ON daily_answers(user_id, date, slot) WHERE user_id IS NOT NULL");
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_daily_answers_guest ON daily_answers(guest_id, date, slot) WHERE guest_id IS NOT NULL");
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_daily_answers_date ON daily_answers(date, slot)");
+
+  // A streak day: all three of that date's items answered (right or wrong).
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS daily_completions (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      correct_count SMALLINT NOT NULL,
+      completed_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_daily_completions_user ON daily_completions(user_id, date) WHERE user_id IS NOT NULL");
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_daily_completions_guest ON daily_completions(guest_id, date) WHERE guest_id IS NOT NULL");
+
+  // Days a missed daily was covered: a freeze used up, or a repair bought.
+  // Freezes held = freezes bought (points_ledger reason 'freeze') minus
+  // freeze_used rows here. The streak itself is never stored (§3.7).
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS streak_events (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      date DATE NOT NULL,
+      kind TEXT NOT NULL CHECK (kind IN ('freeze_used', 'repair')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_streak_events_user ON streak_events(user_id, date) WHERE user_id IS NOT NULL");
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_streak_events_guest ON streak_events(guest_id, date) WHERE guest_id IS NOT NULL");
+
+  // Badges earned. The badge list itself lives in code (skills/badges.js).
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS user_badges (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      badge_id TEXT NOT NULL,
+      earned_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_user_badges_user ON user_badges(user_id, badge_id) WHERE user_id IS NOT NULL");
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_user_badges_guest ON user_badges(guest_id, badge_id) WHERE guest_id IS NOT NULL");
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_points_reason ON points_ledger(reason, ref)");
+
   // §3.19: users can keep themselves off the leaderboards (used from M9).
   await db.exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_from_leaderboards BOOLEAN NOT NULL DEFAULT FALSE");
 }

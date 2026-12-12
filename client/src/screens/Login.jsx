@@ -14,6 +14,7 @@ import PageMeta from "../components/PageMeta.jsx";
 import { BackButton } from "../paper/ui.jsx";
 import SignInPanel from "./auth/SignInPanel.jsx";
 import { SECTION_LABEL, fmtPar, safePath, sectionOf, useSkill, useViewer } from "./data.js";
+import { useHabit } from "./habit.js";
 
 // What the sheet lies on top of. `s` is the skill the wall is about, if any.
 const WALLS = {
@@ -63,6 +64,7 @@ const GOOGLE_ERRORS = {
   google_cancelled: "Google sign-in was cancelled. Try again, or get a code by email.",
   google_state_invalid: "That Google sign-in took too long. Try it again.",
   google_no_email: "Google didn't share your email address, so we couldn't log you in. Get a code by email instead.",
+  google_unverified: "Google hasn't confirmed the email on that account, so we couldn't log you in with it. Get a code by email instead.",
 };
 const GOOGLE_FAILED = "Google sign-in didn't work. Try again, or get a code by email.";
 
@@ -71,6 +73,7 @@ export default function Login() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
   const viewer = useViewer();
+  const { summary } = useHabit();
   const why = WALLS[searchParams.get("why")] ? searchParams.get("why") : "login";
   const wall = WALLS[why];
   const then = safePath(location.state?.from) || safePath(searchParams.get("then")) || wall.then || "/";
@@ -120,6 +123,7 @@ export default function Login() {
           <div className="p-wsheet">
             <h1 className="p-wall__h" id="wall-h">{wall.h}</h1>
             <p className="p-wall__p">{wall.p}</p>
+            <Keep summary={viewer.kind === "guest" ? summary : null} />
             {sessionExpired && (
               <p className="p-wform__msg" role="status">You were logged out. Log back in to pick up where you left off.</p>
             )}
@@ -139,4 +143,15 @@ export default function Login() {
       </div>
     </section>
   );
+}
+
+// "Log in to keep your 4-day streak and 37 points." What a guest has built
+// up moves to the account when they log in (MVP_PLAN.md §3.1, §3.7).
+function Keep({ summary }) {
+  if (!summary) return null;
+  const streak = summary.streak?.current || 0;
+  const points = summary.points?.balance || 0;
+  if (!streak && !points) return null;
+  const what = [streak && `your ${streak}-day streak`, points && `${points} ${points === 1 ? "point" : "points"}`].filter(Boolean).join(" and ");
+  return <p className="p-wall__keep">Log in to keep {what}. They move to your account.</p>;
 }

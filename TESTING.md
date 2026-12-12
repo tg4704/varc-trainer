@@ -563,3 +563,120 @@ as a guest. At 375px the formulas sit in one column and the labels stack
 above their lines.
 
 - [ ] Pass
+
+---
+
+# Revamp M5: the Daily Three, streaks, points and badges (2026-12-12)
+
+Until the DILR and VARC skills are written (M6 and M8), all three daily
+items are QA questions. The DILR and VARC slots say so ("In for DILR for
+now"). A day's set is picked the first time anyone opens it and then stays
+the same for everyone. Days run on Indian time, so the new set appears at
+midnight IST.
+
+To give a test account points in dev (for test 39), run this in psql,
+with the account's id:
+`INSERT INTO points_ledger (user_id, delta, reason) VALUES (<id>, 200, 'test');`
+
+## 35. A guest does the Daily Three
+
+1. In a private window, open the home page and press the Today button
+   (the three boxes and the flame in the top bar).
+2. Press Start on the first item, answer it, then press "Next" through
+   the other two. Get one wrong on purpose.
+
+Expected: the panel shows today's date, three items with a time estimate
+each, and an empty week strip. Each question shows a par line and the
+rough-work pad, and says you get one try. After each answer you see Right
+or Not quite, a line like "50% of today's 12 solvers got this right.
+Median 48s." and any points earned. A wrong answer shows "Log in to see
+the answer and how to get it", not the answer. The first answer stamps a
+"First rep" badge. After the third, a yellow box says "All three done.
+Your streak starts today." and the last one stamps "First daily" with +10
+points (+15 if all three were right). The Today button now shows three
+ticks and the flame shows 1.
+
+- [ ] Pass
+
+## 36. One try per item
+
+1. Still as that guest, open `/daily/1` again.
+2. Press Back in the browser while a daily question is on screen and
+   open it again from the Today panel.
+
+Expected: an item you've answered takes you to "Today's set" instead of
+asking again. An item you opened but didn't answer opens fresh. Answering
+a daily item doesn't move the level of that skill's drills.
+
+- [ ] Pass
+
+## 37. Signing in keeps the streak and points
+
+1. As the guest from test 35, open the Today panel.
+2. Press "Log in" in the panel, and sign in with a new email address.
+
+Expected: before signing in, the panel ends with "Log in to keep your
+1-day streak and N points, and to see the answers", and the login page
+shows a yellow line saying the same. After signing in, the flame still
+shows 1, the three ticks are still there and the panel shows your points.
+
+- [ ] Pass
+
+## 38. Today's set and past sets, signed in
+
+1. Signed in, open `/daily/today` (or press a done item's time in the
+   Today panel).
+2. Open "The question and answer" under each item.
+3. Open `/daily/` followed by yesterday's date, like `/daily/2026-12-11`.
+
+Expected: each item shows a tick or cross in the margin, your time, and
+how everyone did. Opening one shows the question again, with your option
+in red if it was wrong, the right option in green, and the working. A
+past day that had a set shows the same page with "You did N of 3 that
+day"; a day before any set existed says there was no daily set that day.
+As a guest, the same page shows "Log in to see the answers" instead.
+
+- [ ] Pass
+
+## 39. Buying a streak freeze, and repairing a missed day
+
+1. Give a test account 200 points (see the note at the top of this
+   section). Open the Today panel.
+2. Press "Buy a freeze" twice, then try a third time.
+3. To try a repair: with an account whose streak ran up to the day before
+   yesterday and that missed yesterday (set it up in psql by inserting
+   `daily_completions` rows), open the Today panel.
+
+Expected: the panel's last line shows your points and "Streak freezes: 0
+of 2". Each freeze costs 50 points. After two, the button goes and the
+line reads "2 of 2". With a missed yesterday and no freeze to cover it, a
+pink row says "You missed yesterday. Repair your N-day streak for 100
+points before midnight". Pressing "Repair it" brings the streak back and
+the week strip shows yesterday with a stitched patch. A guest sees no buy
+buttons, only "Log in to keep ...".
+
+- [ ] Pass
+
+## 40. A missed day uses a freeze by itself
+
+1. With an account that holds a freeze bought before the day it missed
+   (in dev: buy one, then move its `points_ledger.created_at` back a few
+   days and delete yesterday's `daily_completions` row), open the Today
+   panel.
+
+Expected: the streak carries on. The missed day shows a blue snowflake in
+the week strip, and the panel shows one freeze fewer. A freeze bought
+after the day you missed doesn't cover it; that's what a repair is for.
+
+- [ ] Pass
+
+## 41. Phone layout of the Daily Three
+
+1. At 375px, open the Today panel, a daily question and `/daily/today`.
+
+Expected: nothing scrolls sideways. The panel fits the screen with the
+Sprint ticket below the week strip. On the question page the drill bar
+shows just the skill name, and on the day page the back button reads
+"home page".
+
+- [ ] Pass
