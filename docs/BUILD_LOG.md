@@ -112,7 +112,7 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 
 ### 13 Dec 2026
 
-**M6 DILR engine and skills** (built 13 Dec, see the commit below, pushed to revamp):
+**M6 DILR engine and skills** (built and committed 13 Dec, bc70472, pushed to revamp):
 
 - A puzzle engine in `server/skills/dilr/`: people, things to match them with, and seats in a row
   or around a table (facing in, out, or some of each). It has a library of clue types with
