@@ -25,7 +25,6 @@ import OAuthCallback from "./screens/auth/OAuthCallback.jsx";
 import SessionSetup from "./pages/SessionSetup.jsx";
 import Results from "./pages/Results.jsx";
 import SessionReview from "./pages/SessionReview.jsx";
-import Profile from "./pages/Profile.jsx";
 import ProfileCustomize from "./pages/ProfileCustomize.jsx";
 import MyPlan from "./pages/MyPlan.jsx";
 // My Questions is temporarily disabled (see routes below) - imports dropped
@@ -48,6 +47,9 @@ import DailyPage from "./screens/daily/DailyPage.jsx";
 import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import Placeholder from "./screens/Placeholder.jsx";
+import ProgressPage from "./screens/progress/ProgressPage.jsx";
+import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
+import ProfilePage from "./screens/profile/ProfilePage.jsx";
 
 // Wraps React.lazy so a failed chunk import (stale client after a new deploy -
 // the old chunk hash no longer exists on the server) triggers a one-time full
@@ -171,7 +173,10 @@ function AppShell() {
         <Route path="/practice" element={<Navigate to="/" replace />} />
         <Route path="/daily" element={<Navigate to="/daily/today" replace />} />
         <Route path="/daily/:key" element={<DailyPage />} />
-        <Route path="/mocks" element={<Navigate to="/" replace />} />
+        <Route path="/mocks" element={<Placeholder page="mocks" />} />
+        <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/leaderboard" element={<LeaderboardPage />} />
+        <Route path="/profile" element={<ProfilePage />} />
       </Route>
 
       {/* ── Legacy app (deleted in M14) ───────────────────────────────── */}
@@ -198,7 +203,6 @@ function AppShell() {
               </ProtectedRoute>
             }
           />
-          <Route path="/profile"         element={<ProtectedRoute><Profile /></ProtectedRoute>} />
           <Route path="/profile/customize" element={<ProtectedRoute><ProfileCustomize /></ProtectedRoute>} />
           <Route path="/my-plan"         element={<ProtectedRoute><MyPlan /></ProtectedRoute>} />
           {/* My Questions temporarily disabled - routes redirect to Dashboard

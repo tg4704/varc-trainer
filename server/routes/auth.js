@@ -45,6 +45,7 @@ function publicUser(u) {
     favoriteTopic: u.favorite_topic || null,
     bio: u.bio || null,
     role: u.role || "user",
+    hideFromLeaderboards: !!u.hide_from_leaderboards,
     createdAt: u.created_at,
   };
 }

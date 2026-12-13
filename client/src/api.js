@@ -94,6 +94,16 @@ export function buyFreeze() {
 export function buyRepair() {
   return request("/api/me/repair", { method: "POST" });
 }
+// ── Progress, the leaderboard and settings (M9) ──
+export function getProgress() {
+  return request("/api/progress");
+}
+export function getLeaderboard(tab) {
+  return request(`/api/leaderboard?tab=${encodeURIComponent(tab)}`);
+}
+export function setLeaderboardHidden(hide) {
+  return request("/api/me/settings", { method: "PATCH", body: JSON.stringify({ hideFromLeaderboards: hide }) });
+}
 export function getFormulas() {
   return request("/api/skills/formulas");
 }

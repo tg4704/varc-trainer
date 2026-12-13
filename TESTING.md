@@ -1055,3 +1055,123 @@ fit the width with no sideways scroll, and tap targets are full-width
 rows.
 
 - [ ] Pass
+
+# Revamp M9: Progress, leaderboard, profile (2026-12-13)
+
+The profile chip is now a menu, and three pages are new: `/progress`,
+`/leaderboard` and a paper `/profile` (the old dark Profile page is gone;
+`/profile/customize` stays until M14).
+
+## 67. The menu
+
+1. Signed in, click your initial, top right.
+2. Press Escape, then open it again and click outside it.
+3. Log out, then open the menu as a guest. Try it at phone width too.
+
+Expected: the menu shows your name, then Progress, Leaderboard, Mock
+Doctor and Profile, each with a short line, and Log out in red at the
+bottom. The page you're on is highlighted. Escape and clicking outside
+close it, and so does following a link. Log out goes to the home page as
+a guest. As a guest the chip is a person icon and the menu starts with
+"Log in or sign up"; there's no Profile or Log out. On a wide screen a
+guest also sees a Log in button; at phone width only the menu. Mock Doctor
+opens a page saying it's being built.
+
+- [ ] Pass
+
+## 68. Progress, signed in
+
+1. Open Progress from the menu.
+
+Expected: four numbers at the top (streak, points, skills tried, badges)
+that match the Today panel. Biggest leaks lists up to three skills with a
+reason and a Practise button, or says nothing is leaking yet. The skill
+map has QA, DILR and VARC side by side on a wide screen (stacked on a
+phone), each skill as a tile with its status; DILR doesn't repeat its own
+name as a topic. The status chips filter the map. The streak calendar has
+month names that don't overlap and a ring on today. The points chart has
+a bar per week, hovering one shows the week and its points, and the list
+below adds up to the points earned. Badges show earned ones with dates,
+then the ones still to earn.
+
+- [ ] Pass
+
+## 69. A leak shows up
+
+1. Signed in, pick a skill you haven't tried and get 3 of its first 5
+   questions wrong on purpose.
+2. Open Progress.
+
+Expected: that skill is in Biggest leaks with "2 of your last 5 right" (or
+similar) and a Practise button that starts a drill. Its tile says
+Building.
+
+- [ ] Pass
+
+## 70. Progress as a guest
+
+1. In a private window, answer a couple of questions as a guest, then
+   open Progress from the menu.
+
+Expected: a yellow note says you're not logged in and the progress only
+lives in this browser, with a Log in button. The numbers below are the
+guest's own. Logging in from the note brings you back to Progress with the
+same numbers (they moved to the account).
+
+- [ ] Pass
+
+## 71. The leaderboard
+
+1. Open Leaderboard from the menu. Switch between the three tabs.
+2. Reload on the Streaks tab.
+
+Expected: This week and All time list usernames and points; Streaks lists
+days. Your own row is highlighted with "you", and the line above the list
+says "You're 2nd of 5, with 32 points" or similar. The top three have
+round rank marks, first in yellow. Equal values share a rank. The address
+keeps `?tab=streak`, so a reload stays on Streaks. As a guest, the line
+above the list asks you to log in to be on it.
+
+- [ ] Pass
+
+## 72. Spending doesn't drop you
+
+1. Note your All time points, then buy a streak freeze (50 points) from
+   the Today panel.
+2. Wait a minute and reload the leaderboard.
+
+Expected: your All time number is the same as before. Your points balance
+on Progress went down by 50.
+
+- [ ] Pass
+
+## 73. Hide me
+
+1. In Profile, turn Leaderboards off.
+2. Open the leaderboard, then open it in a private window (as a guest).
+3. Turn it back on.
+
+Expected: the switch says Off and the note says you're hidden. On the
+leaderboard you're not in any tab, and the line above the list says
+you're hidden with a link to Profile. The guest window doesn't show you
+either. Turning it back on puts you back straight away. The switch keeps
+its state after a reload.
+
+- [ ] Pass
+
+## 74. Profile
+
+1. Change your username to `a b` and press Save, then to a free name.
+2. Press Download my data and open the file.
+3. Press Delete my account, type `delete` (lower case), then press Keep my
+   account.
+4. As a guest, go to `/profile`.
+
+Expected: `a b` is refused with "Use 3 to 30 letters, numbers or
+underscores." A taken name is refused with a message. A free one saves,
+and the menu and the leaderboard show it. The file has `skillReps`,
+`points`, `dailyAnswers`, `dailyCompletions`, `streakEvents` and `badges`.
+The delete button stays off until you type DELETE exactly. A guest is
+sent to the login page.
+
+- [ ] Pass

@@ -17,11 +17,11 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M9 Progress and leaderboard (MVP_PLAN §8): the skill map with real stats, three
-leaderboard tabs, the hide-me switch, and the profile chip menu (Progress, Mock Doctor,
-Leaderboard, Profile, Log out). M8 is committed and pushed.
+**Now:** M10 Discussion on the daily (MVP_PLAN §3.11): one thread per day for people who've
+submitted it, replies one level deep, reports that hide a post at 3, a posting limit, and an admin
+page to delete or restore. M9 is committed and pushed.
 
-**Next, in order:** M10 Discussion, M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
+**Next, in order:** M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
 analytics and admin, M14 Cleanup and launch prep. Then stop and ask before merging into main.
 
 Folded into the milestones above:
@@ -235,3 +235,31 @@ why the key holds):
   the 1880s), ju16 (termite mound airflow).
 - Facts worth a glance: mp04 (Haque and Bose and the Henry fingerprint system), mp28 (the Nivi
   drape), co16 (a contested steel tariff estimate, worded as "later estimates found").
+
+**M9 Progress and leaderboard** (built and committed 13 Dec, M9COMMIT, pushed to revamp):
+
+- **The menu.** The initial in the top bar is now a menu: Progress, Leaderboard, Mock Doctor,
+  Profile and Log out. Guests get a person icon with "Log in or sign up" first. This closes the
+  "no log out in the paper app" item from M2.
+- **Progress** (`/progress`, `GET /api/progress`): four totals, the three biggest leaks with a
+  reason and a Practise button, the skill map (every skill by section and topic, coloured not
+  started, building, solid or exam-ready, with a status filter), a 26-week streak calendar, points
+  by week for 8 weeks and by reason, and badges earned and still to earn. Guests see their own,
+  with a note that it lives in this browser until they log in.
+- **Leaderboard** (`/leaderboard`, `GET /api/leaderboard`): this week, all time and streaks. Top 50
+  plus your own rank, usernames only, ties sharing a rank. Points boards count points earned, so
+  spending doesn't move anyone down. Boards are cached for a minute.
+- **Profile** (`/profile`): a new paper page with username, the hide-me switch
+  (`PATCH /api/me/settings`), download data, log out and delete account. The old dark Profile route
+  is gone. `/mocks` shows a placeholder until M12.
+- The data export now includes daily answers, completed days, streak events and badges.
+- Chart colours for the calendar (green done, blue frozen, amber repaired) were run through the
+  dataviz palette validator: all checks pass against the paper background.
+- Tests: 472 unit tests and 79 API tests pass. New: statuses, leaks, ranks and the streak board's
+  sums (`progressMath.test.js`), and 7 API tests (progress as guest and user, three boards, hide-me,
+  bad settings, the export). Manual tests 67 to 74.
+- Checked in the browser: the menu as user and guest (and Escape, outside click, log out), Progress
+  at desktop and 375px, all three board tabs, hide-me on and off (gone from the board for others
+  too), a username change, a guest sent from /profile to login. Fixed on the way: the page ran
+  135px too wide on a phone (the calendar pushed its column), the first two month names collided,
+  DILR repeated its own name as a topic, and the calendar now opens at today on a phone.

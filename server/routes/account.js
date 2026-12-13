@@ -10,10 +10,10 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
-                tier, daily_goal, created_at
+                tier, daily_goal, hide_from_leaderboards, created_at
          FROM users WHERE id = $1`,
         [userId]
       ),
@@ -40,6 +40,10 @@ router.get("/export", authenticate, async (req, res, next) => {
       ),
       db.all("SELECT skill_id, level, unlocked_level, mastered_at, updated_at FROM user_skills WHERE user_id = $1 ORDER BY skill_id", [userId]),
       db.all("SELECT * FROM points_ledger WHERE user_id = $1 ORDER BY id", [userId]),
+      db.all("SELECT date, slot, rep_id, is_correct, time_ms, created_at FROM daily_answers WHERE user_id = $1 ORDER BY date, slot", [userId]),
+      db.all("SELECT * FROM daily_completions WHERE user_id = $1 ORDER BY date", [userId]),
+      db.all("SELECT date, kind, created_at FROM streak_events WHERE user_id = $1 ORDER BY date", [userId]),
+      db.all("SELECT badge_id, earned_at FROM user_badges WHERE user_id = $1 ORDER BY earned_at", [userId]),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -54,6 +58,10 @@ router.get("/export", authenticate, async (req, res, next) => {
       skillReps: reps,
       skills,
       points,
+      dailyAnswers,
+      dailyCompletions: dailyDays,
+      streakEvents: streakDays,
+      badges: earnedBadges,
     });
   } catch (e) { next(e); }
 });

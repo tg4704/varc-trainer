@@ -3,7 +3,7 @@
 // the profile chip (or "Log in"). The Today button opens today's set and the
 // Weekly Sprint ticket. On phones the tabs move to a bottom bar.
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Link, Outlet, useLocation } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sprite from "./Sprite.jsx";
 import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
@@ -12,6 +12,7 @@ import { demo, getDemo, useDemo, useDemoParams } from "../screens/demo.js";
 import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, useHabit } from "../screens/habit.js";
 import * as api from "../api.js";
+import { useAuth } from "../auth.jsx";
 
 const TZ = "Asia/Kolkata";
 
@@ -200,17 +201,110 @@ function TopBar({ open, setOpen }) {
               </div>
             )}
           </div>
-          {viewer.kind === "user" ? (
-            <Link className="p-me" to="/profile" aria-label={`Your profile (${viewer.name})`}>
-              {viewer.name.charAt(0).toUpperCase()}
-            </Link>
-          ) : (
-            <Button variant="line" size="sm" to="/login" state={{ from: location.pathname }}>Log in</Button>
+          {viewer.kind !== "user" && (
+            <Button className="p-nav__login" variant="line" size="sm" to="/login" state={{ from: location.pathname }}>Log in</Button>
           )}
+          <MeMenu viewer={viewer} />
         </div>
       </div>
       {open && <TodayPanel viewer={viewer} items={items} n={n} summary={summary} />}
     </header>
+  );
+}
+
+// ── The profile chip and its menu (decided 2026-12-12) ──────────
+// Progress, the leaderboard, Mock Doctor, Profile and Log out, on every
+// screen size. Guests get it too, with "Log in or sign up" at the top; on
+// phones that's their only way to the login page from the bar.
+const MENU = [
+  { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
+  { to: "/leaderboard", label: "Leaderboard", note: "This week, all time and streaks" },
+  { to: "/mocks", label: "Mock Doctor", note: "Find what your mocks are telling you" },
+];
+
+function MeMenu({ viewer }) {
+  const [open, setOpen] = useState(false);
+  const { user, logout } = useAuth();
+  const location = useLocation();
+  const navigate = useNavigate();
+  const wrap = useRef(null);
+  const user_ = viewer.kind === "user";
+  useEffect(() => { setOpen(false); }, [location.pathname]);
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e) => { if (!wrap.current?.contains(e.target)) setOpen(false); };
+    const onKey = (e) => {
+      if (e.key === "Escape") {
+        setOpen(false);
+        wrap.current?.querySelector(".p-me")?.focus();
+      }
+    };
+    document.addEventListener("click", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("click", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+  function logOut() {
+    setOpen(false);
+    logout();
+    navigate("/");
+  }
+  return (
+    <div className="p-me-wrap" ref={wrap}>
+      <button
+        className={cx("p-me", !user_ && "is-guest")}
+        type="button"
+        aria-expanded={open}
+        aria-controls="me-menu"
+        aria-label={user_ ? `Your menu (${viewer.name})` : "Menu"}
+        onClick={() => setOpen((o) => !o)}
+      >
+        {user_ ? viewer.name.charAt(0).toUpperCase() : (
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+            <circle cx="12" cy="8.5" r="3.6" />
+            <path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6" />
+          </svg>
+        )}
+      </button>
+      {open && (
+        <div className="p-menu" id="me-menu">
+          {user_ ? (
+            <div className="p-menu__who">
+              <span className="p-menu__name">{viewer.name}</span>
+              {user?.username && user.username !== viewer.name && <span className="p-menu__user">@{user.username}</span>}
+            </div>
+          ) : (
+            <Link className="p-menu__login" to="/login" state={{ from: location.pathname }}>
+              Log in or sign up
+              <span>Keeps your streak and points, and shows you the answers</span>
+            </Link>
+          )}
+          <ul className="p-menu__list">
+            {MENU.map((m) => (
+              <li key={m.to}>
+                <Link to={m.to} aria-current={location.pathname === m.to ? "page" : undefined}>
+                  <span className="p-menu__l">{m.label}</span>
+                  <span className="p-menu__n">{m.note}</span>
+                </Link>
+              </li>
+            ))}
+            {user_ && (
+              <li>
+                <Link to="/profile" aria-current={location.pathname === "/profile" ? "page" : undefined}>
+                  <span className="p-menu__l">Profile</span>
+                  <span className="p-menu__n">Username, leaderboards, your data</span>
+                </Link>
+              </li>
+            )}
+          </ul>
+          {user_ && (
+            <button className="p-menu__out" type="button" onClick={logOut}>Log out</button>
+          )}
+        </div>
+      )}
+    </div>
   );
 }
 

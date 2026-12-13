@@ -3,6 +3,7 @@
 //   GET  /api/me/summary   streak, this week, freezes, points, badges
 //   POST /api/me/freeze    buy a streak freeze (50 points, hold 2 at most)
 //   POST /api/me/repair    buy back yesterday (100 points, today only)
+//   PATCH /api/me/settings hide or show yourself on the leaderboards
 //
 // Guests have a summary too (their streak and points are real and move to
 // the account on sign-in), but spending points needs an account (§3.2).
@@ -12,6 +13,8 @@ const { identify } = require("../lib/owner");
 const streaks = require("../skills/streaks");
 const points = require("../skills/points");
 const badges = require("../skills/badges");
+const leaderboard = require("../skills/leaderboard");
+const db = require("../db");
 
 router.get("/summary", identify, async (req, res, next) => {
   try {
@@ -37,7 +40,10 @@ router.get("/summary", identify, async (req, res, next) => {
 });
 
 function userOnly(req, res, nextFn) {
-  if (req.owner?.kind !== "user") return res.status(401).json({ error: "Log in to spend points", login: true });
+  if (req.owner?.kind !== "user") {
+    const what = req.path === "/settings" ? "change your settings" : "spend points";
+    return res.status(401).json({ error: `Log in to ${what}`, login: true });
+  }
   nextFn();
 }
 
@@ -56,6 +62,18 @@ router.post("/repair", identify, userOnly, async (req, res, next) => {
     const r = await streaks.buyRepair(req.owner);
     if (r.error) return res.status(400).json({ error: r.error });
     res.json(r);
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.patch("/settings", identify, userOnly, async (req, res, next) => {
+  try {
+    const hide = req.body?.hideFromLeaderboards;
+    if (typeof hide !== "boolean") return res.status(400).json({ error: "hideFromLeaderboards must be true or false" });
+    await db.run("UPDATE users SET hide_from_leaderboards = $1 WHERE id = $2", [hide, req.owner.userId]);
+    leaderboard.clearCache();
+    res.json({ hideFromLeaderboards: hide });
   } catch (e) {
     next(e);
   }

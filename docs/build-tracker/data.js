@@ -23,7 +23,7 @@
 
 const META = {
   updated: "2026-12-13",
-  status: "M0 to M8 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. Next is M9, progress and the leaderboard. graspr.in still runs from main.",
+  status: "M0 to M9 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress (the skill map, leaks, streak calendar, points and badges), the Leaderboard and Profile. Next is M10, discussion under each daily. graspr.in still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -38,8 +38,8 @@ const MILESTONES = [
   { id: "M6", name: "DILR engine and skills", status: "done", date: "2026-12-13", doneWhen: "8 skills playable, with 500+ items per level for the engine skills." },
   { id: "M7", name: "DILR set selection", status: "done", date: "2026-12-13", doneWhen: "Both rep types playable." },
   { id: "M8", name: "VARC", status: "done", date: "2026-12-13", doneWhen: "14 skills playable with at least the counts in §6.2." },
-  { id: "M9", name: "Progress and leaderboard", status: "doing", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
-  { id: "M10", name: "Discussion on the daily", status: "todo", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
+  { id: "M9", name: "Progress and leaderboard", status: "done", date: "2026-12-13", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
+  { id: "M10", name: "Discussion on the daily", status: "doing", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
   { id: "M11", name: "Weekly Sprint", status: "todo", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
   { id: "M12", name: "Mock Doctor", status: "todo", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
   { id: "M13", name: "Feedback, analytics and admin", status: "todo", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
@@ -122,7 +122,7 @@ const ITEMS = [
   { id: "you-guest-cleanup", list: "you", m: "M2", kind: "decide", title: "No 60-day guest cleanup yet", detail: "The plan says unused guests are removed after 60 days. Nothing does it, so guest rows pile up. Build it now or at M14?", link: PLAN, ref: "MVP_PLAN" },
   { id: "you-guest-reset", list: "you", m: "M2", kind: "decide", title: "Clearing site data gives fresh free questions", detail: "The guest id lives in localStorage. Fine for now, or worth a per-network limit beyond the rate limiter?", link: "../how-it-works/index.html", ref: "how-it-works" },
   { id: "you-guest-points", list: "you", m: "M2", kind: "decide", title: "Guest points can pass the daily cap", detail: "Points move to the account as they are, so guest play plus signed-in play on one day can go past 40. Cap at merge time?", link: "../how-it-works/index.html", ref: "how-it-works" },
-  { id: "you-paper-logout", list: "you", m: "M2", kind: "check", later: "When M9 builds the profile", title: "No log out in the paper app", detail: "The initial in the top bar opens the old dark /profile page, and the paper app has no log out of its own.", link: "../how-it-works/index.html", ref: "how-it-works" },
+  { id: "you-paper-logout", list: "you", m: "M2", kind: "check", done: true, title: "No log out in the paper app", detail: "The initial in the top bar opens the old dark /profile page, and the paper app has no log out of its own.", link: "../how-it-works/index.html", ref: "how-it-works" },
 
   // ── M3 QA Mental Gym ─────────────────────────────────────────────────
   { id: "m3-squares", list: "built", m: "M3", title: "Squares and square roots", detail: "Rapid fire, from 1 to 20 at L1 up to 101 to 110 and roots up to 9801 at L5.", link: "../../server/skills/generators/qa-squares.js", ref: "qa-squares.js", date: "2026-12-06", commit: "565674b" },
@@ -277,12 +277,18 @@ const ITEMS = [
   { id: "you-m8-pipeline", list: "you", m: "M8", kind: "decide", title: "Written files instead of the import pipeline", detail: "The plan had an annotation kit, a batch validator and admin import. The content is code files checked by tests instead, like Set selection. Fine, or build the import later?", link: PLAN, ref: "MVP_PLAN §12, 13 Dec" },
   { id: "you-test-56", list: "you", m: "M8", kind: "test", title: "Tests 56 to 66: the VARC skills", detail: "The VARC page, each kind of question, the Daily Three's VARC slot, and the phone layout.", link: TESTS, ref: "TESTING.md tests 56 to 66" },
   // ── M9 Progress and leaderboard ──────────────────────────────────────
-  { id: "m9-api", list: "next", m: "M9", title: "/api/progress", detail: "Skill stats, biggest leaks and the streak calendar in one call.", link: PLAN, ref: "MVP_PLAN §3.14" },
-  { id: "m9-map", list: "next", m: "M9", title: "Skill map with real stats", detail: "Tiles by section and topic, coloured not started, building, solid or exam-ready." },
-  { id: "m9-leaks", list: "next", m: "M9", title: "Biggest leaks", detail: "Your weakest tried skills, weighted by each section's share of CAT." },
-  { id: "m9-calendar", list: "next", m: "M9", title: "Streak calendar, badges and points history", detail: "The calendar reuses the old heatmap logic." },
-  { id: "m9-board", list: "next", m: "M9", title: "Leaderboard with three tabs", detail: "This week, all time and streaks. Top 50, plus your own rank.", link: PLAN, ref: "MVP_PLAN §3.10" },
-  { id: "m9-hide", list: "next", m: "M9", title: "Hide-me switch in Profile", detail: "Takes you off every leaderboard." },
+  { id: "m9-api", list: "built", m: "M9", title: "/api/progress", detail: "Skill stats and status, the biggest leaks, the streak calendar, points by week and reason, and badges in one call. Works for guests.", date: "2026-12-13", commit: "M9COMMIT", link: PLAN, ref: "MVP_PLAN §3.14" },
+  { id: "m9-map", list: "built", m: "M9", title: "Skill map with real stats", detail: "Tiles by section and topic, coloured not started, building, solid or exam-ready, with a filter by status.", date: "2026-12-13", commit: "M9COMMIT" },
+  { id: "m9-leaks", list: "built", m: "M9", title: "Biggest leaks", detail: "Up to 3 skills tried and not mastered, ranked by wrong answers and time over par, weighted by each section's share of CAT. Each has a reason and a Practise button.", date: "2026-12-13", commit: "M9COMMIT" },
+  { id: "m9-calendar", list: "built", m: "M9", title: "Streak calendar, badges and points history", detail: "26 weeks of done, frozen and repaired days; points for the last 8 weeks and where they came from; badges earned and to earn.", date: "2026-12-13", commit: "M9COMMIT" },
+  { id: "m9-board", list: "built", m: "M9", title: "Leaderboard with three tabs", detail: "This week, all time and streaks. Top 50 plus your rank, usernames only. Points earned, so spending never drops you.", date: "2026-12-13", commit: "M9COMMIT", link: PLAN, ref: "MVP_PLAN §3.10" },
+  { id: "m9-hide", list: "built", m: "M9", title: "Hide-me switch in Profile", detail: "Takes you off every board at once.", date: "2026-12-13", commit: "M9COMMIT" },
+  { id: "m9-menu", list: "built", m: "M9", title: "The profile chip menu", detail: "Progress, Leaderboard, Mock Doctor, Profile and Log out. Guests get it too, with Log in or sign up first.", date: "2026-12-13", commit: "M9COMMIT" },
+  { id: "m9-profile", list: "built", m: "M9", title: "A paper Profile page", detail: "Username, the hide-me switch, download your data, log out, delete account. Replaces the old dark one.", date: "2026-12-13", commit: "M9COMMIT" },
+  { id: "m9-tests", list: "built", m: "M9", title: "Tests for M9", detail: "Statuses, leaks, ranks and streaks as unit tests; 7 API tests for progress, the boards, hide-me and the export. Manual tests 67 to 74.", date: "2026-12-13", commit: "M9COMMIT", link: TESTS, ref: "TESTING.md tests 67 to 74" },
+  { id: "you-m9-rules", list: "you", m: "M9", kind: "decide", title: "How statuses and leaks are worked out", detail: "Solid is level 3 or 7 of 10 right; exam-ready is level 5 or mastered. Leaks weigh wrong answers and slowness by section. Sensible, or change the cut-offs?", link: PLAN, ref: "MVP_PLAN §12, 13 Dec" },
+  { id: "you-m9-profile", list: "you", m: "M9", kind: "decide", title: "A smaller Profile", detail: "Display name, avatar, bio, favourite topic and password change aren't on the new page. Fine, or bring any back?", link: PLAN, ref: "MVP_PLAN §12, 13 Dec" },
+  { id: "you-test-67", list: "you", m: "M9", kind: "test", title: "Tests 67 to 74: menu, progress, leaderboard, profile", detail: "The menu as user and guest, the skill map and leaks, the three boards, hide-me, and the profile page.", link: TESTS, ref: "TESTING.md tests 67 to 74" },
 
   // ── M10 Discussion ───────────────────────────────────────────────────
   { id: "m10-tables", list: "next", m: "M10", title: "Posts and reports tables", detail: "discussion_posts and post_reports.", link: PLAN, ref: "MVP_PLAN §3.11" },

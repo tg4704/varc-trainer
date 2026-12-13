@@ -9,6 +9,10 @@ const PAGES = {
     title: "Weekly Sprint",
     body: "Every Sunday, everyone gets the same 12 questions and 20 minutes to do them, marked like CAT. Results, solutions and the leaderboard open at midnight, when the Sprint closes. This page will show this week's Sprint and the past ones.",
   },
+  mocks: {
+    title: "Mock Doctor",
+    body: "After a mock, log the questions you lost and why: didn't know the method, misread, a slip, fell for a trap, ran out of time. Mock Doctor turns that into a report on where the marks went and which skills to practise. It's being built now.",
+  },
 };
 
 export default function Placeholder({ page }) {

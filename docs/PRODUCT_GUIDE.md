@@ -20,7 +20,10 @@ The top bar has the same parts on every page:
   with Home.
 - **The Today button** on the right shows a box for each of today's three questions and your
   streak next to a flame. Press it to open the Today panel (see "The Daily Three").
-- **Log in**, or your initial once you're signed in.
+- **The menu**, top right: your initial once you're signed in, or a person icon as a guest. It
+  opens Progress, the Leaderboard, Mock Doctor (coming in M12) and, signed in, Profile and Log out.
+  For a guest the first item is "Log in or sign up". On a wide screen guests also see a Log in
+  button next to it; on a phone the menu is the way in.
 
 ## You don't need an account to start
 
@@ -241,11 +244,61 @@ days, a perfect month (every Daily Three in a calendar month), Skill master for 
 to level 5 or master, and Explorer for trying every skill in a section. A new badge shows as a
 stamp on the screen where you earned it.
 
+## Progress
+
+Open it from the menu (or go to `/progress`). From the top:
+
+- **Four numbers:** your streak (and longest), points to spend (and this week's), how many skills
+  you've tried out of all of them (and how many are exam-ready), and badges earned.
+- **Biggest leaks:** up to three skills you've tried that are costing you most, each with the
+  reason ("4 of your last 10 right", or "a typical answer takes 41s against a 30s par") and a
+  Practise button. A skill needs 3 answers before it can show up here, and mastered skills never
+  do. VARC skills count a little more, since VARC has 24 of CAT's 68 questions to QA's and
+  DILR's 22.
+- **The skill map:** every skill in its section and topic. Each tile shows its status, its level
+  (or questions got right, for written skills), and how your last 10 went against par. Tap a tile
+  for its skill page. Chips at the top show one status at a time.
+  - **Not started:** no answers yet.
+  - **Building:** tried, not solid yet.
+  - **Solid:** level 3 unlocked, or (for written skills) 7 of your last 10 right.
+  - **Exam-ready:** level 5, or mastered.
+- **Streak calendar:** the last 26 weeks, a square a day: green when you finished the Daily Three,
+  blue when a freeze kept the streak, amber when you repaired the day with points. Today has a
+  ring around it. On a phone it scrolls sideways and opens at today.
+- **Points:** a bar per week for the last 8 weeks (hover a bar for its number), and where your
+  points came from: practice, the Daily Three, streak milestones, and levels and mastery.
+- **Badges:** the ones you've earned, with dates, and the ones still to earn.
+
+Guests see their own progress too, with a note that it only lives in this browser until they log
+in.
+
+## The leaderboard
+
+Open it from the menu (or `/leaderboard`). Three tabs:
+
+- **This week:** points earned since Monday. A new week starts every Monday at 00:00 IST.
+- **All time:** every point earned.
+- **Streaks:** current streaks, in days.
+
+Both points boards count points earned, so spending points on a freeze or a repair never moves you
+down. It shows the top 50, with ties sharing a rank, and a line above the list saying where you
+stand. Only usernames are shown. Anyone can look; to be on it you need to be logged in. The boards
+refresh every minute.
+
+## Profile
+
+Signed in, open it from the menu (or `/profile`):
+
+- **Username:** the only thing other people see. 3 to 30 letters, numbers or underscores.
+- **Leaderboards:** a switch. Off takes you off all three boards straight away; you still earn
+  points and keep your streak.
+- **Your data:** download everything Graspr holds about you as a JSON file, log out, or delete
+  your account. Deleting asks you to type DELETE, and it can't be undone.
+
 ## Coming next
 
 These are planned and not built yet:
 
-- **Progress and the leaderboard** (M9), in a menu under your initial, with Profile and Log out.
 - **Discussion** under each day's set (M10).
 - **The Weekly Sprint** (M11): 12 questions in 20 minutes every Sunday, the same for everyone, with
   a leaderboard. The ticket in the Today panel is a preview until then.

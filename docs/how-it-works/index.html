@@ -552,6 +552,29 @@ window.GRASPR = {
         "It borrows the question parts (Mcq, Tita, YesNo, the rough-work pad) from DrillPage.jsx.",
       ],
     },
+    {
+      id: "progpage", group: "screens", name: "ProgressPage.jsx", path: "client/src/screens/progress/ProgressPage.jsx",
+      cap: "/progress, the skill map",
+      desc: [
+        "Four numbers at the top (streak, points, skills tried, badges), the three biggest leaks with a Practise button each, then every skill by section and topic, coloured not started, building, solid or exam-ready. Chips narrow the map to one status.",
+        "Below that, a 26-week streak calendar (done, kept by a freeze, repaired), points by week for the last 8 weeks with where they came from, and the badges earned and still to earn.",
+        "Guests see their own progress with a note that it lives in this browser until they log in.",
+      ],
+    },
+    {
+      id: "boardpage", group: "screens", name: "LeaderboardPage.jsx", path: "client/src/screens/leaderboard/LeaderboardPage.jsx",
+      cap: "/leaderboard",
+      desc: [
+        "Three tabs: this week, all time and streaks (?tab= in the address). The top 50 with ties sharing a rank, your own row highlighted, and a line above the list saying where you stand, that you're hidden, or, for a guest, that logging in puts you on it.",
+      ],
+    },
+    {
+      id: "profpage", group: "screens", name: "ProfilePage.jsx", path: "client/src/screens/profile/ProfilePage.jsx",
+      cap: "/profile",
+      desc: [
+        "Change your username, switch yourself off the leaderboards, download your data, log out, or delete your account (type DELETE to confirm). A guest who opens it goes to the login page.",
+      ],
+    },
 
     // ── Browser: data and sign-in ───────────────────────────────────
     {
@@ -665,6 +688,23 @@ window.GRASPR = {
       desc: [
         "GET /api/me/summary: the current and longest streak, this week day by day, any repair on offer, freezes held, the points balance and today's points, and the badges earned. Works for guests too.",
         "POST /api/me/freeze buys a streak freeze and POST /api/me/repair buys back yesterday. Both need an account, and both lock the owner's points while they run, so two quick taps can't spend the same points twice.",
+        "PATCH /api/me/settings switches you on or off the leaderboards (users.hide_from_leaderboards). It needs an account and clears the cached boards so the change shows at once.",
+      ],
+    },
+    {
+      id: "r_progress", group: "routes", name: "routes/progress.js", path: "server/routes/progress.js",
+      cap: "the Progress page in one call",
+      desc: [
+        "GET /api/progress: every skill with its stats and status, the biggest leaks, the streak, the last 26 weeks of done, frozen and repaired days, badges earned and still to earn, and points by week and by reason. Works for guests.",
+        "The status and leak rules live in skills/progressMath.js, with no database, so they're unit tested on their own.",
+      ],
+    },
+    {
+      id: "r_board", group: "routes", name: "routes/leaderboard.js", path: "server/routes/leaderboard.js",
+      cap: "three boards",
+      desc: [
+        "GET /api/leaderboard?tab=week|all|streak. Signed-in users who haven't hidden themselves, usernames only, top 50 plus the viewer's own rank.",
+        "skills/leaderboard.js builds each board in full and keeps it for a minute. Points boards count points earned, so spending on a freeze doesn't move anyone down. The streak board works out each recent user's current streak the way the Today panel does, counting a gap their held freezes would cover, without writing anything.",
       ],
     },
     {
@@ -1070,6 +1110,18 @@ window.GRASPR = {
     ["index", "r_account", "/api/account"],
     ["index", "r_daily", "/api/daily"],
     ["index", "r_me", "/api/me"],
+    ["index", "r_progress", "/api/progress"],
+    ["index", "r_board", "/api/leaderboard"],
+    ["r_progress", "progress", "statsFor()"],
+    ["r_progress", "streaks", "summary(), loadDays()"],
+    ["r_progress", "badges", "list()"],
+    ["r_progress", "t_points", "points by week and reason"],
+    ["r_board", "t_points", "points earned"],
+    ["r_board", "streaks", "the streak sums"],
+    ["progpage", "api", "getProgress()"],
+    ["boardpage", "api", "getLeaderboard()"],
+    ["profpage", "api", "changeUsername(), setLeaderboardHidden(), exportAccountData(), deleteAccount()"],
+    ["paper", "profpage", "the profile chip menu links Progress, Leaderboard, Mock Doctor and Profile"],
     ["index", "db", "health check"],
 
     ["r_auth", "srvauth", "signToken()"],
