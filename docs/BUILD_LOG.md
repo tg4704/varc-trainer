@@ -153,7 +153,7 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 - Not done: the DILR technique cards are waiting for your approval (in the tracker's "Your side"
   list), and the sample items for your spot check.
 
-**M7 Set selection** (built and committed 13 Dec, see the commit below, pushed to revamp):
+**M7 Set selection** (built and committed 13 Dec, bdc6f4d, pushed to revamp):
 
 - 24 sets to choose between, in `server/skills/dilr/sets/sets.js`: 8 easy, 9 medium and 7 hard,
   using all 13 kinds (grids, seating, floors, tables with gaps, charts, tournaments, schedules, a
