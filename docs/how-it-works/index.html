@@ -562,6 +562,14 @@ window.GRASPR = {
       ],
     },
     {
+      id: "discpage", group: "screens", name: "DiscussPage.jsx", path: "client/src/screens/daily/DiscussPage.jsx",
+      cap: "/daily/<date>/discuss",
+      desc: [
+        "The thread: a box to post (with a choice of which question it's about), filter chips, posts with their replies under them, and Reply, Report and Delete under each. Shows why it's locked to guests and to anyone who hasn't finished today's three.",
+        "DiscussLink, from the same file, is the Discussion box at the bottom of every day's page.",
+      ],
+    },
+    {
       id: "boardpage", group: "screens", name: "LeaderboardPage.jsx", path: "client/src/screens/leaderboard/LeaderboardPage.jsx",
       cap: "/leaderboard",
       desc: [
@@ -697,6 +705,15 @@ window.GRASPR = {
       desc: [
         "GET /api/progress: every skill with its stats and status, the biggest leaks, the streak, the last 26 weeks of done, frozen and repaired days, badges earned and still to earn, and points by week and by reason. Works for guests.",
         "The status and leak rules live in skills/progressMath.js, with no database, so they're unit tested on their own.",
+      ],
+    },
+    {
+      id: "r_discuss", group: "routes", name: "routes/discuss.js", path: "server/routes/discuss.js",
+      cap: "the discussion under each daily",
+      desc: [
+        "GET /api/discuss/:date reads a day's thread; POST posts or replies; POST /posts/:id/report reports; DELETE /posts/:id deletes your own. GET /:date/count gives the count and whether you can open it, for the day page.",
+        "Logged in only. Today's thread needs a row in daily_completions (all three done); past days' are open to anyone logged in. Three reports hide a post, 10 posts an hour per person. The text rules and the thread shape are in skills/discussMath.js, which has no database so it's unit tested.",
+        "Admins moderate it through /api/admin/discussion in routes/admin.js: list, delete (keeps the text) and restore (clears the reports).",
       ],
     },
     {
@@ -1008,6 +1025,14 @@ window.GRASPR = {
       ],
     },
     {
+      id: "t_posts", group: "newt", name: "discussion_posts, post_reports", path: "tables: discussion_posts, post_reports",
+      cap: "the daily discussion",
+      desc: [
+        "discussion_posts: one row per post or reply, with the day, the author, the post it replies to, which question it's about, and when it was hidden or deleted (and by whom). post_reports: one row per person per reported post, with the reason.",
+        "Both go when their user is deleted.",
+      ],
+    },
+    {
       id: "t_oauthcodes", group: "newt", name: "oauth_codes", path: "table: oauth_codes",
       cap: "one-time Google codes",
       desc: [
@@ -1113,6 +1138,12 @@ window.GRASPR = {
     ["index", "r_progress", "/api/progress"],
     ["index", "r_board", "/api/leaderboard"],
     ["r_progress", "progress", "statsFor()"],
+    ["index", "r_discuss", "/api/discuss"],
+    ["r_discuss", "t_posts", "posts and reports"],
+    ["r_discuss", "t_completions", "has today's three been done?"],
+    ["r_discuss", "t_dailych", "was there a set that day?"],
+    ["discpage", "api", "getDiscussion(), postDiscussion(), reportPost(), deletePost()"],
+    ["daily", "discpage", "DiscussLink on each day's page"],
     ["r_progress", "streaks", "summary(), loadDays()"],
     ["r_progress", "badges", "list()"],
     ["r_progress", "t_points", "points by week and reason"],

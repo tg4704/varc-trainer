@@ -1145,7 +1145,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M7 DILR set selection | ✅ 2026-12-13 (bdc6f4d) | **24 original sets** in the style of CAT DILR (`server/skills/dilr/sets/`: `sets.js`, the shape and signals in `schema.js`), 8 easy, 9 medium and 7 hard across grids, arrangements, tables with gaps, charts, tournaments and more, each with a 1 to 9 score and the signals that make it quick or slow. A background agent wrote 22 of them and checked every answer by script; I reviewed them. **Rate it:** the set shows for 90 seconds (or until "I've read it"), hides, and you say easy and first, medium and second, or hard and last. **Pick 2 of 4:** four sets side by side, right if you choose the two quickest; only groups with a clear answer are used. A new `pick` answer format, a `dset` figure, a peek timer, a "See the set again" after answering, and a skill page that lists the signs. Seeded into `items` like the QA Shortcuts; retired groups are switched off. Out of the Daily Three. Tests: set shape and balance, items keep the rating back, every pick has one right pair, the `pick` check, and two API tests. Manual tests 52 to 55. |
 | M8 VARC | ✅ 2026-12-13 (900f651) | **All 14 VARC skills playable.** Thirteen use content written for Graspr in `server/skills/varc/content/` (one file per skill, with its skill page's write-up): main point 40, summary 30, paragraph job 12 passages (56 questions), filler 40, voice 55, connect 42, inference 15 paragraphs (60 statements), opener 40, next 40, full jumble 40, blank 40, synonyms 60 groups (120 questions), cloze 20. Five background agents wrote it in parallel; reviewed. Spot the trap is built at start-up from every RC question in `questions` with a trap option (24 locally, up to 210 on graspr.in). `content/schema.js` + `content.test.js` check every item: shape, counts, copy rules, answer positions, right option not usually the longest, and no idea retold across skills (at most 30% shared words). `varc/items.js` builds bank items (seeded shuffles, marked passages, working). New formats `tap` and `sequence`, step-by-step `multi` (`sequential`), figures `passage`, `numbered` and `rcq`. Bank seeding moved after the old questions. The Daily Three's VARC slot now uses VARC. Tests: formats, the builder, the content checks, four API tests. Manual tests 56 to 66. |
 | M9 Progress + leaderboard | ✅ 2026-12-13 (6718cc5) | **The profile chip is a menu** (Progress, Leaderboard, Mock Doctor, Profile, Log out; guests get "Log in or sign up" first). **`/progress`** (`GET /api/progress`): four totals, the 3 biggest leaks, the skill map by section and topic with a status per skill (not started, building, solid, exam-ready) and a status filter, a 26-week streak calendar, points by week and by reason, badges earned and to earn. Guests see their own. **`/leaderboard`** (`GET /api/leaderboard`): this week, all time and streaks, top 50 plus your rank, usernames only, cached a minute. **Paper `/profile`**: username, the hide-me switch (`PATCH /api/me/settings`), download data, log out, delete account. The old dark Profile route is gone. `/mocks` shows a placeholder until M12. The data export gained daily answers, streak days and badges. Rules in `progressMath.js` and `boardMath.js`, unit tested; 7 API tests. Manual tests 67 to 74. |
-| M10 Discussion | ⬜ | |
+| M10 Discussion | ✅ 2026-12-13 (M10COMMIT) | **`/daily/:date/discuss`** (and `/daily/today/discuss`): one thread per daily, plain text up to 1,000 characters, replies one level deep, an optional tag for which question a post is about, filter chips, delete your own. **Spoiler guard:** logged in only; today's opens once you've done all three, past days' are open to anyone logged in. **Reports** (4 reasons, one per person) hide a post at 3; the author still sees it. **10 posts an hour.** A Discussion box on every day's page and "See what others said" after the third answer. **Admin, then Discussion:** reported, hidden, deleted and all, with who reported and why; delete keeps the text, restore clears the reports. API: `/api/discuss`, `/api/admin/discussion`. Tables `discussion_posts`, `post_reports`. The data export includes your posts and reports. Rules in `discussMath.js`, unit tested; 8 API tests. Manual tests 75 to 82. |
 | M11 Weekly Sprint | ⬜ | |
 | M12 Mock Doctor | ⬜ | |
 | M13 Feedback + analytics + admin | ⬜ | |
@@ -1450,4 +1450,27 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     where "Log in or sign up" is the first item.
   - **Mock Doctor is in the menu now** and opens a placeholder until M12.
   - **The data export now includes** daily answers, completed days, streak events and badges.
+
+- 2026-12-13: M10 Discussion, calls made during the build (the user reviews these at the end):
+  - **Past days' threads are open to anyone logged in.** §3.11 says only people who submitted that
+    day's daily. The point of the rule is spoilers, and the answers for past days are already on
+    the day page for everyone logged in, so locking an old thread would hide nothing and would
+    stop people who missed a day from catching up. Today's thread keeps the rule (all three done).
+  - **"Submitted" means all three done** (a streak day), not just one answered, since the thread
+    talks about all three.
+  - **Posts can be tagged** with the question they're about (or the whole set), with filter
+    chips. Not in §3.11, but most posts will be about one question, and it costs one column.
+  - **Three reports from different people** hide a post. The author still sees it, greyed, with a
+    note. Report reasons: rude or abusive, spam or ads, off topic, something else.
+  - **Deleting your own post** removes it for good, unless it has replies; then its text is
+    emptied and it shows as "This post was deleted" so the replies still read. An admin can't
+    restore a post its author deleted.
+  - **Admin delete keeps the text** so it can be undone. Restoring a post clears its reports, so
+    it takes three new ones to hide it again.
+  - **The hourly limit counts replies** and deleted posts, so deleting doesn't reset it. A double
+    tap within a minute returns the first post rather than making a second.
+  - **Usernames show** in the discussion even for people hidden from the leaderboards; the
+    Profile page already says the username appears there.
+  - No likes, notifications, editing or per-user bans in the MVP. An admin deals with a bad actor
+    by deleting posts; a block switch can come later if it's needed.
 

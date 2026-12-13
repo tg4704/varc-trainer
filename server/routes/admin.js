@@ -1539,6 +1539,71 @@ router.put("/bulletins/:id", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// ── Daily discussion moderation (MVP_PLAN.md §3.11) ──────────────────────
+// GET lists posts: "reported" (any report, not deleted), "hidden" (hidden
+// at 3 reports), "deleted" or "all", newest first, with who reported and why.
+const DISCUSS_FILTERS = {
+  reported: "p.deleted_at IS NULL AND EXISTS (SELECT 1 FROM post_reports r WHERE r.post_id = p.id)",
+  hidden: "p.deleted_at IS NULL AND p.hidden_at IS NOT NULL",
+  deleted: "p.deleted_at IS NOT NULL",
+  all: "TRUE",
+};
+router.get("/discussion", async (req, res, next) => {
+  try {
+    const filter = DISCUSS_FILTERS[req.query.filter] ? req.query.filter : "reported";
+    const page = Math.max(1, parseInt(req.query.page, 10) || 1);
+    const per = 50;
+    const counts = {};
+    for (const [k, where] of Object.entries(DISCUSS_FILTERS)) {
+      const row = await db.get(`SELECT COUNT(*) AS n FROM discussion_posts p WHERE ${where}`);
+      counts[k] = row.n;
+    }
+    const rows = await db.all(
+      `SELECT p.id, p.daily_date::text AS date, p.parent_id, p.slot, p.body, p.created_at,
+              p.hidden_at, p.deleted_at, p.deleted_by, u.id AS user_id, u.username,
+              COALESCE(json_agg(json_build_object('reason', r.reason, 'by', ru.username, 'at', r.created_at)
+                         ORDER BY r.created_at) FILTER (WHERE r.id IS NOT NULL), '[]') AS reports
+         FROM discussion_posts p
+         JOIN users u ON u.id = p.user_id
+         LEFT JOIN post_reports r ON r.post_id = p.id
+         LEFT JOIN users ru ON ru.id = r.user_id
+        WHERE ${DISCUSS_FILTERS[filter]}
+        GROUP BY p.id, u.id
+        ORDER BY p.created_at DESC, p.id DESC
+        LIMIT ${per} OFFSET $1`,
+      [(page - 1) * per]
+    );
+    res.json({ filter, page, per, counts, posts: rows });
+  } catch (e) { next(e); }
+});
+
+// Delete keeps the text, so a mistake can be undone.
+router.post("/discussion/:id/delete", async (req, res, next) => {
+  try {
+    const result = await db.run(
+      "UPDATE discussion_posts SET deleted_at = NOW(), deleted_by = 'admin' WHERE id = $1 AND deleted_at IS NULL",
+      [req.params.id]
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Post not found, or already deleted" });
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+
+// Restore shows the post again and clears its reports, so it takes three
+// new ones to hide it again. A post its author deleted stays deleted.
+router.post("/discussion/:id/restore", async (req, res, next) => {
+  try {
+    const post = await db.get("SELECT id, deleted_by FROM discussion_posts WHERE id = $1", [req.params.id]);
+    if (!post) return res.status(404).json({ error: "Post not found" });
+    if (post.deleted_by === "author") return res.status(409).json({ error: "The author deleted this post, so it can't come back" });
+    await db.transaction(async (tx) => {
+      await tx.query("UPDATE discussion_posts SET hidden_at = NULL, deleted_at = NULL, deleted_by = NULL WHERE id = $1", [post.id]);
+      await tx.query("DELETE FROM post_reports WHERE post_id = $1", [post.id]);
+    });
+    res.json({ ok: true });
+  } catch (e) { next(e); }
+});
+
 // DELETE permanently removes a bulletin.
 router.delete("/bulletins/:id", async (req, res, next) => {
   try {

@@ -1175,3 +1175,114 @@ The delete button stays off until you type DELETE exactly. A guest is
 sent to the login page.
 
 - [ ] Pass
+
+# Revamp M10: Discussion under the daily (2026-12-13)
+
+Every day's set has a discussion at `/daily/<date>/discuss` (or
+`/daily/today/discuss`). Admins moderate it at `/admin/discussion`.
+
+## 75. The way in, and the locks
+
+1. As a guest, open `/daily/today` and scroll to the bottom.
+2. Log in, but don't finish today's set. Look again, then open
+   `/daily/today/discuss`.
+3. Finish the last of today's three.
+
+Expected: a guest sees a Discussion box with the post count and a Log in
+button. Signed in but unfinished, it says the discussion opens once you've
+done all three, and the discuss page says the same with a button to
+today's set. Right after the third answer, the "All three done" note has a
+"See what others said" button, and the discussion opens. A past day's page
+(`/daily/2026-12-12`) has the box too, open to anyone signed in, even if
+they skipped that day.
+
+- [ ] Pass
+
+## 76. Posting and replying
+
+1. Open a discussion you can see. Pick "About: QA" and write a post with a
+   blank line in the middle and three blank lines after it. Post it.
+2. Press Reply under someone else's post and reply. Press Cancel on another
+   reply box.
+3. Double-click Post on a new post.
+
+Expected: the post shows at the bottom with your username, a "you" pill,
+a QA tag and "just now". The blank lines shrink to one. The reply shows
+indented under the post. Cancel closes the box. A double click posts once.
+The count at the top right goes up. The Post button stays off until you
+type something, and a counter appears near 1,000 characters.
+
+- [ ] Pass
+
+## 77. Filters
+
+1. In a thread with posts about different questions, press each chip
+   (All, The whole set, QA, DILR, VARC).
+
+Expected: each chip shows how many posts it has and filters the list to
+them. Replies stay under their post.
+
+- [ ] Pass
+
+## 78. Report and hide
+
+1. As user A, report someone else's post (pick a reason). Try to report it
+   again.
+2. Report the same post as two more users.
+3. Look at it as its author, then as anyone else.
+
+Expected: after a report the post says Reported, and there's no Report
+button on it any more. Your own posts have no Report button. After the
+third report from different people, everyone else sees "Hidden after three
+reports." without the text. The author still sees the text, greyed, with a
+note that only they can see it.
+
+- [ ] Pass
+
+## 79. Delete your own post
+
+1. Delete a post of yours that has no replies.
+2. Delete a post of yours that has replies.
+
+Expected: each asks "Delete this post? It can't be undone." first. The one
+without replies disappears. The one with replies becomes "This post was
+deleted." with no name, and its replies stay.
+
+- [ ] Pass
+
+## 80. Ten posts an hour
+
+1. Post 10 times within an hour (replies count too), then try once more.
+
+Expected: from 3 left, a line under the box says how many you have left.
+The 11th is refused: "You can post 10 times an hour. You can post again in
+N min." The box is greyed until then.
+
+- [ ] Pass
+
+## 81. Admin moderation
+
+1. As an admin, open Admin, then Discussion.
+2. Delete a reported post. Open Deleted and restore it.
+3. Open a hidden post and restore it. Then report it again once.
+4. Find a post its author deleted (Deleted tab) and look for a Restore button.
+
+Expected: Reported lists every post with a report, newest first, with who
+reported it, why and when, and a link to the thread. Delete moves it to
+Deleted ("Deleted by an admin") and it's gone from the thread. Restore puts
+it back and clears its reports, so one new report doesn't hide it again.
+A post deleted by its author has no Restore button. A non-admin gets "Admin
+access required" from the API.
+
+- [ ] Pass
+
+## 82. On a phone
+
+1. At phone width, open a discussion with replies, write a reply and open
+   a report box.
+
+Expected: nothing runs off the side. The About choices wrap onto several
+lines, replies are indented a little less, and the buttons sit on the
+right under the text box.
+
+- [ ] Pass

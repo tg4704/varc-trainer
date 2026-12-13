@@ -183,6 +183,38 @@ async function createRevampTables(db) {
 
   // §3.19: users can keep themselves off the leaderboards (used from M9).
   await db.exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS hide_from_leaderboards BOOLEAN NOT NULL DEFAULT FALSE");
+
+  // §3.11: one discussion thread per daily date. Replies are one level deep
+  // (parent_id points at a top-level post). slot tags a top-level post with
+  // the item it's about (0 to 2), or NULL for the set as a whole. A post is
+  // hidden at 3 reports (hidden_at) and deleted by its author or an admin
+  // (deleted_at, deleted_by). Rows go with their user.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS discussion_posts (
+      id BIGSERIAL PRIMARY KEY,
+      daily_date DATE NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      parent_id BIGINT REFERENCES discussion_posts(id) ON DELETE CASCADE,
+      slot SMALLINT CHECK (slot BETWEEN 0 AND 2),
+      body TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      hidden_at TIMESTAMPTZ,
+      deleted_at TIMESTAMPTZ,
+      deleted_by TEXT CHECK (deleted_by IN ('author', 'admin'))
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_discussion_date ON discussion_posts(daily_date, created_at)");
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_discussion_user ON discussion_posts(user_id, created_at)");
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS post_reports (
+      id BIGSERIAL PRIMARY KEY,
+      post_id BIGINT NOT NULL REFERENCES discussion_posts(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      UNIQUE (post_id, user_id)
+    )
+  `);
 }
 
 module.exports = { createRevampTables };

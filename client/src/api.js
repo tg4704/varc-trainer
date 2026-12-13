@@ -104,6 +104,22 @@ export function getLeaderboard(tab) {
 export function setLeaderboardHidden(hide) {
   return request("/api/me/settings", { method: "PATCH", body: JSON.stringify({ hideFromLeaderboards: hide }) });
 }
+// ── Discussion under each daily (M10) ──
+export function getDiscussion(date) {
+  return request(`/api/discuss/${date}`);
+}
+export function getDiscussionCount(date) {
+  return request(`/api/discuss/${date}/count`);
+}
+export function postDiscussion(date, { body, parentId, slot }) {
+  return request(`/api/discuss/${date}`, { method: "POST", body: JSON.stringify({ body, parentId, slot }) });
+}
+export function reportPost(id, reason) {
+  return request(`/api/discuss/posts/${id}/report`, { method: "POST", body: JSON.stringify({ reason }) });
+}
+export function deletePost(id) {
+  return request(`/api/discuss/posts/${id}`, { method: "DELETE" });
+}
 export function getFormulas() {
   return request("/api/skills/formulas");
 }
@@ -405,6 +421,11 @@ export const admin = {
     request(`/api/admin/bulletins/${id}`, { method: "PUT", body: JSON.stringify({ title, body, isActive }) }),
   deleteBulletin: (id) =>
     request(`/api/admin/bulletins/${id}`, { method: "DELETE" }),
+
+  listDiscussion: (filter = "reported", page = 1) =>
+    request(`/api/admin/discussion?filter=${encodeURIComponent(filter)}&page=${page}`),
+  deleteDiscussionPost: (id) => request(`/api/admin/discussion/${id}/delete`, { method: "POST" }),
+  restoreDiscussionPost: (id) => request(`/api/admin/discussion/${id}/restore`, { method: "POST" }),
 };
 
 // ── Bulletins (public, active-only - for the logged-in homepage) ─────────────

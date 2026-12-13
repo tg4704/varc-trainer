@@ -17,11 +17,11 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M10 Discussion on the daily (MVP_PLAN §3.11): one thread per day for people who've
-submitted it, replies one level deep, reports that hide a post at 3, a posting limit, and an admin
-page to delete or restore. M9 is committed and pushed.
+**Now:** M11 Weekly Sprint (MVP_PLAN §3.12): Sunday 00:00 to 23:59 IST, 12 fixed items, a
+20-minute timer, CAT-style scoring, results and the Sprint leaderboard once the window closes, then
+points. The Today panel ticket goes live and `demo.js` is deleted. M10 is committed and pushed.
 
-**Next, in order:** M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
+**Next, in order:** M12 Mock Doctor, M13 Feedback,
 analytics and admin, M14 Cleanup and launch prep. Then stop and ask before merging into main.
 
 Folded into the milestones above:
@@ -263,3 +263,32 @@ why the key holds):
   too), a username change, a guest sent from /profile to login. Fixed on the way: the page ran
   135px too wide on a phone (the calendar pushed its column), the first two month names collided,
   DILR repeated its own name as a topic, and the calendar now opens at today on a phone.
+
+**M10 Discussion on the daily** (built and committed 13 Dec, M10COMMIT, pushed to revamp):
+
+- **The thread** (`/daily/<date>/discuss`, `/api/discuss`): one per day's set. Plain text up to
+  1,000 characters, replies one level deep, an optional tag for which question a post is about,
+  filter chips, delete your own. A Discussion box sits at the bottom of every day's page, and
+  "See what others said" shows after the third answer.
+- **Spoiler guard:** logged in only. Today's thread opens once you've done all three. Past days'
+  threads are open to anyone logged in (a call, logged in MVP_PLAN §12, since those answers are
+  public to logged-in users already).
+- **Moderation:** Report with a reason; three reports from different people hide a post (its
+  author still sees it). 10 posts an hour. Admin, then Discussion lists reported, hidden and
+  deleted posts with who reported and why; delete keeps the text, restore clears the reports. An
+  author's own delete can't be undone by an admin.
+- The data export includes your posts and the reports you made.
+- Tests: 475 unit tests and 87 API tests pass. New: `discussMath.test.js` (cleaning text, the hourly
+  limit, the thread shape) and `tests/api/discuss.test.js` (8 tests: locks, posting, replies,
+  dedupe, reports and hiding, admin delete and restore, deleting your own, the hourly limit, the
+  export). One standalone run of the new file failed all 8 at once, then passed three times in a
+  row and in the full suite; it looked like the dev server blipping, not the code. Watch for it.
+- Checked in the browser: posting with a tag, replying (focus goes to the box), reporting (fixed a
+  doubled "Reported" label), deleting a reply, filters, the locked page for today before
+  finishing, unlocking by finishing today's set, phone width, and the admin page's delete and
+  restore.
+- Noticed on the way: today's (13 Dec) set has QA questions in the DILR and VARC slots, because it
+  was made before M8's VARC questions existed and a day's set never changes. A dry run shows 14 and
+  15 Dec get real DILR and VARC skills.
+- The local dev database has sample posts on the 12 Dec thread from test accounts, so the page has
+  something to show. They're not in any migration and never reach production.

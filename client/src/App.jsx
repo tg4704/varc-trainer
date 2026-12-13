@@ -47,6 +47,7 @@ import DailyPage from "./screens/daily/DailyPage.jsx";
 import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import Placeholder from "./screens/Placeholder.jsx";
+import DiscussPage from "./screens/daily/DiscussPage.jsx";
 import ProgressPage from "./screens/progress/ProgressPage.jsx";
 import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
 import ProfilePage from "./screens/profile/ProfilePage.jsx";
@@ -87,6 +88,7 @@ const AdminCosts          = lazyWithReload(() => import("./pages/admin/AdminCost
 const AdminPayments       = lazyWithReload(() => import("./pages/admin/AdminPayments.jsx"));
 const AdminPrompts        = lazyWithReload(() => import("./pages/admin/AdminPrompts.jsx"));
 const AdminBulletins      = lazyWithReload(() => import("./pages/admin/AdminBulletins.jsx"));
+const AdminDiscussion     = lazyWithReload(() => import("./pages/admin/AdminDiscussion.jsx"));
 const AdminLogs           = lazyWithReload(() => import("./pages/admin/AdminLogs.jsx"));
 const AdminFlags          = lazyWithReload(() => import("./pages/admin/AdminFlags.jsx"));
 
@@ -173,6 +175,7 @@ function AppShell() {
         <Route path="/practice" element={<Navigate to="/" replace />} />
         <Route path="/daily" element={<Navigate to="/daily/today" replace />} />
         <Route path="/daily/:key" element={<DailyPage />} />
+        <Route path="/daily/:key/discuss" element={<DiscussPage />} />
         <Route path="/mocks" element={<Placeholder page="mocks" />} />
         <Route path="/progress" element={<ProgressPage />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
@@ -244,6 +247,7 @@ function AppShell() {
             <Route path="costs"                element={<Suspense fallback={AdminLoading}><AdminCosts /></Suspense>} />
             <Route path="prompts"              element={<Suspense fallback={AdminLoading}><AdminPrompts /></Suspense>} />
             <Route path="bulletins"            element={<Suspense fallback={AdminLoading}><AdminBulletins /></Suspense>} />
+            <Route path="discussion"           element={<Suspense fallback={AdminLoading}><AdminDiscussion /></Suspense>} />
             <Route path="logs"                 element={<Suspense fallback={AdminLoading}><AdminLogs /></Suspense>} />
             <Route path="flags"                element={<Suspense fallback={AdminLoading}><AdminFlags /></Suspense>} />
           </Route>

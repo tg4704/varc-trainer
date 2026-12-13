@@ -23,7 +23,7 @@
 
 const META = {
   updated: "2026-12-13",
-  status: "M0 to M9 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress (the skill map, leaks, streak calendar, points and badges), the Leaderboard and Profile. Next is M10, discussion under each daily. graspr.in still runs from main.",
+  status: "M0 to M10 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress (the skill map, leaks, streak calendar, points and badges), the Leaderboard and Profile. Each day's set has a discussion that opens once you've done all three, with reports and an admin queue. Next is M11, the Weekly Sprint. graspr.in still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -39,8 +39,8 @@ const MILESTONES = [
   { id: "M7", name: "DILR set selection", status: "done", date: "2026-12-13", doneWhen: "Both rep types playable." },
   { id: "M8", name: "VARC", status: "done", date: "2026-12-13", doneWhen: "14 skills playable with at least the counts in §6.2." },
   { id: "M9", name: "Progress and leaderboard", status: "done", date: "2026-12-13", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
-  { id: "M10", name: "Discussion on the daily", status: "doing", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
-  { id: "M11", name: "Weekly Sprint", status: "todo", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
+  { id: "M10", name: "Discussion on the daily", status: "done", date: "2026-12-13", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
+  { id: "M11", name: "Weekly Sprint", status: "doing", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
   { id: "M12", name: "Mock Doctor", status: "todo", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
   { id: "M13", name: "Feedback, analytics and admin", status: "todo", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
   { id: "M14", name: "Cleanup and launch", status: "todo", doneWhen: "Live on graspr.in, with old URLs sent to the closest new page." },
@@ -291,11 +291,14 @@ const ITEMS = [
   { id: "you-test-67", list: "you", m: "M9", kind: "test", title: "Tests 67 to 74: menu, progress, leaderboard, profile", detail: "The menu as user and guest, the skill map and leaks, the three boards, hide-me, and the profile page.", link: TESTS, ref: "TESTING.md tests 67 to 74" },
 
   // ── M10 Discussion ───────────────────────────────────────────────────
-  { id: "m10-tables", list: "next", m: "M10", title: "Posts and reports tables", detail: "discussion_posts and post_reports.", link: PLAN, ref: "MVP_PLAN §3.11" },
-  { id: "m10-thread", list: "next", m: "M10", title: "One thread per daily", detail: "Plain text up to 1,000 characters, replies one level deep." },
-  { id: "m10-guard", list: "next", m: "M10", title: "Spoiler guard", detail: "Only logged-in users who submitted that day's daily can read it." },
-  { id: "m10-reports", list: "next", m: "M10", title: "Reports and posting limits", detail: "A post hides itself at 3 reports. 10 posts an hour per user." },
-  { id: "m10-admin", list: "next", m: "M10", title: "Moderation page", detail: "Admins delete or restore posts." },
+  { id: "m10-tables", list: "built", m: "M10", title: "Posts and reports tables", detail: "discussion_posts (with a tag for which question a post is about) and post_reports, one report per person per post.", date: "2026-12-13", commit: "M10COMMIT", link: PLAN, ref: "MVP_PLAN §3.11" },
+  { id: "m10-thread", list: "built", m: "M10", title: "One thread per daily", detail: "Plain text up to 1,000 characters, replies one level deep, tags and filters by question, delete your own.", date: "2026-12-13", commit: "M10COMMIT" },
+  { id: "m10-guard", list: "built", m: "M10", title: "Spoiler guard", detail: "Logged in only. Today's thread opens once you've done all three; past days' are open to anyone logged in.", date: "2026-12-13", commit: "M10COMMIT" },
+  { id: "m10-reports", list: "built", m: "M10", title: "Reports and posting limits", detail: "Hidden at 3 reports from different people (the author still sees it). 10 posts an hour.", date: "2026-12-13", commit: "M10COMMIT" },
+  { id: "m10-admin", list: "built", m: "M10", title: "Moderation page", detail: "Admin, then Discussion: reported, hidden and deleted posts, who reported and why. Delete keeps the text; restore clears the reports.", date: "2026-12-13", commit: "M10COMMIT" },
+  { id: "m10-tests", list: "built", m: "M10", title: "Tests for M10", detail: "Unit tests for cleaning text, the hourly limit and the thread; 8 API tests. Manual tests 75 to 82.", date: "2026-12-13", commit: "M10COMMIT", link: TESTS, ref: "TESTING.md tests 75 to 82" },
+  { id: "you-m10-past", list: "you", m: "M10", kind: "decide", title: "Past days' discussions are open to everyone logged in", detail: "The plan says only people who did that day's set. Past answers are already shown to everyone logged in, so locking old threads hid nothing. Keep it open, or lock it?", link: PLAN, ref: "MVP_PLAN §12, 13 Dec" },
+  { id: "you-test-75", list: "you", m: "M10", kind: "test", title: "Tests 75 to 82: discussion and moderation", detail: "The locks, posting and replies, filters, reports, deleting, the hourly limit, the admin queue, and phone width.", link: TESTS, ref: "TESTING.md tests 75 to 82" },
 
   // ── M11 Weekly Sprint ────────────────────────────────────────────────
   { id: "m11-tables", list: "next", m: "M11", title: "Sprint tables", detail: "sprints and sprint_entries.", link: PLAN, ref: "MVP_PLAN §3.12" },

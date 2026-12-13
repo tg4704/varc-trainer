@@ -12,6 +12,7 @@ import {
   Megaphone,
   Trash2,
   CreditCard,
+  MessagesSquare,
 } from "lucide-react";
 import { cn } from "../../lib/utils.js";
 
@@ -25,6 +26,7 @@ const NAV = [
   { to: "/admin/costs",     label: "AI Costs",  icon: CircleDollarSign },
   { to: "/admin/logs",      label: "API Logs",  icon: ScrollText },
   { to: "/admin/flags",     label: "Flags",     icon: Flag },
+  { to: "/admin/discussion", label: "Discussion", icon: MessagesSquare },
   { to: "/admin/prompts",   label: "AI Prompts", icon: MessageSquareText },
   { to: "/admin/bulletins", label: "Bulletins", icon: Megaphone },
   { to: "/admin/deleted",   label: "Deleted",   icon: Trash2 },

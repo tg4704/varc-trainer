@@ -295,11 +295,30 @@ Signed in, open it from the menu (or `/profile`):
 - **Your data:** download everything Graspr holds about you as a JSON file, log out, or delete
   your account. Deleting asks you to type DELETE, and it can't be undone.
 
+## Discussion
+
+Every day's set has its own discussion, for talking through how you solved the questions. Find
+it at the bottom of the day's page (`/daily/today`, or any past day), or from "See what others
+said" once you've finished all three.
+
+- **Who can read it:** you need to be logged in. Today's discussion opens once you've done all
+  three of today's questions, so nobody reads an answer before trying it. Past days' discussions
+  are open to anyone logged in, since the answers for those days are on their pages already.
+- **Posting:** plain text, up to 1,000 characters. You can tag a post with the question it's
+  about (QA, DILR or VARC), or leave it about the whole set. Chips above the list filter by tag.
+- **Replies** go one level deep: a reply sits under the post it answers.
+- **Limit:** 10 posts an hour, replies included.
+- **Reporting:** press Report on a post and pick a reason. When three different people report a
+  post, it's hidden for everyone except its author until an admin looks at it.
+- **Deleting:** you can delete your own posts. If one has replies, it stays as "This post was
+  deleted" so the replies still make sense.
+- **Admins** see a queue of reported posts at Admin, then Discussion, and can delete a post or
+  restore it (which also clears its reports). A post its author deleted can't be restored.
+
 ## Coming next
 
 These are planned and not built yet:
 
-- **Discussion** under each day's set (M10).
 - **The Weekly Sprint** (M11): 12 questions in 20 minutes every Sunday, the same for everyone, with
   a leaderboard. The ticket in the Today panel is a preview until then.
 - **Mock Doctor** (M12): log a mock and get advice on what to practise.
