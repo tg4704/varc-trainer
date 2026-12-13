@@ -264,7 +264,7 @@ why the key holds):
   135px too wide on a phone (the calendar pushed its column), the first two month names collided,
   DILR repeated its own name as a topic, and the calendar now opens at today on a phone.
 
-**M10 Discussion on the daily** (built and committed 13 Dec, M10COMMIT, pushed to revamp):
+**M10 Discussion on the daily** (built and committed 13 Dec, 3f0e1be, pushed to revamp):
 
 - **The thread** (`/daily/<date>/discuss`, `/api/discuss`): one per day's set. Plain text up to
   1,000 characters, replies one level deep, an optional tag for which question a post is about,
