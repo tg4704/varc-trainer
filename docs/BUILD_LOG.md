@@ -302,7 +302,7 @@ why the key holds):
 
 ### 14 Dec 2026
 
-**M11 Weekly Sprint** (built and committed 14 Dec, COMMIT, pushed to revamp):
+**M11 Weekly Sprint** (built and committed 14 Dec, 89548fc, pushed to revamp):
 
 - **`/sprint`** shows this week's Sprint (on now, in progress, handed in, or when the next one
   opens), the rules, and past Sprints with your marks and place. Entering needs an account and
