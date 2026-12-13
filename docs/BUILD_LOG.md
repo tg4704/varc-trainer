@@ -180,7 +180,7 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 - Checked in the browser: rating a set (with the keys), the peek hiding the set, picking two of
   four (a third pick is refused), the working, the skill page, and the pick view at phone width.
 
-**M8 VARC** (built and committed 13 Dec, M8COMMIT, pushed to revamp):
+**M8 VARC** (built and committed 13 Dec, 900f651, pushed to revamp):
 
 - All 14 VARC skills are playable. Thirteen use content written for Graspr, one file per skill in
   `server/skills/varc/content/`, each with its skill page's write-up. Spot the trap is built at
