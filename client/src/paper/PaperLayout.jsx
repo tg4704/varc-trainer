@@ -8,9 +8,8 @@ import Sprite from "./Sprite.jsx";
 import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
 import { Tick, Cross } from "./marks.jsx";
-import { demo, getDemo, useDemo, useDemoParams } from "../screens/demo.js";
 import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js";
-import { PAPER, SLOT_SECTION, habit, refreshHabit, useHabit } from "../screens/habit.js";
+import { PAPER, SLOT_SECTION, habit, refreshHabit, sprintPhase, useHabit } from "../screens/habit.js";
 import * as api from "../api.js";
 import { useAuth } from "../auth.jsx";
 
@@ -39,7 +38,6 @@ export const useToday = () => useContext(TodayContext);
 
 export default function PaperLayout() {
   usePaperRoot();
-  useDemoParams();
   const [open, setOpen] = useState(false);
   const openToday = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -72,17 +70,31 @@ const TABS = [
   { key: "varc", label: "VARC", paper: "p-page" },
 ];
 
-// The Sprint pop-out shows once per page load, not on every route change.
-let poppedThisLoad = false;
+// The Sprint pop-out shows once per Sprint per browser tab, not on every
+// page or reload.
+const popKey = (id) => `graspr_sprint_pop_${id}`;
+const popped = (id) => {
+  try {
+    return sessionStorage.getItem(popKey(id)) === "1";
+  } catch {
+    return false;
+  }
+};
+const markPopped = (id) => {
+  try {
+    sessionStorage.setItem(popKey(id), "1");
+  } catch { /* private mode: it may show again, which is fine */ }
+};
 
 function TopBar({ open, setOpen }) {
   const viewer = useViewer();
-  const { sprint, sprintEntered } = useDemo();
-  const { today, summary } = useHabit();
+  const { today, summary, sprint } = useHabit();
   const location = useLocation();
   const section = useSection();
   const navRef = useRef(null);
-  const sprintOpen = sprint && !sprintEntered;
+  // on, and you haven't started it (guests included: it's how they hear of it)
+  const sprintOpen = sprintPhase(sprint) === "open";
+  const onSprintPage = location.pathname.startsWith("/sprint");
 
   // ── the pop-out that points at the Today button while a Sprint is open
   const [pop, setPop] = useState("hidden"); // hidden | shown | out
@@ -98,29 +110,25 @@ function TopBar({ open, setOpen }) {
     const t = setTimeout(() => setPop("hidden"), 230);
     return () => clearTimeout(t);
   }, [pop]);
+  const openId = sprint?.open?.id;
   useEffect(() => {
-    // read the store, not this render's values: the preview params are
-    // applied in a layout effect that ran after this render
-    const s = getDemo();
-    if (poppedThisLoad || !s.sprint || s.sprintEntered || s.quiet) return;
-    poppedThisLoad = true;
+    if (!sprintOpen || !openId || onSprintPage || popped(openId)) return;
+    markPopped(openId);
     setStickerPop(true);
     setNudge(true);
     setPop("shown");
-    setTimeout(() => setNudge(false), 4000);
+    const t = setTimeout(() => setNudge(false), 4000);
     popTimer.current = setTimeout(hidePop, 9000);
+    return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [sprintOpen, openId]);
   useEffect(() => { if (!sprintOpen) hidePop(); }, [sprintOpen, hidePop]);
 
   // ── the Today panel
   const toggle = (want) => setOpen(want ?? !open);
   useEffect(() => { if (open) hidePop(); }, [open, hidePop]);
   useEffect(() => {
-    if (!open) {
-      demo.settle();
-      habit.settle();
-    }
+    if (!open) habit.settle();
   }, [open]);
   useEffect(() => { setOpen(false); }, [location.pathname, setOpen]);
   // Back from logging in to enter the Sprint: open the panel on the ticket.
@@ -400,7 +408,7 @@ function TodayPanel({ viewer, items, n, summary }) {
   return (
     <div className="p-leaf-pop" id="today-panel" ref={ref} tabIndex={-1} role="region" aria-label="Today">
       <Leaf viewer={viewer} items={items} n={n} summary={summary} keepFocus={keepFocus} />
-      <Ticket viewer={viewer} keepFocus={keepFocus} />
+      <Ticket viewer={viewer} />
     </div>
   );
 }
@@ -556,24 +564,35 @@ function Bank({ viewer, summary, keepFocus }) {
   );
 }
 
-function nextSunday() {
-  const n = (6 - istNow().dow + 7) % 7 || 7;
-  return new Intl.DateTimeFormat("en-GB", { timeZone: TZ, day: "numeric", month: "short" }).format(new Date(Date.now() + n * 864e5));
-}
+const shortDate = (date) =>
+  new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
 
-function Ticket({ viewer, keepFocus }) {
-  const { sprint, sprintEntered, fresh } = useDemo();
-  const live = sprint && !sprintEntered;
+function Ticket({ viewer }) {
+  const { sprint, fresh } = useHabit();
+  const phase = sprintPhase(sprint);
+  const id = sprint?.open?.id;
   let body;
-  if (!sprint) {
+  if (phase === "off") {
+    const last = sprint?.last;
     body = (
       <>
-        <p className="p-ticket__s">Next one is on Sunday, {nextSunday()}</p>
+        <p className="p-ticket__s">{sprint?.next ? `Next one is on Sunday, ${shortDate(sprint.next.date)}` : "Every Sunday"}</p>
         <p className="p-ticket__r">Everyone gets the same 12 questions and 20 minutes to do them. It opens at midnight.</p>
-        <Button variant="line" size="sm" to="/sprint">Last week's results</Button>
+        <Button variant="line" size="sm" to={last ? `/sprint/${last.id}` : "/sprint"}>
+          {last ? "Last Sprint's results" : "How it works"}
+        </Button>
       </>
     );
-  } else if (sprintEntered) {
+  } else if (phase === "running") {
+    const left = Math.max(0, Math.ceil((new Date(sprint.me.deadline) - Date.now()) / 60000));
+    body = (
+      <>
+        <p className="p-ticket__s">You're in the middle of it</p>
+        <p className="p-ticket__r">{left > 0 ? `About ${left} minute${left === 1 ? "" : "s"} left on your clock.` : "Your time is nearly up."}</p>
+        <Button variant="ink" size="sm" to={`/sprint/${id}`}>Back to the Sprint</Button>
+      </>
+    );
+  } else if (phase === "submitted") {
     body = (
       <>
         <p className="p-ticket__s">Your answers are in</p>
@@ -588,20 +607,19 @@ function Ticket({ viewer, keepFocus }) {
         {viewer.kind === "guest" ? (
           <Button variant="ink" size="sm" to="/login?why=sprint">Log in to enter</Button>
         ) : (
-          // TODO(M8): open the Sprint runner.
-          <Button variant="ink" size="sm" onClick={() => { demo.enterSprint(); keepFocus(); }}>Enter the Sprint</Button>
+          <Button variant="ink" size="sm" to="/sprint">Enter the Sprint</Button>
         )}
       </>
     );
   }
   return (
-    <div className={cx("p-ticket", live && "is-live")}>
+    <div className={cx("p-ticket", phase === "open" && "is-live")}>
       <Art name="watch" className="p-ticket__art" />
       <div>
         <p className="p-ticket__k"><Icon name="bolt" />Weekly Sprint</p>
         {body}
       </div>
-      {sprint && sprintEntered && <Stamp fresh={fresh === "sprint"}>Entered</Stamp>}
+      {phase === "submitted" && <Stamp fresh={fresh === "sprint"}>Entered</Stamp>}
     </div>
   );
 }

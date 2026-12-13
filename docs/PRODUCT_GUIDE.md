@@ -233,6 +233,8 @@ next to your points.
 | Finish the Daily Three | +10, and +5 more if all three are right |
 | Reach a 7, 30 or 100-day streak | +30, +100 or +300 |
 | Move up a level | +5, or +20 for reaching level 5 or mastering a bank skill |
+| Take part in a Weekly Sprint (answer at least one question) | +15 |
+| Finish in a Sprint's top 10, or first (with more than 0 marks) | +40, and +100 more for first |
 
 Points can be spent on freezes and repairs. They have no cash value and can't be bought or
 transferred.
@@ -241,7 +243,7 @@ transferred.
 
 Badges are earned once and kept: First rep, First daily, streaks of 7, 30, 50, 100, 200 and 365
 days, a perfect month (every Daily Three in a calendar month), Skill master for each skill you take
-to level 5 or master, and Explorer for trying every skill in a section. A new badge shows as a
+to level 5 or master, Explorer for trying every skill in a section, First Sprint, and Sprint top 10. A new badge shows as a
 stamp on the screen where you earned it.
 
 ## Progress
@@ -315,11 +317,34 @@ said" once you've finished all three.
 - **Admins** see a queue of reported posts at Admin, then Discussion, and can delete a post or
   restore it (which also clears its reports). A post its author deleted can't be restored.
 
+## The Weekly Sprint
+
+Every Sunday from 00:00 to midnight IST, everyone gets the same 12 questions: 4 from QA, 4 from
+DILR and 4 from VARC. They're a step harder than the daily ones (levels 4 and 5, and hard bank
+questions) and never repeat a question from a daily or an earlier Sprint. Find it at `/sprint`,
+from the ticket at the bottom of the Today panel, or from the note that pops out under the Today
+button on Sundays.
+
+- **Entering** needs an account, because scores go on a leaderboard. Press "Enter the Sprint",
+  then "Start my 20 minutes". The clock starts then and keeps going if you leave the page. If you
+  start late, you get until midnight.
+- **The paper:** the numbers along the top are the 12 questions, grouped by section. Answer a
+  question and press "Save and next"; its number fills in. Jump to any question, change a saved
+  answer, or press "Clear it". Nothing tells you right or wrong yet. Press "Hand in" when you're
+  done; at 0:00 it hands itself in with whatever you saved. One go each.
+- **Marking** is CAT's: +3 for a right answer, −1 for a wrong multiple-choice one, and 0 for a
+  wrong typed answer or a blank. On equal marks the quicker time ranks higher.
+- **Results** open at midnight, when it closes, at `/sprint/<number>`: your marks and place, each
+  question with your mark and the share of people who got it right, the full question with your
+  answer, the right one and the working, and the Sprint's leaderboard. Guests see the leaderboard
+  but need to log in for the questions. If you're hidden from leaderboards you still see your own
+  result.
+- **Points** are given once the Sprint closes: see Points above. Past Sprints are listed at the
+  bottom of `/sprint`.
+
 ## Coming next
 
 These are planned and not built yet:
 
-- **The Weekly Sprint** (M11): 12 questions in 20 minutes every Sunday, the same for everyone, with
-  a leaderboard. The ticket in the Today panel is a preview until then.
 - **Mock Doctor** (M12): log a mock and get advice on what to practise.
 - **Feedback** from any page (M13).

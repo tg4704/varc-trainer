@@ -215,6 +215,45 @@ async function createRevampTables(db) {
       UNIQUE (post_id, user_id)
     )
   `);
+
+  // §3.12: the Weekly Sprint. One row per Sunday, with its 12 questions
+  // (as references, like daily_challenges) and its window. finalized_at is
+  // set once, after it closes, when ranks and points are worked out.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS sprints (
+      id SERIAL PRIMARY KEY,
+      sprint_date DATE NOT NULL UNIQUE,
+      opens_at TIMESTAMPTZ NOT NULL,
+      closes_at TIMESTAMPTZ NOT NULL,
+      items_json JSONB NOT NULL,
+      finalized_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  // One entry per user per Sprint. answers_json maps question index to the
+  // saved answer. The score is worked out on submit (or at the deadline)
+  // but only shown once the Sprint closes. marks_json holds each
+  // question's result for the results page.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS sprint_entries (
+      id BIGSERIAL PRIMARY KEY,
+      sprint_id INTEGER NOT NULL REFERENCES sprints(id) ON DELETE CASCADE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      deadline_at TIMESTAMPTZ NOT NULL,
+      submitted_at TIMESTAMPTZ,
+      answers_json JSONB NOT NULL DEFAULT '{}',
+      marks_json JSONB,
+      score INTEGER,
+      correct SMALLINT,
+      wrong SMALLINT,
+      skipped SMALLINT,
+      time_ms INTEGER,
+      rank INTEGER,
+      UNIQUE (sprint_id, user_id)
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_sprint_entries_user ON sprint_entries(user_id)");
 }
 
 module.exports = { createRevampTables };

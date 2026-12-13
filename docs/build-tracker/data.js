@@ -22,8 +22,8 @@
 // Copy rule: plain words, and no em or en dashes.
 
 const META = {
-  updated: "2026-12-13",
-  status: "M0 to M10 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress (the skill map, leaks, streak calendar, points and badges), the Leaderboard and Profile. Each day's set has a discussion that opens once you've done all three, with reports and an admin queue. Next is M11, the Weekly Sprint. graspr.in still runs from main.",
+  updated: "2026-12-14",
+  status: "M0 to M11 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress, the Leaderboard and Profile. Each day's set has a discussion. Every Sunday the Weekly Sprint runs: 12 questions, 20 minutes, CAT marking, with results and a leaderboard at midnight. Next is M12, Mock Doctor. graspr.in still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -40,8 +40,8 @@ const MILESTONES = [
   { id: "M8", name: "VARC", status: "done", date: "2026-12-13", doneWhen: "14 skills playable with at least the counts in §6.2." },
   { id: "M9", name: "Progress and leaderboard", status: "done", date: "2026-12-13", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
   { id: "M10", name: "Discussion on the daily", status: "done", date: "2026-12-13", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
-  { id: "M11", name: "Weekly Sprint", status: "doing", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
-  { id: "M12", name: "Mock Doctor", status: "todo", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
+  { id: "M11", name: "Weekly Sprint", status: "done", date: "2026-12-14", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
+  { id: "M12", name: "Mock Doctor", status: "doing", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
   { id: "M13", name: "Feedback, analytics and admin", status: "todo", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
   { id: "M14", name: "Cleanup and launch", status: "todo", doneWhen: "Live on graspr.in, with old URLs sent to the closest new page." },
   { id: "R1", name: "Review round", status: "todo", doneWhen: "A written list of what to change, ranked." },
@@ -79,7 +79,7 @@ const ITEMS = [
   { id: "m1-approved", list: "built", m: "M1", title: "Reference screens approved", detail: "You signed off M1 on 6 Dec.", date: "2026-12-06" },
   { id: "you-m1-guest-wrong", list: "you", m: "M1", kind: "decide", title: "Guests don't see the right option", detail: "A guest who picks wrong in a drill sees the cross only, not the right answer or the working. The concept showed both.", link: PLAN, ref: "MVP_PLAN §12, 6 Dec" },
   { id: "you-m1-urls", list: "you", m: "M1", kind: "decide", title: "Section room addresses", detail: "/qa, /dilr and /varc, with a bare /practice sending people to the home page.", link: PLAN, ref: "MVP_PLAN §12, 5 Dec" },
-  { id: "you-m1-stand-ins", list: "you", m: "M1", kind: "check", title: "Stand-in routes", detail: "/daily and /mocks send people home for now, and /sprint is a placeholder page until M11.", link: PLAN, ref: "MVP_PLAN §12, 6 Dec" },
+  { id: "you-m1-stand-ins", list: "you", m: "M1", kind: "check", title: "Stand-in routes", detail: "/mocks is a placeholder page until M12. /daily and /sprint are real pages now.", link: PLAN, ref: "MVP_PLAN §12, 6 Dec" },
   { id: "you-m1-wall-route", list: "you", m: "M1", kind: "check", title: "One address for every login wall", detail: "/login?why=limit, answers or sprint, with ?then= saying where signing in takes you back to.", link: PLAN, ref: "MVP_PLAN §12, 6 Dec" },
   { id: "you-m1-pad", list: "you", m: "M1", kind: "decide", title: "Rough-work pad clears each question", detail: "The scratch pad beside the question empties when the next one comes up.", link: PLAN, ref: "MVP_PLAN §12, 6 Dec" },
   { id: "you-m1-popout", list: "you", m: "M1", kind: "decide", title: "Sprint pop-out shows once per visit", detail: "The \"Sprint is on today\" note appears once per page load, not each time you change page.", link: PLAN, ref: "MVP_PLAN §12, 6 Dec" },
@@ -301,12 +301,16 @@ const ITEMS = [
   { id: "you-test-75", list: "you", m: "M10", kind: "test", title: "Tests 75 to 82: discussion and moderation", detail: "The locks, posting and replies, filters, reports, deleting, the hourly limit, the admin queue, and phone width.", link: TESTS, ref: "TESTING.md tests 75 to 82" },
 
   // ── M11 Weekly Sprint ────────────────────────────────────────────────
-  { id: "m11-tables", list: "next", m: "M11", title: "Sprint tables", detail: "sprints and sprint_entries.", link: PLAN, ref: "MVP_PLAN §3.12" },
-  { id: "m11-compose", list: "next", m: "M11", title: "Build each Sprint automatically", detail: "12 items, 4 per section, a bit harder than the daily and never reused in one." },
-  { id: "m11-runner", list: "next", m: "M11", title: "Sprint runner", detail: "Open all Sunday (IST). 20 minutes once you start, one attempt." },
-  { id: "m11-scoring", list: "next", m: "M11", title: "CAT-style scoring", detail: "+3 right, −1 for a wrong multiple choice, 0 for a wrong typed answer. Faster total time wins ties." },
-  { id: "m11-close", list: "next", m: "M11", title: "Results open when the Sprint closes", detail: "Solutions, the Sprint leaderboard and points all arrive at close, so nobody leaks answers." },
-  { id: "m11-ticket", list: "next", m: "M11", title: "Ticket and pop-out on real data", detail: "The Today panel ticket, the lime sticker, and a real /sprint page in place of the placeholder." },
+  { id: "m11-tables", list: "built", m: "M11", title: "Sprint tables", detail: "sprints (the 12 questions and the window) and sprint_entries (saved answers, marks, rank).", date: "2026-12-14", commit: "COMMIT", link: PLAN, ref: "MVP_PLAN §3.12" },
+  { id: "m11-compose", list: "built", m: "M11", title: "Each Sprint builds itself", detail: "QA: 2 Mental Gym at level 4 or 5 and 2 shortcuts. DILR: 2 puzzles, a Venn or min-max, a DI calculation. VARC: main point, inference, jumble, near-synonym. Hard bank questions first, never one from a daily or an earlier Sprint, and the daily now skips Sprint questions.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m11-runner", list: "built", m: "M11", title: "The 20-minute paper", detail: "Numbers along the top grouped by section, save and next, clear, jump around, picks up after a reload, hand in or hand in by itself at 0:00. Nothing says right or wrong until it closes.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m11-scoring", list: "built", m: "M11", title: "CAT marking and ranking", detail: "+3 right, −1 for a wrong multiple choice, 0 for a wrong typed answer or a blank. Ties go to the quicker time.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m11-close", list: "built", m: "M11", title: "Results at midnight", detail: "Marks, place, each question marked with the working, the share who got it right, and the Sprint leaderboard. Points (15, 40, 100) and the Sprint badges are given once, when it closes.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m11-ticket", list: "built", m: "M11", title: "Ticket and pop-out on real data", detail: "The Today panel ticket, the sticker and the Sunday pop-out follow the real Sprint. /sprint lists past Sprints. The preview store demo.js is gone.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m11-dev", list: "built", m: "M11", title: "A practice Sprint on any day", detail: "npm run sprint:dev open, close and drop, for testing on a weekday.", date: "2026-12-14", commit: "COMMIT", link: TESTS, ref: "TESTING.md, M11" },
+  { id: "m11-tests", list: "built", m: "M11", title: "Tests for M11", detail: "5 unit tests for the window, marking, ranking and points; 5 API tests for a whole Sunday. Manual tests 83 to 91.", date: "2026-12-14", commit: "COMMIT", link: TESTS, ref: "TESTING.md tests 83 to 91" },
+  { id: "you-m11-points", list: "you", m: "M11", kind: "decide", title: "Sprint points for a tiny field", detail: "With one or two entrants, first place still pays 155 points. Keep it while there are few users, or pay the top places only above a minimum number of entrants?", link: PLAN, ref: "MVP_PLAN §12, 14 Dec" },
+  { id: "you-test-83", list: "you", m: "M11", kind: "test", title: "Tests 83 to 91: the Weekly Sprint", detail: "Use npm run sprint:dev open to try it on a weekday: entering, the paper, handing in, results, points and phone width.", link: TESTS, ref: "TESTING.md tests 83 to 91" },
   { id: "you-m11-sets", list: "you", m: "M11", kind: "check", later: "Once Sprints run", title: "Look over each week's Sprint", detail: "Sprints are built automatically and admins can edit them. The plan lists you for this.", link: PLAN, ref: "MVP_PLAN §9" },
 
   // ── M12 Mock Doctor ──────────────────────────────────────────────────

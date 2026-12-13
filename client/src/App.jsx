@@ -47,6 +47,7 @@ import DailyPage from "./screens/daily/DailyPage.jsx";
 import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import Placeholder from "./screens/Placeholder.jsx";
+import { SprintLobby, SprintRoom } from "./screens/sprint/SprintPage.jsx";
 import DiscussPage from "./screens/daily/DiscussPage.jsx";
 import ProgressPage from "./screens/progress/ProgressPage.jsx";
 import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
@@ -169,7 +170,8 @@ function AppShell() {
         <Route path="/drill/:skillId/result" element={<ResultPage />} />
         <Route path="/login" element={<PaperLogin />} />
         <Route path="/oauth-callback" element={<OAuthCallback />} />
-        <Route path="/sprint" element={<Placeholder page="sprint" />} />
+        <Route path="/sprint" element={<SprintLobby />} />
+        <Route path="/sprint/:id" element={<SprintRoom />} />
         {/* the skill list now lives in the section rooms; the daily and the
             Sprint in the top bar's Today panel; Mock Doctor's home is open */}
         <Route path="/practice" element={<Navigate to="/" replace />} />

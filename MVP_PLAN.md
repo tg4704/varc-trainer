@@ -1146,7 +1146,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M8 VARC | ✅ 2026-12-13 (900f651) | **All 14 VARC skills playable.** Thirteen use content written for Graspr in `server/skills/varc/content/` (one file per skill, with its skill page's write-up): main point 40, summary 30, paragraph job 12 passages (56 questions), filler 40, voice 55, connect 42, inference 15 paragraphs (60 statements), opener 40, next 40, full jumble 40, blank 40, synonyms 60 groups (120 questions), cloze 20. Five background agents wrote it in parallel; reviewed. Spot the trap is built at start-up from every RC question in `questions` with a trap option (24 locally, up to 210 on graspr.in). `content/schema.js` + `content.test.js` check every item: shape, counts, copy rules, answer positions, right option not usually the longest, and no idea retold across skills (at most 30% shared words). `varc/items.js` builds bank items (seeded shuffles, marked passages, working). New formats `tap` and `sequence`, step-by-step `multi` (`sequential`), figures `passage`, `numbered` and `rcq`. Bank seeding moved after the old questions. The Daily Three's VARC slot now uses VARC. Tests: formats, the builder, the content checks, four API tests. Manual tests 56 to 66. |
 | M9 Progress + leaderboard | ✅ 2026-12-13 (6718cc5) | **The profile chip is a menu** (Progress, Leaderboard, Mock Doctor, Profile, Log out; guests get "Log in or sign up" first). **`/progress`** (`GET /api/progress`): four totals, the 3 biggest leaks, the skill map by section and topic with a status per skill (not started, building, solid, exam-ready) and a status filter, a 26-week streak calendar, points by week and by reason, badges earned and to earn. Guests see their own. **`/leaderboard`** (`GET /api/leaderboard`): this week, all time and streaks, top 50 plus your rank, usernames only, cached a minute. **Paper `/profile`**: username, the hide-me switch (`PATCH /api/me/settings`), download data, log out, delete account. The old dark Profile route is gone. `/mocks` shows a placeholder until M12. The data export gained daily answers, streak days and badges. Rules in `progressMath.js` and `boardMath.js`, unit tested; 7 API tests. Manual tests 67 to 74. |
 | M10 Discussion | ✅ 2026-12-13 (3f0e1be) | **`/daily/:date/discuss`** (and `/daily/today/discuss`): one thread per daily, plain text up to 1,000 characters, replies one level deep, an optional tag for which question a post is about, filter chips, delete your own. **Spoiler guard:** logged in only; today's opens once you've done all three, past days' are open to anyone logged in. **Reports** (4 reasons, one per person) hide a post at 3; the author still sees it. **10 posts an hour.** A Discussion box on every day's page and "See what others said" after the third answer. **Admin, then Discussion:** reported, hidden, deleted and all, with who reported and why; delete keeps the text, restore clears the reports. API: `/api/discuss`, `/api/admin/discussion`. Tables `discussion_posts`, `post_reports`. The data export includes your posts and reports. Rules in `discussMath.js`, unit tested; 8 API tests. Manual tests 75 to 82. |
-| M11 Weekly Sprint | ⬜ | |
+| M11 Weekly Sprint | ✅ 2026-12-14 (pending) | **`/sprint`**: this week's Sprint, when the next opens, the rules, past Sprints with your marks. **`/sprint/:id`**: the paper (12 questions with a palette grouped by section, a 20-minute clock from the server's time, save and next, clear, jump, resume after a reload, hand in or auto hand-in at 0:00), then results once it closes (marks, place, right/wrong/blank, time, points; each question with your mark, share right, and the full question marked with the working; the Sprint leaderboard). **Composition** per §3.12/§7: QA 2 Mental Gym at L4/5 + 2 shortcuts, DILR 2 puzzles + Venn/min-max + DI calc, VARC main point + inference + jumble + near-synonym; hard bank items first; never a question from a daily or an earlier Sprint, and the daily now skips Sprint questions. **Finalize** after the close (one transaction, runs once): hand in open entries, rank, points 15/40/100, First Sprint and Sprint top 10 badges. Today panel ticket and Sunday pop-out use real data; `demo.js` deleted. Progress shows Sprint points. API `/api/sprint`; tables `sprints`, `sprint_entries`; export includes entries. `npm run sprint:dev open/close/drop` makes a practice Sprint on any day. Rules in `sprintMath.js` (5 unit tests); 5 API tests. Manual tests 83 to 91. |
 | M12 Mock Doctor | ⬜ | |
 | M13 Feedback + analytics + admin | ⬜ | |
 | M14 Cleanup + launch | ⬜ | |
@@ -1473,4 +1473,32 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     Profile page already says the username appears there.
   - No likes, notifications, editing or per-user bans in the MVP. An admin deals with a bad actor
     by deleting posts; a block switch can come later if it's needed.
-
+- 2026-12-14: M11 Weekly Sprint, calls made during the build (the user reviews these at the end):
+  - **The paper saves, it doesn't check.** Nothing says right or wrong until the close, so an
+    answer can't be passed on during the day. Each question has "Save and next"; a pick that isn't
+    saved doesn't count, as at CAT.
+  - **Entering asks twice** ("Enter the Sprint", then "Start my 20 minutes") because the clock
+    can't be paused. The Today ticket's button goes to `/sprint`, not straight into the clock.
+  - **Marking:** −1 only for a wrong multiple-choice or yes/no answer; a wrong typed answer, a
+    wrong order (jumble) or a wrong DILR set costs 0. An answer the server can't read counts as
+    blank.
+  - **Points need effort:** taking part (+15) needs at least one answer, and the top 10 (+40) and
+    first (+100) need more than 0 marks, so starting and walking away earns nothing. A Sprint with
+    one entrant still pays first place; worth a look once there are real numbers.
+  - **Ties** share a place only when marks and time are both equal; otherwise the quicker time
+    ranks higher.
+  - **Results are lazy:** the first visit after midnight (to `/sprint` or a results page) closes
+    the Sprint, hands in anything still open at its deadline, ranks it and pays points. No cron
+    job is needed.
+  - **People hidden from leaderboards** are ranked (so others' places are honest) but left off
+    the list. They see their own result with a note.
+  - **Guests** can read a Sprint's leaderboard and each question's name and share right, but the
+    questions and answers need an account, like the daily (D5).
+  - **The pop-out** shows once per Sprint per browser tab, not once per page load, and not on the
+    Sprint pages themselves.
+  - **The Sprint's questions** fall back to another skill in the same section when a planned
+    skill has nothing to give, so a section never comes up short.
+  - **`npm run sprint:dev`** opens, closes and deletes a practice Sprint dated 7 Jan 2001, for
+    testing on a weekday. It refuses to run with `NODE_ENV=production`.
+  - The dev server (nodemon) now only watches `server/`. It used to restart whenever any file
+    changed, tests included, which was the cause of the "every test failed once" blip in M10.

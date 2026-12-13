@@ -11,7 +11,8 @@
     "test:unit": "NODE_ENV=test node --test $(find server -name '*.test.js' -not -path '*/node_modules/*')",
     "test:e2e": "playwright test",
     "smoke": "node --test --test-concurrency=1 $(find tests/api -name '*.test.js')",
-    "gen:dilr": "node server/skills/dilr/sample.js"
+    "gen:dilr": "node server/skills/dilr/sample.js",
+    "sprint:dev": "node server/dev/sprintDev.js"
   },
   "dependencies": {
     "@logtail/node": "^0.4.21",
@@ -34,5 +35,14 @@
     "@playwright/test": "^1.61.1",
     "nodemon": "^3.0.3",
     "playwright": "^1.61.1"
+  },
+  "nodemonConfig": {
+    "watch": [
+      "server"
+    ],
+    "ext": "js,json",
+    "ignore": [
+      "server/**/*.test.js"
+    ]
   }
 }

@@ -50,8 +50,8 @@ const WALLS = {
         <p className="p-peek__q">12 questions, the same for everyone: 4 from QA, 4 from DILR and 4 from VARC.</p>
       </>
     ),
-    back: { to: "/", label: "the home page" },
-    then: "/",
+    back: { to: "/sprint", label: "the Sprint" },
+    then: "/sprint",
   },
   login: {
     h: "Log in or sign up",
@@ -108,7 +108,7 @@ export default function Login() {
   }, []);
 
   function signedIn() {
-    navigate(then, { replace: true, state: { justIn: /\/result$/.test(then), openToday: why === "sprint" } });
+    navigate(then, { replace: true, state: { justIn: /\/result$/.test(then), openToday: false } });
   }
 
   if (arrivedIn.current) return <Navigate to={then} replace />;

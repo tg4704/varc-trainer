@@ -27,11 +27,12 @@ import { Button, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
 import { Figure } from "./figures.jsx";
 
-function Actions({ ready, phase, onCheck, hint }) {
+// `label` renames the button: the Sprint saves instead of checking.
+function Actions({ ready, phase, onCheck, hint, label }) {
   return (
     <div className="p-qactions">
       <Button disabled={!ready || phase !== "answering"} onClick={onCheck}>
-        {phase === "checking" ? "Checking…" : "Check"}
+        {phase === "checking" ? (label ? "Saving…" : "Checking…") : label || "Check"}
       </Button>
       <span className="p-qhint">{hint}</span>
     </div>
@@ -42,9 +43,11 @@ function PartMark({ ok }) {
   return <span className="p-part__mark">{ok ? <Tick fresh label="Right" /> : <Cross fresh label="Wrong" />}</span>;
 }
 
-export function Multi({ q, res, phase, guest, onSubmit, hint }) {
+// `initial` is an answer given before (the Sprint, coming back to a
+// question); `label` renames the Check button.
+export function Multi({ q, res, phase, guest, onSubmit, hint, initial, label }) {
   const qs = q.prompt.questions;
-  const [picks, setPicks] = useState(() => qs.map(() => null));
+  const [picks, setPicks] = useState(() => qs.map((_, k) => initial?.indices?.[k] ?? null));
   const checked = phase === "checked";
   const ready = picks.every((p) => p !== null);
   // one at a time: up to the first question not yet answered
@@ -83,14 +86,14 @@ export function Multi({ q, res, phase, guest, onSubmit, hint }) {
           </fieldset>
         );
       })}
-      {!checked && <Actions ready={ready} phase={phase} onCheck={() => onSubmit({ indices: picks })} hint={hint || (qs.length > 2 ? "Answer every part, then check." : "Answer both, then check.")} />}
+      {!checked && <Actions ready={ready} phase={phase} label={label} onCheck={() => onSubmit({ indices: picks })} hint={hint || (qs.length > 2 ? "Answer every part, then check." : "Answer both, then check.")} />}
     </>
   );
 }
 
-export function Tap({ q, res, phase, guest, onSubmit, hint }) {
+export function Tap({ q, res, phase, guest, onSubmit, hint, initial, label }) {
   const { sentences } = q.prompt;
-  const [mine, setMine] = useState(() => new Set());
+  const [mine, setMine] = useState(() => new Set(initial?.indices || []));
   const checked = phase === "checked";
   const want = res?.answer?.indices;
   const either = res?.answer?.either || [];
@@ -132,6 +135,7 @@ export function Tap({ q, res, phase, guest, onSubmit, hint }) {
         <Actions
           ready
           phase={phase}
+          label={label}
           onCheck={() => onSubmit({ indices: [...mine] })}
           hint={hint || (mine.size ? `${mine.size} tapped. Tap again to untap.` : "Tap every sentence you could forget, then check.")}
         />
@@ -140,8 +144,8 @@ export function Tap({ q, res, phase, guest, onSubmit, hint }) {
   );
 }
 
-export function Sequence({ q, res, phase, onSubmit, hint }) {
-  const [typed, setTyped] = useState("");
+export function Sequence({ q, res, phase, onSubmit, hint, initial, label }) {
+  const [typed, setTyped] = useState(() => (initial?.value ? String(initial.value) : ""));
   const ref = useRef(null);
   const checked = phase === "checked";
   const n = q.prompt.items.length;
@@ -175,7 +179,7 @@ export function Sequence({ q, res, phase, onSubmit, hint }) {
       </div>
       {!checked && (
         <div className="p-qactions">
-          <Button type="submit" disabled={!typed.trim() || phase !== "answering"}>{phase === "checking" ? "Checking…" : "Check"}</Button>
+          <Button type="submit" disabled={!typed.trim() || phase !== "answering"}>{phase === "checking" ? (label ? "Saving…" : "Checking…") : label || "Check"}</Button>
           <span className="p-qhint">{hint || `Type the ${n} sentence numbers in order, then press Enter.`}</span>
         </div>
       )}
@@ -183,9 +187,9 @@ export function Sequence({ q, res, phase, onSubmit, hint }) {
   );
 }
 
-export function Buckets({ q, res, phase, guest, onSubmit, hint }) {
+export function Buckets({ q, res, phase, guest, onSubmit, hint, initial, label }) {
   const { statements, buckets } = q.prompt;
-  const [sorted, setSorted] = useState(() => statements.map(() => null));
+  const [sorted, setSorted] = useState(() => statements.map((_, k) => initial?.buckets?.[k] ?? null));
   const checked = phase === "checked";
   const ready = sorted.every((b) => b !== null);
   return (
@@ -224,14 +228,14 @@ export function Buckets({ q, res, phase, guest, onSubmit, hint }) {
           );
         })}
       </ol>
-      {!checked && <Actions ready={ready} phase={phase} onCheck={() => onSubmit({ buckets: sorted })} hint={hint || "Sort every statement, then check."} />}
+      {!checked && <Actions ready={ready} phase={phase} label={label} onCheck={() => onSubmit({ buckets: sorted })} hint={hint || "Sort every statement, then check."} />}
     </>
   );
 }
 
-export function Pick({ q, res, phase, guest, onSubmit }) {
+export function Pick({ q, res, phase, guest, onSubmit, initial, label }) {
   const { options, pick } = q.prompt;
-  const [mine, setMine] = useState(() => new Set());
+  const [mine, setMine] = useState(() => new Set(initial?.indices || []));
   const checked = phase === "checked";
   const toggle = (i) =>
     setMine((m) => {
@@ -269,6 +273,7 @@ export function Pick({ q, res, phase, guest, onSubmit }) {
         <Actions
           ready={mine.size === pick}
           phase={phase}
+          label={label}
           onCheck={() => onSubmit({ indices: [...mine] })}
           hint={mine.size === pick ? "Check when you're happy with them." : `Pick ${pick}. Tap again to unpick.`}
         />

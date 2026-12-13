@@ -419,7 +419,7 @@ export function Mcq({ q, picked, setPicked, res, phase, guest }) {
 const isLong = (text) => [...text].length > 12;
 
 // A typed number, CAT's TITA. Enter submits.
-export function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit }) {
+export function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit, label }) {
   const checked = phase === "checked";
   return (
     <form
@@ -455,7 +455,7 @@ export function Tita({ q, typed, setTyped, res, phase, inputRef, onSubmit }) {
       </div>
       {!checked && (
         <div className="p-qactions">
-          <Button type="submit" disabled={!typed.trim() || phase !== "answering"}>{phase === "checking" ? "Checking…" : "Check"}</Button>
+          <Button type="submit" disabled={!typed.trim() || phase !== "answering"}>{phase === "checking" ? (label ? "Saving…" : "Checking…") : label || "Check"}</Button>
           {/* phone number pads have no minus key, and some answers are negative */}
           {!q.rapid && (
             <Button

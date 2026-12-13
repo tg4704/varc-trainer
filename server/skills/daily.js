@@ -74,6 +74,9 @@ async function compose(date) {
       if (d >= cutoff) recent.add(it.skillId);
     }
   }
+  // a question that's been in a Weekly Sprint never comes back as a daily
+  const sprintRows = await db.all("SELECT items_json FROM sprints").catch(() => []);
+  for (const r of sprintRows) for (const it of r.items_json) if (it.itemId) usedItems.add(it.itemId);
   const pool = await bankPool();
   const chosen = new Set();
   const items = [];

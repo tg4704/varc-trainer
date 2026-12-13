@@ -28,6 +28,10 @@ const anyAnswer = (q) => {
   if (q.format === "yes-no") return { yes: true };
   if (q.format === "multi") return { indices: q.prompt.questions.map(() => 0) };
   if (q.format === "buckets") return { buckets: q.prompt.statements.map(() => 0) };
+  // the VARC formats, which turn up in the daily from M8 on
+  if (q.format === "tap") return { indices: [] };
+  if (q.format === "pick") return { indices: [...Array(q.prompt.pick).keys()] };
+  if (q.format === "sequence") return { value: q.prompt.items.map((_, i) => i + 1).join("") };
   return { value: "1" };
 };
 

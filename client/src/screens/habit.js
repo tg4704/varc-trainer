@@ -12,6 +12,7 @@ let state = {
   key: null, // "guest" or the user's id
   today: null, // GET /api/daily/today
   summary: null, // GET /api/me/summary
+  sprint: null, // GET /api/sprint/current
   error: null,
   fresh: null, // the slot just answered, so its tick draws in once
 };
@@ -30,8 +31,13 @@ export async function refreshHabit() {
   const key = state.key;
   const run = ++latest;
   try {
-    const [today, summary] = await Promise.all([api.getDailyToday(), api.getMeSummary()]);
-    if (run === latest && state.key === key) set({ today, summary, error: null });
+    const [today, summary, sprint] = await Promise.all([
+      api.getDailyToday(),
+      api.getMeSummary(),
+      // the Sprint is extra: if it fails, the daily still shows
+      api.getSprintCurrent().catch(() => null),
+    ]);
+    if (run === latest && state.key === key) set({ today, summary, sprint, error: null });
   } catch (error) {
     if (run === latest && state.key === key) set({ error });
   }
@@ -45,7 +51,7 @@ export function useHabit() {
   const key = loading ? null : String(user?.id || "guest");
   useEffect(() => {
     if (!key || state.key === key) return;
-    set({ key, today: null, summary: null, error: null, fresh: null });
+    set({ key, today: null, summary: null, sprint: null, error: null, fresh: null });
     refreshHabit();
   }, [key]);
   // back to a tab left open overnight: today's set has changed
@@ -57,7 +63,23 @@ export function useHabit() {
     return () => document.removeEventListener("visibilitychange", onShow);
   }, []);
   const s = useSyncExternalStore(subscribe, () => state);
-  return s.key === key ? s : { ...s, today: null, summary: null };
+  return s.key === key ? s : { ...s, today: null, summary: null, sprint: null };
+}
+
+// Just the Sprint, after entering or handing in.
+export async function refreshSprint() {
+  const key = state.key;
+  try {
+    const sprint = await api.getSprintCurrent();
+    if (state.key === key) set({ sprint });
+  } catch { /* the ticket keeps what it had */ }
+}
+
+// Where the Sprint stands for the top bar: "open" (on, and you haven't
+// started), "running", "submitted", or "off" (not a Sprint day).
+export function sprintPhase(sprint) {
+  if (!sprint?.open) return "off";
+  return sprint.me?.state === "running" ? "running" : sprint.me?.state === "submitted" ? "submitted" : "open";
 }
 
 export const habit = {

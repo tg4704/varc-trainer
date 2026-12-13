@@ -431,7 +431,7 @@ window.GRASPR = {
       cap: "which screen goes with which address",
       desc: [
         "The list of addresses in the app and the screen each one shows.",
-        "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, and /sprint, which is a placeholder for now. A bare /practice, /daily or /mocks goes back to the home page.",
+        "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, the daily pages, Progress, the Leaderboard, Profile, /sprint and /sprint/:id. /mocks is a placeholder until M12.",
         "Everything else, like /dashboard, /coach, /pricing, /profile and /admin, is the old app. It sits inside LegacyLayout with the old dark look until milestone M14 removes it.",
       ],
     },
@@ -441,7 +441,7 @@ window.GRASPR = {
       desc: [
         "PaperLayout.jsx is the frame: the Graspr wordmark, the QA, DILR and VARC tabs, the CAT countdown, the Today button, and your initial (or a Log in button) along the top. On phones the tabs move to a bar at the bottom. While a paper screen is open it switches the whole page to the paper look.",
         "The other files are the look itself: buttons, stamps and torn bands in ui.jsx, the pen ticks, crosses and rings in marks.jsx, icons and spot art in Sprite.jsx, torn edges in tear.js, paper grain drawn in code in textures.js, and the styles in paper.css.",
-        "The Today button and panel run on real data from screens/habit.js: a box per daily item that ticks off, the streak, the week strip, and your points, freezes and any repair on offer. Only the Weekly Sprint ticket still shows sample data, from screens/demo.js, until M11.",
+        "The Today button and panel run on real data from screens/habit.js: a box per daily item that ticks off, the streak, the week strip, and your points, freezes and any repair on offer. The Weekly Sprint ticket at the bottom, the sticker on the Today button and the Sunday pop-out follow the real Sprint from /api/sprint/current.",
       ],
     },
     {
@@ -570,6 +570,14 @@ window.GRASPR = {
       ],
     },
     {
+      id: "sprintpage", group: "screens", name: "SprintPage.jsx", path: "client/src/screens/sprint/SprintPage.jsx",
+      cap: "/sprint and /sprint/<number>",
+      desc: [
+        "/sprint: this week's Sprint (open, in progress, handed in, or when the next one opens), the rules, and past Sprints with your marks and place. Entering asks once more before the 20 minutes start.",
+        "/sprint/<number> is the paper while it's on: numbers along the top grouped by section, the clock (worked out from the server's time), each question with Save and next, Clear it, Previous, Skip and Hand in. It reuses the answer widgets from drills, told to save instead of check. Once the Sprint closes the same address shows the results: your marks and place, each question marked with the working, and the leaderboard.",
+      ],
+    },
+    {
       id: "boardpage", group: "screens", name: "LeaderboardPage.jsx", path: "client/src/screens/leaderboard/LeaderboardPage.jsx",
       cap: "/leaderboard",
       desc: [
@@ -598,7 +606,7 @@ window.GRASPR = {
       id: "habit", group: "plumbing", name: "habit.js", path: "client/src/screens/habit.js",
       cap: "today's set, streak and points",
       desc: [
-        "One store shared by the Today button, the Today panel, the daily pages and the login wall. useHabit() fetches /api/daily/today and /api/me/summary once per viewer, and refreshHabit() fetches both again after each daily answer, so the top bar ticks off without a reload.",
+        "One store shared by the Today button, the Today panel, the daily pages and the login wall. useHabit() fetches /api/daily/today, /api/me/summary and /api/sprint/current once per viewer, and refreshHabit() fetches them again after each daily answer, so the top bar ticks off without a reload. refreshSprint() fetches just the Sprint after you start or hand one in, and sprintPhase() says whether it's off, open, running or handed in.",
         "It's keyed by who's looking, so signing in fetches again. A tab left open past midnight fetches again when you come back to it.",
       ],
     },
@@ -714,6 +722,15 @@ window.GRASPR = {
         "GET /api/discuss/:date reads a day's thread; POST posts or replies; POST /posts/:id/report reports; DELETE /posts/:id deletes your own. GET /:date/count gives the count and whether you can open it, for the day page.",
         "Logged in only. Today's thread needs a row in daily_completions (all three done); past days' are open to anyone logged in. Three reports hide a post, 10 posts an hour per person. The text rules and the thread shape are in skills/discussMath.js, which has no database so it's unit tested.",
         "Admins moderate it through /api/admin/discussion in routes/admin.js: list, delete (keeps the text) and restore (clears the reports).",
+      ],
+    },
+    {
+      id: "r_sprint", group: "routes", name: "routes/sprint.js", path: "server/routes/sprint.js",
+      cap: "the Weekly Sprint",
+      desc: [
+        "GET /api/sprint/current: the open Sprint (made on the day if nobody has asked yet), where you stand in it, when the next opens and the last one. GET /past lists closed Sprints with your score.",
+        "POST /:id/start starts your 20 minutes (or picks up where you were) and sends the questions without answers. POST /:id/answer saves one answer after checking it fits the question, and says nothing about whether it's right. POST /:id/submit hands in.",
+        "GET /:id/results opens only after the close. The first call after midnight closes the Sprint for good (skills/sprint.js finalize). Guests get the leaderboard but not the questions.",
       ],
     },
     {
@@ -864,7 +881,7 @@ window.GRASPR = {
       desc: [
         "Adds rows to the points ledger: +1 for each right answer, up to 40 a day by Indian time, +5 for a level up, and +20 for reaching level 5 or mastering a bank skill.",
         "Since M5 it also adds +10 for finishing the Daily Three (+5 more if all three are right) and +30, +100 and +300 when a streak reaches 7, 30 and 100 days, once per run of the streak. Freezes and repairs are rows with minus points.",
-        "Rows are only ever added, and your balance is their sum. The Sprint and Mock Doctor will add rows here too.",
+        "Rows are only ever added, and your balance is their sum. A Weekly Sprint adds its rows (reason sprint) when it closes; Mock Doctor will add rows too.",
       ],
     },
     {
@@ -892,6 +909,15 @@ window.GRASPR = {
       ],
     },
     {
+      id: "e_sprint", group: "engine", name: "sprint.js, sprintMath.js", path: "server/skills/sprint.js",
+      cap: "builds, marks and closes each Sprint",
+      desc: [
+        "sprint.js picks a Sunday's 12 questions the first time anyone asks: 2 Mental Gym at level 4 or 5 and 2 shortcuts for QA, 2 puzzles, a Venn or min-max and a DI calculation for DILR, and main point, inference, jumble and near-synonym for VARC. Bank questions are hard ones first and never one that's been in a daily or an earlier Sprint.",
+        "finalize() runs once after the close, in one transaction: it hands in anything still open at its deadline, ranks everyone, and adds the points and the Sprint badges.",
+        "sprintMath.js has the rules with no database, so they're unit tested: the Sunday window, the 20-minute deadline, CAT marking (+3, −1 for a wrong multiple choice, 0 otherwise), ranking by marks then time, and the points.",
+      ],
+    },
+    {
       id: "e_daily", group: "engine", name: "daily.js", path: "server/skills/daily.js",
       cap: "picks the Daily Three",
       desc: [
@@ -911,7 +937,7 @@ window.GRASPR = {
       id: "badges", group: "engine", name: "badges.js", path: "server/skills/badges.js",
       cap: "who earned which badge",
       desc: [
-        "The badge list lives here in code: First rep, First daily, 7 to 365-day streaks, a perfect month, skill master for each skill, explorer for each section, and the Sprint and Mock Doctor badges for later milestones.",
+        "The badge list lives here in code: First rep, First daily, 7 to 365-day streaks, a perfect month, skill master for each skill, explorer for each section, First Sprint and Sprint top 10 (given when a Sprint closes), and the Mock Doctor badge for M12.",
         "award() is called after a drill answer or a daily answer, checks only the badges that could have changed, and records new ones in user_badges.",
       ],
     },
@@ -1022,6 +1048,14 @@ window.GRASPR = {
       cap: "badges earned",
       desc: [
         "One row per owner per badge, with when it was earned. The names and descriptions come from badges.js.",
+      ],
+    },
+    {
+      id: "t_sprints", group: "newt", name: "sprints, sprint_entries", path: "tables: sprints, sprint_entries",
+      cap: "the Weekly Sprint",
+      desc: [
+        "sprints: one row per Sunday, with its 12 questions (as references, like daily_challenges), when it opens and closes, and when it was finalized. sprint_entries: one row per person per Sprint, with when they started, their deadline, their saved answers, and after handing in their marks, counts, time and place.",
+        "Entries go when their user is deleted.",
       ],
     },
     {
@@ -1144,6 +1178,15 @@ window.GRASPR = {
     ["r_discuss", "t_dailych", "was there a set that day?"],
     ["discpage", "api", "getDiscussion(), postDiscussion(), reportPost(), deletePost()"],
     ["daily", "discpage", "DiscussLink on each day's page"],
+    ["index", "r_sprint", "/api/sprint"],
+    ["r_sprint", "e_sprint", "build, mark, finalize"],
+    ["e_sprint", "t_sprints", "the Sprint and its entries"],
+    ["e_sprint", "e_daily", "materialize() and the daily's history"],
+    ["e_sprint", "t_points", "points at the close"],
+    ["e_sprint", "t_badges", "First Sprint, Sprint top 10"],
+    ["sprintpage", "api", "sprintStart(), sprintAnswer(), sprintSubmit(), getSprintResults()"],
+    ["habit", "api", "getSprintCurrent()"],
+    ["paper", "sprintpage", "the ticket and pop-out link here"],
     ["r_progress", "streaks", "summary(), loadDays()"],
     ["r_progress", "badges", "list()"],
     ["r_progress", "t_points", "points by week and reason"],

@@ -17,12 +17,13 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M11 Weekly Sprint (MVP_PLAN §3.12): Sunday 00:00 to 23:59 IST, 12 fixed items, a
-20-minute timer, CAT-style scoring, results and the Sprint leaderboard once the window closes, then
-points. The Today panel ticket goes live and `demo.js` is deleted. M10 is committed and pushed.
+**Now:** M12 Mock Doctor (MVP_PLAN §3.13): log a mock in under 3 minutes (a new mock form, then a
+quick row per lost question with section, topic, outcome and reason), a report on where the marks
+went, recommended skills with "practise now", a trend once there are 2 mocks, a sample report for
+guests. It sits in the profile menu. M11 is committed and pushed.
 
-**Next, in order:** M12 Mock Doctor, M13 Feedback,
-analytics and admin, M14 Cleanup and launch prep. Then stop and ask before merging into main.
+**Next, in order:** M13 Feedback, analytics and admin, M14 Cleanup and launch prep. Then stop and
+ask before merging into main.
 
 Folded into the milestones above:
 
@@ -85,6 +86,12 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 13 Dec | M8 | Spot the trap is built at start-up from every RC question in the old questions table that has a trap option | It grows and shrinks with that bank (24 here, up to 210 on graspr.in) with no copying |
 | 13 Dec | M8 | Two paragraphs in different VARC skills may share at most 30% of their content words, and a test enforces it | Five writers working at once all chose the same classic ideas (the marshmallow study, city heat, water and diamonds); a student doing several skills would meet the same paragraph twice |
 | 13 Dec | M8 | A right option may be the longest of the four in at most 40% of questions, and a test enforces it | The first main-point draft had it in 38 of 40, and the old Drills bank in 73%: a giveaway |
+| 14 Dec | M11 | The Sprint paper saves answers and never says right or wrong until midnight | Otherwise answers could be passed on during the day |
+| 14 Dec | M11 | Only a wrong multiple-choice or yes/no answer costs a mark; a wrong typed answer, order or DILR set costs 0 | That's CAT's rule: negative marks only where you could guess from options |
+| 14 Dec | M11 | Taking part pays only with at least one answer; top 10 and first need more than 0 marks | Starting and walking away shouldn't earn 15 points |
+| 14 Dec | M11 | A Sprint closes and pays out on the first visit after midnight, not on a timer | No scheduled job to run or monitor; the result is the same |
+| 14 Dec | M11 | People hidden from leaderboards are ranked but left off the Sprint list | Everyone else's place stays honest |
+| 14 Dec | M11 | The Sunday pop-out shows once per Sprint per browser tab | Once per page load would nag on every reload |
 
 ## Log
 
@@ -292,3 +299,44 @@ why the key holds):
   15 Dec get real DILR and VARC skills.
 - The local dev database has sample posts on the 12 Dec thread from test accounts, so the page has
   something to show. They're not in any migration and never reach production.
+
+### 14 Dec 2026
+
+**M11 Weekly Sprint** (built and committed 14 Dec, COMMIT, pushed to revamp):
+
+- **`/sprint`** shows this week's Sprint (on now, in progress, handed in, or when the next one
+  opens), the rules, and past Sprints with your marks and place. Entering needs an account and
+  asks once more before the 20 minutes start.
+- **The paper** (`/sprint/<number>`): 12 questions with numbers along the top grouped by section,
+  a 20-minute clock (from the server's time, and never past midnight), Save and next, Clear it,
+  Previous, Skip, Hand in. It reuses the drill answer widgets, which now take a saved answer and a
+  "Save" label. A reload picks up where you were. At 0:00 it hands itself in.
+- **The questions** are picked the first time anyone asks on the Sunday: QA 2 Mental Gym at level
+  4 or 5 and 2 shortcuts, DILR 2 puzzles, a Venn or min-max and a DI calculation, VARC main point,
+  inference, jumble and near-synonym. Hard bank questions first, never one from a daily or an
+  earlier Sprint, and the daily now skips Sprint questions too.
+- **Results** open at midnight: marks, place, right/wrong/blank, time and points; each question
+  with your mark, the share who got it right, and the full question marked with the working; the
+  Sprint leaderboard. CAT marking (+3, −1 for a wrong multiple choice, 0 otherwise), ties to the
+  quicker time. Points 15 / +40 top 10 / +100 first, and the First Sprint and Sprint top 10
+  badges, all given once when it closes. Progress lists Sprint points.
+- **The Today panel ticket**, the sticker and the Sunday pop-out now follow the real Sprint, and
+  the preview store `demo.js` is deleted. The Sprint login wall goes back to `/sprint`.
+- **`npm run sprint:dev open | close | drop`** makes a practice Sprint on any day, for testing.
+- The data export includes your Sprint entries.
+- Tests: 480 unit tests and 92 API tests pass. New: `sprintMath.test.js` (Sundays, the window and
+  deadline, CAT marking, ranking with ties, points) and `tests/api/sprint.test.js` (5 tests: what's
+  on, the login lock, start/save/clear/resume with no answers given away, hand in and the locked
+  results, then close, scores, ranks, points once, guest view, past list). The daily API test's
+  helper learned the VARC formats; it failed on 14 Dec because that day's set has a tap question.
+- **The M10 "every test failed once" blip is explained:** nodemon watched the whole repo, so saving
+  a test file restarted the dev server in the middle of the run. It now watches only `server/`.
+- Checked in the browser on the live 13 Dec Sprint: entering, typed, multiple-choice (by keyboard),
+  DILR set and jumble answers, clearing, resuming after a reload, the hand-in check ("7 not
+  answered"), the handed-in page and ticket. After midnight, its results (finalized on first view,
+  points given once) and a 4-person practice Sprint's results (a tie on marks ranked by time).
+  Phone width for the lobby, the paper and the results. Fixed on the way: the page jumped down on
+  each new question, the bar's label wrapped on a phone, the stamp overlapped the heading on a
+  phone, and the answer lines doubled full stops.
+- Dev data: user 6 took the 13 Dec Sprint (15 marks, first of 1, 155 points), and a 6 Dec Sprint
+  with four test entrants exists for looking at results. Neither reaches production.

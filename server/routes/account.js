@@ -10,7 +10,7 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
                 tier, daily_goal, hide_from_leaderboards, created_at
@@ -50,6 +50,11 @@ router.get("/export", authenticate, async (req, res, next) => {
         [userId]
       ),
       db.all("SELECT post_id, reason, created_at FROM post_reports WHERE user_id = $1 ORDER BY id", [userId]),
+      db.all(
+        `SELECT s.sprint_date::text AS date, e.started_at, e.submitted_at, e.answers_json, e.score, e.correct, e.wrong, e.skipped, e.time_ms, e.rank
+         FROM sprint_entries e JOIN sprints s ON s.id = e.sprint_id WHERE e.user_id = $1 ORDER BY e.id`,
+        [userId]
+      ),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -70,6 +75,7 @@ router.get("/export", authenticate, async (req, res, next) => {
       badges: earnedBadges,
       discussionPosts: posts,
       reportsMade: reports,
+      sprintEntries,
     });
   } catch (e) { next(e); }
 });

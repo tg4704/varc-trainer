@@ -1286,3 +1286,152 @@ lines, replies are indented a little less, and the buttons sit on the
 right under the text box.
 
 - [ ] Pass
+
+# Revamp M11: Weekly Sprint (2026-12-14)
+
+The Sprint lives at `/sprint` (this week's, the rules and past Sprints) and
+`/sprint/<number>` (the paper while it's on, the results once it closes).
+A real Sprint only runs on Sundays, 00:00 to midnight IST. To try it on any
+other day on a local database:
+
+```bash
+npm run sprint:dev open
+```
+
+That opens a practice Sprint for 2 hours. `npm run sprint:dev close` closes
+it so the results open, and `npm run sprint:dev drop` deletes it and any
+points it gave.
+
+## 83. A day with no Sprint
+
+1. On a weekday with no practice Sprint open, open `/sprint`.
+2. Open the Today panel and look at the ticket at the bottom.
+
+Expected: the page says when the next Sprint is ("Sunday 20 Dec"), how long
+until it opens, and lists past Sprints with how many took each and your
+marks and place. The ticket says "Next one is on Sunday, 20 Dec" with a
+button to the last Sprint's results. The Today button has no Sprint sticker.
+
+- [ ] Pass
+
+## 84. The Sprint is on
+
+1. With a Sprint open (Sunday, or `npm run sprint:dev open`), load any page
+   as a guest and as a signed-in user who hasn't entered.
+2. Reload, and move to another page.
+
+Expected: once per browser tab, a note pops out under the Today button:
+"The Weekly Sprint is on today". The Today button carries a small sticker.
+The ticket in the Today panel is yellow and says "On now, till midnight",
+with "Log in to enter" for a guest and "Enter the Sprint" for a user. The
+note doesn't come back on reload or on another page in the same tab.
+
+- [ ] Pass
+
+## 85. Entering
+
+1. As a guest, press "Log in to enter" and sign in.
+2. On `/sprint`, press "Enter the Sprint", then "Not yet". Press it again,
+   then "Start my 20 minutes".
+3. Late on a Sunday (or with under 20 minutes until the close), press
+   "Enter the Sprint" again on a fresh account.
+
+Expected: signing in lands back on `/sprint`. "Enter the Sprint" asks first
+and says the 20 minutes keep running if you leave the page. Starting opens
+the paper on question 1 with the clock at 19:59. Late in the day the
+question says you'd only get the minutes left before midnight.
+
+- [ ] Pass
+
+## 86. The paper
+
+1. Answer a typed question and press Enter. Pick an option on a
+   multiple-choice one with a number key and press Enter.
+2. Use the numbers along the top to jump to a DILR set, answer every part
+   and press "Save and next".
+3. Go back to it. Press "Clear it".
+4. Reload the page halfway through. Then press Leave and open the Today
+   panel.
+
+Expected: saving moves you to the next question and fills that number in
+the row along the top (green for QA, brown for DILR, maroon for VARC).
+Nothing says right or wrong. Going back shows your saved answer under the
+question ("Saved: ...") with your picks still in place. Clear empties it
+and the number goes back to blank. After a reload you're on the first
+unanswered question with the same clock. After leaving, the ticket says
+"You're in the middle of it" with the minutes left and a way back.
+
+- [ ] Pass
+
+## 87. Handing in, and running out of time
+
+1. Press "Hand in" with some questions blank.
+2. On another account, start and let the clock reach 0:00 (or close the
+   practice Sprint early with `npm run sprint:dev close` while the paper is
+   open, then save an answer).
+
+Expected: Hand in asks first and says how many are unanswered. After
+handing in you see "Your answers are in", how many you answered and how
+long until results open. The ticket shows the same with an "Entered"
+stamp, and `/sprint` says so too; there's no way to start again. When the
+time runs out the paper hands itself in with whatever was saved ("Time's
+up"). Under 2 minutes, the clock turns red.
+
+- [ ] Pass
+
+## 88. Nothing given away while it's on
+
+1. While the Sprint is open, open `/sprint/<number>` after handing in, and
+   call `/api/sprint/<number>/results` directly.
+2. In the browser's network tab, look at the start and save replies.
+
+Expected: the page shows "Your answers are in", never a score. The results
+call says results open at midnight. The questions come without answers or
+working, and a save replies only with what was saved.
+
+- [ ] Pass
+
+## 89. Results
+
+1. After the Sprint closes (midnight, or `npm run sprint:dev close`), open
+   its results as someone who took it.
+2. Open a few questions, including one you got wrong and a DILR set.
+3. Look at your points on Progress and your badges on Profile.
+
+Expected: your marks, place ("2nd of 4"), right, wrong and blank counts,
+your time, and the points it earned. Each question shows its section, the
+share of people who got it, and your mark: +3, −1 (a wrong multiple-choice
+answer), 0 (a wrong typed answer) or "Left blank". Opening one shows the
+question marked, your answer and the right one, and the working. The
+leaderboard ranks by marks, then by the quicker time. Points: 15 for
+taking part, 40 more in the top 10, 100 more for first, given once however
+often the page is opened. Starting and answering nothing earns nothing.
+Progress lists "Weekly Sprints" under where your points came from, and you
+have the First Sprint badge (and Sprint top 10 if you made it).
+
+- [ ] Pass
+
+## 90. Results as a guest, and when you're hidden
+
+1. Log out and open the same results.
+2. Log in as someone who turned on "Hide me from leaderboards" in Profile
+   and took the Sprint.
+
+Expected: a guest sees the leaderboard and each question's section, name
+and share right, with a prompt to log in for the questions and answers.
+The hidden user sees their own result with a note that they aren't on the
+list below, and they aren't on it.
+
+- [ ] Pass
+
+## 91. On a phone
+
+1. At phone width, open `/sprint`, start a practice Sprint, answer a few
+   questions, then open the results.
+
+Expected: nothing runs off the side. The bar shows "Leave", "3 of 12" and
+the clock. The question numbers sit in three rows by section. Past Sprints
+stack their date, count and your result. On the results, rows wrap neatly
+and the leaderboard drops the time column.
+
+- [ ] Pass

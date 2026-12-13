@@ -51,6 +51,7 @@ async function pointsFor(owner) {
       daily: by.daily || 0,
       streaks: by.streak || 0,
       levels: (by.level_up || 0) + (by.mastered || 0),
+      sprints: by.sprint || 0,
     },
   };
 }
@@ -108,7 +109,7 @@ router.get("/", identify, async (req, res, next) => {
         streak: { current: 0, longest: 0 },
         calendar: [],
         badges: { earned: [], toEarn: badges.FIXED },
-        points: { balance: 0, earned: 0, spent: 0, weeks: [], from: { practice: 0, daily: 0, streaks: 0, levels: 0 } },
+        points: { balance: 0, earned: 0, spent: 0, weeks: [], from: { practice: 0, daily: 0, streaks: 0, levels: 0, sprints: 0 } },
       });
     }
     const summary = await streaks.summary(owner, today); // settles any freezes first

@@ -104,6 +104,25 @@ export function getLeaderboard(tab) {
 export function setLeaderboardHidden(hide) {
   return request("/api/me/settings", { method: "PATCH", body: JSON.stringify({ hideFromLeaderboards: hide }) });
 }
+// ── The Weekly Sprint (M11) ──
+export function getSprintCurrent() {
+  return request("/api/sprint/current");
+}
+export function getSprintPast() {
+  return request("/api/sprint/past");
+}
+export function sprintStart(id) {
+  return request(`/api/sprint/${id}/start`, { method: "POST" });
+}
+export function sprintAnswer(id, i, response) {
+  return request(`/api/sprint/${id}/answer`, { method: "POST", body: JSON.stringify({ i, response }) });
+}
+export function sprintSubmit(id) {
+  return request(`/api/sprint/${id}/submit`, { method: "POST" });
+}
+export function getSprintResults(id) {
+  return request(`/api/sprint/${id}/results`);
+}
 // ── Discussion under each daily (M10) ──
 export function getDiscussion(date) {
   return request(`/api/discuss/${date}`);
