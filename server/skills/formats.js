@@ -14,6 +14,10 @@
 //                answer { buckets: [..] }, response { buckets: [..] }
 //                each statement goes in one bucket (Must, Could, Cannot);
 //                right only if all of them are
+//   pick         prompt { text, options: [..], pick: 2 }                 (M7)
+//                answer { indices: [..] } (sorted), response { indices: [..] }
+//                choose `pick` of the options; right only if they're the
+//                ones in the answer, in any order (Set selection's 2 of 4)
 //
 // Any prompt can also carry a figure (prompt.figure) and option pictures
 // (prompt.optionFigs): see figures.js.
@@ -21,7 +25,7 @@
 // Explanations are a list of parts: plain strings, or { hl: "..." } for the
 // line of working the client marks with the highlighter.
 
-const FORMATS = ["mcq", "tita-number", "yes-no", "multi", "buckets"];
+const FORMATS = ["mcq", "tita-number", "yes-no", "multi", "buckets", "pick"];
 
 // What a typed TITA answer means as a number: allows spaces and thousands
 // commas ("10,816"), a leading minus and a decimal point. Anything else
@@ -71,6 +75,18 @@ function check(format, answer, response) {
     }
     return { ok: got.every((b, k) => b === answer.buckets[k]), response: { buckets: got }, parts: got.map((b, k) => b === answer.buckets[k]) };
   }
+  if (format === "pick") {
+    const want = answer.indices || [];
+    const got = response.indices;
+    if (
+      !want.length || !Array.isArray(got) || got.length !== want.length ||
+      !got.every((i) => Number.isInteger(i) && i >= 0 && i <= 5) || new Set(got).size !== got.length
+    ) {
+      return { error: `Pick ${want.length || "the right number"}` };
+    }
+    const mine = [...got].sort((a, b) => a - b);
+    return { ok: mine.every((i, k) => i === want[k]), response: { indices: mine }, parts: mine.map((i) => want.includes(i)) };
+  }
   return { error: "Unknown format" };
 }
 
@@ -86,6 +102,7 @@ function answerText(format, prompt, answer) {
   if (format === "yes-no") return answer.yes ? prompt.yes : prompt.no;
   if (format === "multi") return answer.indices.map((i, k) => `${k + 1}. ${prompt.questions[k].options[i]}`).join("  ");
   if (format === "buckets") return answer.buckets.map((b, k) => `${k + 1}. ${prompt.buckets[b]}`).join("  ");
+  if (format === "pick") return answer.indices.map((i) => prompt.options[i]).join(" and ");
   return "";
 }
 

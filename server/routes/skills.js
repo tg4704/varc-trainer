@@ -9,10 +9,11 @@ const { statsFor, statsForOne, resumeNotes } = require("../skills/progress");
 const { SEEDED_SKILLS } = require("../skills/bank");
 const { techniqueFor, hasTechnique } = require("../skills/techniques");
 const { trickCard, hasTrickCard, formulasPage } = require("../skills/tricks");
+const { setSelectCard, hasSetSelectCard } = require("../skills/dilr/sets/card");
 
 // Has a method to read (a technique card, or a QA Shortcut's trick card), so
 // its skill page is worth a look before starting.
-const hasMethod = (id) => (hasTechnique(id) && !!generatorFor(id)) || hasTrickCard(id);
+const hasMethod = (id) => (hasTechnique(id) && !!generatorFor(id)) || hasTrickCard(id) || hasSetSelectCard(id);
 
 const publicSkill = (s) => ({
   id: s.id,
@@ -76,7 +77,7 @@ router.get("/:id", identify, async (req, res, next) => {
       next: suggestNext(skill),
       // the method, level by level (or the trick's card), with worked
       // examples; open to guests (§1)
-      technique: techniqueFor(skill, generatorFor(skill.id)) || trickCard(skill.id),
+      technique: techniqueFor(skill, generatorFor(skill.id)) || trickCard(skill.id) || setSelectCard(skill.id),
     });
   } catch (e) {
     next(e);

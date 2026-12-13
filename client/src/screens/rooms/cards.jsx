@@ -83,7 +83,7 @@ export function PuzzleCard({ s, n, of, here }) {
         </div>
         <p className="p-pz__note">{s.desc}</p>
         {s.noLevels ? (
-          <p className="p-pz__na">24 sets from past CAT papers, no levels</p>
+          <p className="p-pz__na">24 practice sets, no levels</p>
         ) : (
           <div className="p-pz__lv">
             <span className="p-pz__lvl">Levels</span>

@@ -25,6 +25,8 @@ export function Figure({ fig, rough = true }) {
       return <Venn fig={fig} rough={rough} />;
     case "seats":
       return <SeatPic fig={fig} />;
+    case "dset":
+      return <SetsToRead fig={fig} />;
     default:
       return null;
   }
@@ -555,5 +557,47 @@ function VennList({ fig }) {
       </table>
       {fig.total !== undefined && <figcaption>Total {fmt(fig.total)}.</figcaption>}
     </figure>
+  );
+}
+
+// ── Sets to choose between (Set selection, M7) ───────────────────────────
+// Whole DILR sets to read, not solve: the setup, the data and the question
+// stems, with typed answers marked. One set fills the sheet; four (brief)
+// sit side by side, numbered like the options below them.
+function SetsToRead({ fig }) {
+  const many = fig.sets.length > 1;
+  return (
+    <div className={cx("p-sets", many && "p-sets--four")}>
+      {fig.sets.map((s, i) => (
+        <article key={i} className="p-set">
+          <header className="p-set__head">
+            {many && <span className="p-set__n">{i + 1}</span>}
+            <h3 className="p-set__t">{s.title}</h3>
+            <span className="p-set__type">{s.type}</span>
+          </header>
+          {s.setup.split(/\n\s*\n/).map((para, k) => (
+            <p key={k} className="p-set__setup">{para}</p>
+          ))}
+          {s.data?.kind === "clues" ? (
+            <ol className="p-set__clues">
+              {s.data.items.map((c, k) => (
+                <li key={k}>{c}</li>
+              ))}
+            </ol>
+          ) : (
+            s.data && <Figure fig={s.data} rough={false} />
+          )}
+          <p className="p-set__qh">Questions</p>
+          <ol className="p-set__qs">
+            {s.questions.map((q, k) => (
+              <li key={k}>
+                {q.text}
+                {q.tita && <span className="p-set__tita">Typed answer</span>}
+              </li>
+            ))}
+          </ol>
+        </article>
+      ))}
+    </div>
   );
 }

@@ -73,6 +73,8 @@ function Sheet({ data, section, guest }) {
 
           {technique?.kind === "trick" ? (
             <TrickCard t={technique} />
+          ) : technique?.kind === "guide" ? (
+            <GuideCard t={technique} />
           ) : technique ? (
             <ol className="p-tech__lvls">
               {technique.levels.map((l) => (
@@ -91,6 +93,28 @@ function Sheet({ data, section, guest }) {
         </aside>
       </div>
     </>
+  );
+}
+
+// A write-up without levels or worked examples (Set selection, M7).
+function GuideCard({ t }) {
+  return (
+    <div className="p-trick">
+      {t.sections.map((sec) => {
+        const List = sec.ordered ? "ol" : "ul";
+        return (
+          <section key={sec.h}>
+            <h2 className="p-trick__h">{sec.h}</h2>
+            <List className={sec.ordered ? "p-trick__how" : "p-trick__spot"}>
+              {sec.items.map((s) => (
+                <li key={s}>{together(s)}</li>
+              ))}
+            </List>
+          </section>
+        );
+      })}
+      {t.note && <p className="p-qhint p-trick__note">{t.note}</p>}
+    </div>
   );
 }
 

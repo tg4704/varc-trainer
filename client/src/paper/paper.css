@@ -1252,3 +1252,32 @@ button.p-puz__clue:focus-visible { outline: 2px solid var(--pen); outline-offset
      the chart keeps its size and scrolls sideways in its box instead */
   .p-chart__wrap .p-chart { min-width: 500px; }
 }
+
+/* ── Set selection (M7): sets to read, not solve ───────────────────────── */
+.p-sets { margin: 0 0 22px; display: grid; gap: 16px; }
+.p-sets--four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.p-set { padding: 16px 18px 14px; background: #FBF6E8; border: 1px solid rgba(35, 32, 27, .28); border-radius: 4px; box-shadow: inset 0 0 0 4px rgba(228, 203, 145, .25); min-width: 0; }
+.p-set__head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; }
+.p-set__n { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--ink); font: 600 13px/1 var(--ui-f, inherit); }
+.p-set__t { margin: 0; font-family: var(--dt-f); font-size: 19px; font-weight: 600; color: var(--ink); }
+.p-set__type { font-size: 12.5px; color: var(--graphite); border: 1px solid rgba(35, 32, 27, .25); border-radius: 999px; padding: 1px 9px; }
+.p-set__setup { margin: 0 0 10px; font-family: var(--dt-f); font-size: 16px; line-height: 1.55; color: var(--type); }
+.p-set__clues, .p-set__qs { margin: 0 0 10px; padding-left: 1.5em; list-style: decimal; font-family: var(--dt-f); font-size: 15.5px; line-height: 1.5; color: var(--type); }
+.p-set__clues li, .p-set__qs li { margin: 0 0 3px; }
+.p-set__qh { margin: 12px 0 4px; font-size: 13px; font-weight: 600; color: var(--graphite); }
+.p-set__tita { margin-left: 8px; font-size: 12px; font-style: italic; color: var(--pencil); white-space: nowrap; }
+.p-set .p-fig { margin: 4px 0 10px; }
+.p-sets--four .p-set__setup, .p-sets--four .p-set__clues, .p-sets--four .p-set__qs { font-size: 14.5px; }
+.p-peekbar { margin: 0 0 18px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.p-peekbar__track { flex: 1 1 160px; height: 6px; border-radius: 3px; background: rgba(35, 32, 27, .12); overflow: hidden; }
+.p-peekbar__fill { height: 100%; background: var(--pen); transition: width .25s linear; }
+.p-peekbar__left { font-variant-numeric: tabular-nums; font-size: 14px; color: var(--graphite); }
+.p-hidden-note { margin: 0 0 16px; padding: 12px 16px; border: 1px dashed rgba(35, 32, 27, .35); border-radius: 4px; color: var(--graphite); font-size: 15px; }
+.p-setagain { margin: 16px 0 0; }
+.p-setagain > summary { cursor: pointer; font-weight: 600; color: var(--pen); margin: 0 0 12px; }
+@media (max-width: 760px) {
+  .p-sets--four { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .p-peekbar__fill { transition: none; }
+}

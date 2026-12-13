@@ -9,7 +9,8 @@
 // result screen offers the login wall.
 //
 // Formats: mcq (with option pictures for seat diagrams), tita-number (typed
-// numbers), yes-no, and from M6 the DILR set's multi and buckets (sets.jsx).
+// numbers), yes-no, from M6 the DILR set's multi and buckets, and from M7 Set
+// selection's pick 2 of 4 and its 90-second peek at a set (sets.jsx).
 // A question can carry a figure (figures.jsx): a DILR set, a table, a chart
 // or a Venn diagram. The question parts (QHead, Mcq, Tita, YesNo, RoughPad)
 // are exported for the Daily Three, which asks its questions the same way.
@@ -20,7 +21,7 @@ import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
 import { Figure, SeatPic } from "./figures.jsx";
-import { Multi, Buckets } from "./sets.jsx";
+import { Multi, Buckets, Pick, Peek } from "./sets.jsx";
 import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
@@ -77,6 +78,7 @@ function Round({ info, section, guest }) {
   const [elapsed, setElapsed] = useState(0);
   const [level, setLevel] = useState(info.stats.unlocked);
   const [levelUp, setLevelUp] = useState(null);
+  const [hidden, setHidden] = useState(null); // token of the question whose set has been read and hidden
   const levelUpRef = useRef(null);
   const started = useRef(false);
 
@@ -89,6 +91,7 @@ function Round({ info, section, guest }) {
   const nextRef = useRef(null);
   const rapid = q?.rapid ?? info.rapid;
   const last = idx + 1 >= size;
+  const peeking = !!q?.prompt.peek && hidden !== q.token && phase === "answering";
 
   const fetchOne = useCallback(async () => {
     const r = await api.drillNext(skill.id, { avoid: asked.current.keys.slice(-20), exclude: asked.current.items });
@@ -219,7 +222,7 @@ function Round({ info, section, guest }) {
     const onKey = (e) => {
       if (e.metaKey || e.ctrlKey || e.altKey || !q) return;
       const typing = e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA";
-      if (phase === "answering" && q.format === "mcq" && !typing) {
+      if (phase === "answering" && q.format === "mcq" && !typing && !peeking) {
         const n = Number(e.key);
         if (n >= 1 && n <= q.prompt.options.length) { setPicked(n - 1); e.preventDefault(); return; }
         if (e.key === "Enter" && picked !== null && e.target.tagName !== "BUTTON") { submit({ index: picked }); e.preventDefault(); }
@@ -278,8 +281,16 @@ function Round({ info, section, guest }) {
             <p className="p-qtext p-qtext--wait" aria-busy="true">Getting a question ready…</p>
           ) : (
             <>
-              <QHead key={`h${q.token}`} prompt={q.prompt} />
+              {peeking ? (
+                <Peek key={`p${q.token}`} q={q} onDone={() => setHidden(q.token)} />
+              ) : q.prompt.peek ? (
+                <p className="p-hidden-note">The set is hidden now. Rate it from what you remember.</p>
+              ) : (
+                <QHead key={`h${q.token}`} prompt={q.prompt} />
+              )}
+              {!peeking && <>
               {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={guest} />}
+              {q.format === "pick" && <Pick key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
               {q.format === "multi" && <Multi key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
               {q.format === "buckets" && <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
               {q.format === "tita-number" && (
@@ -317,6 +328,12 @@ function Round({ info, section, guest }) {
                     </p>
                   )}
                   {guest && !ok && <p>Log in after this round to see the answer and how to get it.</p>}
+                  {q.prompt.peek && (
+                    <details className="p-setagain">
+                      <summary>See the set again</summary>
+                      <Figure fig={q.prompt.figure} rough={false} />
+                    </details>
+                  )}
                   {!(rapid && (ok || guest)) && (
                     <p style={{ marginTop: 20 }}>
                       <Button ref={nextRef} onClick={advance}>{last ? "See how you did" : "Next question"}</Button>
@@ -324,6 +341,7 @@ function Round({ info, section, guest }) {
                   )}
                 </div>
               )}
+              </>}
             </>
           )}
         </div>
@@ -340,10 +358,13 @@ function Round({ info, section, guest }) {
 // token so the figure's rough work starts blank.
 export function QHead({ prompt }) {
   if (!prompt.lead && !prompt.src && !prompt.figure) return null;
+  // sets to choose between are long, so say what to do with them first
+  const leadFirst = prompt.figure?.kind === "dset";
   return (
     <>
+      {leadFirst && prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
       {prompt.figure && <Figure fig={prompt.figure} />}
-      {prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
+      {!leadFirst && prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
       {prompt.src && <p className="p-qsrc">From {prompt.src.ref}, reworded.</p>}
     </>
   );

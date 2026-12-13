@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { FORMATS, check, answerText, parseTypedNumber } = require("./formats");
 
 test("FORMATS lists the M2 formats and the two DILR ones", () => {
-  assert.deepEqual(FORMATS, ["mcq", "tita-number", "yes-no", "multi", "buckets"]);
+  assert.deepEqual(FORMATS, ["mcq", "tita-number", "yes-no", "multi", "buckets", "pick"]);
 });
 
 // ── parseTypedNumber ──
@@ -216,4 +216,25 @@ test("a rounded answer shows as the whole number asked for", () => {
   const { answerText } = require("./formats");
   assert.equal(answerText("tita-number", { suffix: "%" }, { value: 6.666666, tol: 0.5 }), "7%");
   assert.equal(answerText("tita-number", { suffix: "%" }, { value: 14.29, tol: 0.01 }), "14.29%");
+});
+
+// ── pick (M7) ──
+
+test("pick: right when the two picked are the two in the answer, in any order", () => {
+  const answer = { indices: [0, 2] };
+  assert.deepEqual(check("pick", answer, { indices: [2, 0] }), { ok: true, response: { indices: [0, 2] }, parts: [true, true] });
+  const half = check("pick", answer, { indices: [3, 0] });
+  assert.equal(half.ok, false);
+  assert.deepEqual(half.parts, [true, false]);
+});
+
+test("pick: the wrong number, a repeat or a bad index is an error", () => {
+  const answer = { indices: [1, 3] };
+  for (const indices of [[1], [1, 3, 0], [1, 1], [1, -1], [1, 9], [1, "3"], null, "1,3"]) {
+    assert.ok(check("pick", answer, { indices }).error, JSON.stringify(indices));
+  }
+});
+
+test("pick: the answer reads as the two options", () => {
+  assert.equal(answerText("pick", { options: ["A set", "B set", "C set", "D set"] }, { indices: [1, 3] }), "B set and D set");
 });

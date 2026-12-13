@@ -13,12 +13,19 @@ const { ownerWhere } = require("../lib/owner");
 // attempts keep the verdict they were given. There is no admin item editor
 // yet; when one is built it will need a flag on the row so an edited item
 // can opt out of this update.
+//
+// From M7 the Set selection items (dilr/sets/items.js) go in the same way.
+// Their quads are chosen from the sets, so a change to a set can retire a
+// quad: a "setsel:" row whose key is no longer in the code is switched off
+// (kept, since reps point at it), and switched back on if it returns.
 const { items: trickItems } = require("./tricks");
+const { setItems } = require("./dilr/sets/items");
 
-const SEEDED_SKILLS = new Set(trickItems().map((i) => i.skill_id));
+const codeItems = () => [...trickItems(), ...setItems()];
+const SEEDED_SKILLS = new Set(codeItems().map((i) => i.skill_id));
 
 async function seedBankItems(db) {
-  const rows = trickItems().map((i) => ({
+  const rows = codeItems().map((i) => ({
     skill_id: i.skill_id,
     difficulty: i.difficulty,
     format: i.format,
@@ -51,6 +58,12 @@ async function seedBankItems(db) {
   // The five placeholder percent questions from M2 make way for the port.
   // Kept as rows (reps point at them), just no longer served.
   await db.run("UPDATE items SET is_active = FALSE WHERE seed_key LIKE 'qa-trick-mul:m1-%' AND is_active");
+  const setKeys = setItems().map((i) => i.seed_key);
+  await db.run(
+    `UPDATE items SET is_active = (seed_key = ANY($1::text[]))
+     WHERE seed_key LIKE 'setsel:%' AND is_active IS DISTINCT FROM (seed_key = ANY($1::text[]))`,
+    [setKeys]
+  );
 }
 
 // Picks the next item for this owner. `exclude` is the items already handed

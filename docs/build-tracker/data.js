@@ -23,7 +23,7 @@
 
 const META = {
   updated: "2026-12-13",
-  status: "M0 to M6 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time, with charts, Venn diagrams and seating pictures. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. Next is M7, DILR set selection. graspr.in still runs from main.",
+  status: "M0 to M7 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time, with charts, Venn diagrams and seating pictures, and Set selection with 24 sets to rate or pick from. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. Next is M8, VARC. graspr.in still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -36,8 +36,8 @@ const MILESTONES = [
   { id: "M4", name: "QA Shortcuts", status: "done", date: "2026-12-08", doneWhen: "All 253 prototype items imported and playable; PYQ links work." },
   { id: "M5", name: "Habit layer", status: "done", date: "2026-12-12", doneWhen: "A streak survives a missed day with a freeze, breaks without one, and can be repaired; a guest streak merges on sign-in." },
   { id: "M6", name: "DILR engine and skills", status: "done", date: "2026-12-13", doneWhen: "8 skills playable, with 500+ items per level for the engine skills." },
-  { id: "M7", name: "DILR set selection", status: "doing", doneWhen: "Both rep types playable." },
-  { id: "M8", name: "VARC", status: "todo", doneWhen: "14 skills playable with at least the counts in §6.2." },
+  { id: "M7", name: "DILR set selection", status: "done", date: "2026-12-13", doneWhen: "Both rep types playable." },
+  { id: "M8", name: "VARC", status: "doing", doneWhen: "14 skills playable with at least the counts in §6.2." },
   { id: "M9", name: "Progress and leaderboard", status: "todo", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
   { id: "M10", name: "Discussion on the daily", status: "todo", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
   { id: "M11", name: "Weekly Sprint", status: "todo", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
@@ -252,11 +252,17 @@ const ITEMS = [
   { id: "you-test-51", list: "you", m: "M6", kind: "test", title: "Test 51: DILR on a phone", detail: "Nothing scrolls sideways; wide grids and charts scroll inside their box.", link: TESTS, ref: "TESTING.md test 51" },
 
   // ── M7 DILR set selection ────────────────────────────────────────────
-  { id: "m7-format", list: "next", m: "M7", title: "The rate-set format", detail: "A full set shows for 90 seconds, then hides.", link: PLAN, ref: "MVP_PLAN §5.1" },
-  { id: "m7-content", list: "next", m: "M7", title: "Content session: about 24 sets", detail: "Reworded PYQ sets from CAT 2023 to 2026, rated from published analyses, linked to the originals." },
-  { id: "m7-rate", list: "next", m: "M7", title: "Rep type A: rate it", detail: "Rate the set easy, medium or hard, and say whether to attempt it first." },
-  { id: "m7-pick", list: "next", m: "M7", title: "Rep type B: pick 2 of 4", detail: "Four set intros from one slot. Right if you choose the 2 easiest." },
-  { id: "you-m7-sets", list: "you", m: "M7", kind: "check", later: "After the content session", title: "Check the 24 sets and their ratings", detail: "Claude drafts the sets and the plan has you check each one and its difficulty.", link: PLAN, ref: "MVP_PLAN §9" },
+  { id: "m7-sets", list: "built", m: "M7", title: "24 sets to choose between", detail: "Original sets in the style of CAT DILR: 8 easy, 9 medium, 7 hard, across grids, seating, tables with gaps, charts, tournaments and more. Each has a 1 to 9 score and the signs that make it quick or slow. An agent wrote 22 and checked every answer by script; reviewed.", date: "2026-12-13", commit: "M7COMMIT", link: PLAN, ref: "MVP_PLAN §5.1" },
+  { id: "m7-rate", list: "built", m: "M7", title: "Rate it", detail: "One set shows for 90 seconds or until you've read it, then hides. Say easy and first, medium and second, or hard and last. The working gives the reasons, and you can open the set again.", date: "2026-12-13", commit: "M7COMMIT" },
+  { id: "m7-pick", list: "built", m: "M7", title: "Pick 2 of 4", detail: "Four sets side by side. Right if you choose the two quickest to start. Only groups with a clear answer are used.", date: "2026-12-13", commit: "M7COMMIT" },
+  { id: "m7-page", list: "built", m: "M7", title: "The Set selection page", detail: "Signs a set is quick, signs it will eat your time, and how to do the first read. Built from the same list the answers quote.", date: "2026-12-13", commit: "M7COMMIT" },
+  { id: "m7-tests", list: "built", m: "M7", title: "Tests for M7", detail: "Set shape and balance, ratings kept back from the student, one right pair per pick question, the pick check, and two API tests. Manual tests 52 to 55.", date: "2026-12-13", commit: "M7COMMIT", link: TESTS, ref: "TESTING.md tests 52 to 55" },
+  { id: "you-m7-sets", list: "you", m: "M7", kind: "check", title: "Check the 24 sets and their ratings", detail: "server/skills/dilr/sets/sets.js. Each set has its answers, a rating, a 1 to 9 score and a reason. Flag any rating you'd call differently.", link: PLAN, ref: "MVP_PLAN §9" },
+  { id: "you-m7-original", list: "you", m: "M7", kind: "decide", title: "Original sets instead of reworded CAT sets", detail: "The plan said reworded past-paper sets with coaching institutes' ratings. I wrote original ones and rated them myself. Fine, or add real past-paper sets later?", link: PLAN, ref: "MVP_PLAN §12, 13 Dec" },
+  { id: "you-test-52", list: "you", m: "M7", kind: "test", title: "Test 52: Rate a set", detail: "The set hides on \"I've read it\", then three options. The working says why.", link: TESTS, ref: "TESTING.md test 52" },
+  { id: "you-test-53", list: "you", m: "M7", kind: "test", title: "Test 53: The set hides by itself", detail: "At 0:00 the options appear on their own.", link: TESTS, ref: "TESTING.md test 53" },
+  { id: "you-test-54", list: "you", m: "M7", kind: "test", title: "Test 54: Pick 2 of 4", detail: "Only two can be chosen; each gets green or red after checking.", link: TESTS, ref: "TESTING.md test 54" },
+  { id: "you-test-55", list: "you", m: "M7", kind: "test", title: "Test 55: The page and results", detail: "The guide lists the signs; results show the sets again.", link: TESTS, ref: "TESTING.md test 55" },
 
   // ── M8 VARC ──────────────────────────────────────────────────────────
   { id: "m8-split", list: "next", m: "M8", title: "Split passages into paragraphs", detail: "A script gives each paragraph a stable id and a list of sentences.", link: PLAN, ref: "MVP_PLAN §6.1" },

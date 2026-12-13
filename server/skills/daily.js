@@ -22,7 +22,9 @@ const { generateItem } = require("./itemCache");
 
 const SLOTS = ["qa", "dilr", "varc"];
 const AVOID_DAYS = 5;
-const NOT_IN_DAILY = new Set(["qa-spot-trick"]);
+// Spot the trick names a trick rather than answering; Set selection reads
+// whole sets for 90 seconds. Neither fits a quick daily question.
+const NOT_IN_DAILY = new Set(["qa-spot-trick", "dilr-set-select"]);
 
 function hash(str) {
   let h = 2166136261;

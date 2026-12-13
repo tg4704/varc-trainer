@@ -506,8 +506,8 @@ window.GRASPR = {
       id: "figures", group: "screens", name: "figures.jsx, sets.jsx", path: "client/src/screens/drill/figures.jsx and sets.jsx",
       cap: "pictures and set answers",
       desc: [
-        "figures.jsx draws whatever is in prompt.figure, in plain SVG with no chart library: a DILR puzzle with clues you can cross off, a tick-and-cross grid or seats to write initials in, a table, bar, line and pie charts, a Venn diagram with blank regions to fill, and the little seat pictures used as answer options. On phones, wide grids and charts scroll sideways inside their box.",
-        "sets.jsx is the answer area for the two M6 answer types: two questions on one puzzle (Multi) and sorting statements (Buckets), with a tick or cross per part after Check. All the rough work is local to the page and never sent to the server.",
+        "figures.jsx draws whatever is in prompt.figure, in plain SVG with no chart library: a DILR puzzle with clues you can cross off, a tick-and-cross grid or seats to write initials in, a table, bar, line and pie charts, a Venn diagram with blank regions to fill, the little seat pictures used as answer options, and (M7) whole sets to read for Set selection, one or four side by side. On phones, wide grids and charts scroll sideways inside their box.",
+        "sets.jsx is the answer area for the M6 and M7 answer types: two questions on one puzzle (Multi), sorting statements (Buckets) and choosing two of four sets (Pick), with a tick or cross per part after Check. Peek shows a set for 90 seconds before a rate question, then hides it. All the rough work is local to the page and never sent to the server.",
       ],
     },
     {
@@ -766,6 +766,7 @@ window.GRASPR = {
         "Models a puzzle: people, things to match them with (city, drink, subject...), and seats in a row or around a table, facing in, out or some of each. words.js holds the names and wordings, seats.js and grid.js the clue types (left of, k between, opposite, faces, either-or, neither-nor, if-then and more), each with a check and several ways to say it.",
         "solve.js counts how many arrangements a set of clues allows, up to a cap. build.js starts from a random answer, adds true clues until exactly one arrangement is left (or 2 to 4 for the certainty skill), then drops clues that add nothing, and narrate() writes the working in the order a person would use the clues.",
         "Everything runs live from a seed when a question is asked for; the slowest level takes about 50ms on average. npm run gen:dilr (sample.js) prints timings and writes real items to docs/samples/.",
+        "sets/ is Set selection (M7): 24 written sets in sets.js, their shape and the list of signals (what makes a set quick or slow) in schema.js, and items.js, which turns them into 24 rate questions and 24 pick-2-of-4 questions for the bank. card.js writes the skill page from the same signals.",
       ],
     },
     {
@@ -779,7 +780,7 @@ window.GRASPR = {
       id: "formats", group: "engine", name: "formats.js", path: "server/skills/formats.js",
       cap: "how answers are marked",
       desc: [
-        "Five answer types: multiple choice, a typed number (CAT's TITA), yes or no, and since M6, two questions on one puzzle (multi) and sorting statements into Must, Could and Cannot (buckets). For those two, check() also returns a tick or cross per part, and the question counts only if every part is right.",
+        "Six answer types: multiple choice, a typed number (CAT's TITA), yes or no, since M6 two questions on one puzzle (multi) and sorting statements into Must, Could and Cannot (buckets), and since M7 choosing a number of options in any order (pick). For the last three, check() also returns a tick or cross per part, and the question counts only if every part is right.",
         "check() marks an answer against the right one. Typed numbers can have commas and spaces, and some answers allow a small tolerance. answerText() turns the right answer into words for the result page.",
       ],
     },
@@ -812,7 +813,7 @@ window.GRASPR = {
       id: "bank", group: "engine", name: "bank.js", path: "server/skills/bank.js",
       cap: "written questions",
       desc: [
-        "For bank skills, which use written questions. On start-up it adds the QA Shortcuts bank from tricks/ to the items table in one insert: 202 trick questions and 253 Spot the trick questions. A restart never adds them twice, but it does update any question whose wording or answer changed in the source. It also switches off the five percent questions M2 started with.",
+        "For bank skills, which use written questions. On start-up it adds the QA Shortcuts bank from tricks/ and the Set selection questions from dilr/sets/ to the items table in one insert: 202 trick questions, 253 Spot the trick questions and 48 Set selection questions. A restart never adds them twice, but it does update any question whose wording or answer changed in the source. It switches off the five percent questions M2 started with, and any Set selection group the code no longer makes.",
         "pickItem() chooses what to serve next: questions you haven't seen first, easy before hard, then the one you answered longest ago.",
       ],
     },
@@ -1090,6 +1091,7 @@ window.GRASPR = {
     ["r_skills", "bank", "which bank skills have questions"],
     ["r_skills", "techniques", "techniqueFor()"],
     ["r_skills", "tricks", "trickCard(), formulasPage()"],
+    ["r_skills", "dilr", "setSelectCard()"],
     ["r_skills", "t_reps", "counts a guest's answers"],
 
     ["r_drill", "owner", "identify()"],
@@ -1143,7 +1145,7 @@ window.GRASPR = {
     ["e_daily", "itemcache", "builds levelled items"],
     ["itemcache", "generators", "generate(level, rng)"],
     ["generators", "dilr", "build(), solve(), narrate()"],
-    ["drill", "figures", "Figure, Multi, Buckets"],
+    ["drill", "figures", "Figure, Multi, Buckets, Pick, Peek"],
     ["daily", "figures", "Figure, Multi, Buckets"],
     ["result", "figures", "the puzzle again in the working"],
     ["skillpage", "figures", "pictures in worked examples"],
@@ -1157,6 +1159,7 @@ window.GRASPR = {
     ["badges", "t_userskills", "skill master"],
     ["bank", "t_items", "seeds and picks questions"],
     ["bank", "tricks", "items() to seed"],
+    ["bank", "dilr", "setItems() to seed"],
     ["tricks", "registry", "trick names"],
     ["tricks", "rng", "makeRng() for Spot the trick"],
 

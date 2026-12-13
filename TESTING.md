@@ -835,3 +835,71 @@ labels readable and scrolls sideways inside its box. Seat-picture options
 stack one per row.
 
 - [ ] Pass
+
+# Revamp M7: Set selection (2026-12-13)
+
+Set selection trains the first minutes of a DILR section: reading whole sets
+and choosing which to attempt. There are 24 sets (8 easy, 9 medium, 7 hard)
+and two kinds of question: rate one set, and pick 2 of 4. It has no levels.
+Guests get 4 questions, like every other skill.
+
+## 52. Rate a set
+
+1. Open `/dilr`, find Set selection (it says "24 practice sets, no levels")
+   and start it.
+2. Read the set. Watch the bar under the instructions run down from 1:30.
+3. Press "I've read it" before the time is up.
+4. Pick an option with the keys 1 to 3, then press Enter.
+
+Expected: the set shows its title, a tag for its kind (Grid, Chart...), the
+setup, the clues or the table or chart, and four question stems, with
+"Typed answer" next to the typed ones. The options don't appear while the
+set is showing, and the keys 1 to 3 do nothing then. Pressing "I've read
+it" hides the set and shows "The set is hidden now. Rate it from what you
+remember." with three options: easy, medium and hard. After checking,
+signed in, the working names the rating ("It's a medium set: do it
+second"), says why, and lists what to look for. "See the set again" opens
+the set.
+
+- [ ] Pass
+
+## 53. The set hides by itself
+
+1. Start a rate question and wait 90 seconds without pressing anything.
+
+Expected: at 0:00 the set hides and the options appear on their own. The
+par line kept counting while you read, so the time includes the reading.
+
+- [ ] Pass
+
+## 54. Pick 2 of 4
+
+Rate questions come first, so play a few rounds (or answer the rate
+questions quickly) until a question says "Four sets from one section. You
+have time for two."
+
+1. Tap one option, then a second, then try a third.
+2. Tap a chosen one again to unpick it, choose another, then Check.
+
+Expected: four sets side by side, numbered 1 to 4 to match the options
+(one column on a phone). No more than two can be chosen at once, and
+Check stays off until exactly two are. After checking, each chosen set
+gets green or red, and signed in, the right pair is shown in green and
+the working starts "Start with X and Y" and gives the reason for all
+four sets.
+
+- [ ] Pass
+
+## 55. The Set selection page and results
+
+1. Open `/practice/dilr-set-select`.
+2. Finish a round of 5 and look at the result page.
+
+Expected: the page has a short intro, "Signs a set is quick to start",
+"Signs a set will eat your time" and "How to do it", and a note saying
+there are 24 sets. It has no levels or worked examples. On the result
+page each answer reads as you gave it ("Medium: do it second", or two set
+titles joined by "and"), and opening the working shows the set or the four
+sets again.
+
+- [ ] Pass

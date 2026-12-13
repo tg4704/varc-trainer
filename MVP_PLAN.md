@@ -983,6 +983,11 @@ four-ellipse picture is hard to read at phone size.)
 - **MVP content:** about 24 reworded PYQ sets from CAT 2023–2026 with consensus ratings and links to
   the originals. **This needs a content session (§9).** Generated sets with objective difficulty can
   be added later.
+- As built (M7): 24 original sets in the style of CAT DILR (8 easy, 9 medium, 7 hard, 9 or more
+  kinds), each rated by its signals with a 1 to 9 score, in `server/skills/dilr/sets/sets.js`
+  (shape and signal list in `schema.js`). 24 rate questions (one per set, `mcq` with a 90-second
+  `peek`) and 24 pick questions (`pick`, 2 of 4), seeded into `items` on startup like the QA
+  Shortcuts. See §12, 2026-12-13.
 
 ### 5.2 DILR, post-MVP
 
@@ -1092,7 +1097,7 @@ shell.
 | QA trick items | 253 items + cheat sheet | Port from your prototype | Claude (script) |
 | Technique cards | 52 skills × ~120 words | Drafted in the build sessions, you review | Claude, you approve |
 | DILR puzzles | 500+ per level for 6 engine skills | Offline batch generator | Code |
-| DILR set-selection sets | ~24 reworded PYQ sets + consensus ratings | Content session from published analyses | Claude drafts, you check |
+| DILR set-selection sets | 24 original sets + ratings (as built, M7) | Written in the build session, checked by script | Claude drafts, you check |
 | VARC paragraph annotations | ~80 paragraphs | Batch drafting from existing passages | Claude drafts, spot-checked |
 | VARC atoms | ~440 items across 9 authored skills (§6.2 counts) | Batch drafting + validator | Claude drafts, spot-checked |
 | VARC reused items | para-job (auto), spot the trap (210), jumbles (semi-auto) | Scripts + quick review | Claude |
@@ -1132,7 +1137,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M4 QA Shortcuts | ✅ 2026-12-08 | The prototype's data is ported to `server/skills/tricks/prototype-data.js` and turned into bank items by `server/skills/tricks/index.js`: 202 trick questions (66 reworded PYQs and 136 practice) across the 17 trick skills, plus 253 Spot the trick questions, one per prototype question. Seeded on startup in one insert; the 5 M2 percent questions are switched off. Each trick's skill page shows how to spot it, the 3 steps and 3 worked examples with folded answers. PYQs show where they're from, and after answering, users get a link to the solved paper on Cracku (all 17 year and slot links checked). New `/qa/formulas` page, linked from the QA room. 216 unit tests pass (12 new in `tricks.test.js`). **The trick copy is the prototype's own wording and waits for your review.** Committed in 3cf4159 |
 | M5 Habit layer | ✅ 2026-12-12 | **The Daily Three:** a set per IST day, the same for everyone, picked the first time it's asked for and frozen in `daily_challenges` (`server/skills/daily.js`). One QA, one DILR and one VARC slot; until M6 and M8 the DILR and VARC slots borrow QA items and say so. No skill twice within 5 days, the least recently used skill first, levelled skills at L2 or L3 (never a rapid-fire level), bank skills at an unused medium item. Spot the trick is left out. One try per item (`daily_answers`); daily answers are saved as reps with context `daily` and count towards points but not levels or mastery. `/daily/1` to `/daily/3` ask the questions like drills; `/daily/today` and `/daily/<date>` show the set with everyone's % right and median time, and for users the question with the answer. **Streaks** are worked out from `daily_completions` and `streak_events`, never stored (`server/skills/streakMath.js`, 13 tests). **Points:** +10 for the daily, +5 if all right, +30/100/300 at 7/30/100 days once per run. **Freezes** (50 points, hold 2) are used up on a missed day automatically, but only cover days after they were bought; **repairs** (100 points) bring back yesterday. Spending needs an account. **Badges:** a code registry and `user_badges` (`server/skills/badges.js`): First rep, First daily, streak lengths, perfect month, skill master and explorer; Sprint and Mock Doctor badges are defined for M11 and M12. The guest merge carries daily answers, completed days, freeze and repair days and badges. The Today button and panel run on real data, with the points, freezes and repairs under the week strip; the login wall says what logging in keeps. `screens/demo.js` now holds only the Sprint preview (until M11). Also in this milestone: the four sign-in fixes from the 2026-12-12 answers, plus refusing Google accounts whose email Google hasn't verified. 249 unit tests and a new guest-only API test (`tests/api/daily.test.js`). Checked in the browser at desktop and 375px. Manual tests 35 to 41 in `TESTING.md` |
 | M6 DILR engine + skills | ✅ 2026-12-13 (bc70472) | **The puzzle engine** (`server/skills/dilr/`): a model of people, attribute categories and seats (a row, or a circle facing in, out or mixed), a clue library (position, left/right, immediately and k-between, ends, opposite, facing, same way, has/has-not, linked/unlinked, either-or, neither-nor, if-then, and negations), each clue with several wordings, and a solver that counts solutions up to a cap. `build()` starts from a random answer and adds true clues until the count is right (one solution, or 2 to 4 cases for certainty), then drops clues that add nothing. **Eight levelled skills**, each generated live from a seed (§5.1 changed: no offline batch): Translate the clue (seat pictures as options at L1, L2 and L5), Find the anchor (the solver counts what each clue leaves), Grid deduction (3×2 to 4×3 with if-then; sizes stepped down from the spec, see §12), Arrangements (a row of 4 to a circle of 8 with mixed facing), Cases and certainty (sort 4 statements into Must, Could, Cannot), Min-max reasoning, Venn diagrams and DI quick calc (tables, bars, lines and pies). Each has a technique card with seeded worked examples. **Two new answer formats:** `multi` (two questions on one puzzle, both must be right) and `buckets` (sort statements); each part gets its own ✓/✗, for guests too. Venn, tables and charts are **figures** on ordinary questions (`prompt.figure`, drawn in plain SVG in `client/src/screens/drill/figures.jsx`), and the grid board, seat board, struck-through clues and blank Venn regions are optional rough work that is never marked. Built items are cached by seed (`itemCache.js`, 500). The DILR daily slot now uses real DILR items. `npm run gen:dilr` prints timings and writes 2 sample items per level to `docs/samples/`. Alongside: the 17 trick pages and their working rewritten in plain sentences (same maths and answer keys; one tangent formula corrected), trick example options numbered 1 to 4 like drills. 363 unit tests, including the puzzle engine checked against brute force (`dilr/engine.test.js`: solver counts, built puzzles with no spare clue), and a new API test for set answers (`tests/api/drill.test.js`). Checked in the browser at desktop and 375px. Manual tests 42 to 51 in `TESTING.md` |
-| M7 DILR set selection | ⬜ | |
+| M7 DILR set selection | ✅ 2026-12-13 | **24 original sets** in the style of CAT DILR (`server/skills/dilr/sets/`: `sets.js`, the shape and signals in `schema.js`), 8 easy, 9 medium and 7 hard across grids, arrangements, tables with gaps, charts, tournaments and more, each with a 1 to 9 score and the signals that make it quick or slow. A background agent wrote 22 of them and checked every answer by script; I reviewed them. **Rate it:** the set shows for 90 seconds (or until "I've read it"), hides, and you say easy and first, medium and second, or hard and last. **Pick 2 of 4:** four sets side by side, right if you choose the two quickest; only groups with a clear answer are used. A new `pick` answer format, a `dset` figure, a peek timer, a "See the set again" after answering, and a skill page that lists the signs. Seeded into `items` like the QA Shortcuts; retired groups are switched off. Out of the Daily Three. Tests: set shape and balance, items keep the rating back, every pick has one right pair, the `pick` check, and two API tests. Manual tests 52 to 55. |
 | M8 VARC | ⬜ | |
 | M9 Progress + leaderboard | ⬜ | |
 | M10 Discussion | ⬜ | |
@@ -1376,3 +1381,23 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     The 2x/(x²+1) range solution gained a missing step. Worked-example options on trick pages are
     numbered 1 to 4 like drills, and an answer reads "2 (option 2)".
 
+- 2026-12-13: M7 Set selection, calls made during the build (the user reviews these at the end):
+  - **The 24 sets are original**, written for Graspr in the style of CAT DILR, not reworded from
+    CAT papers, and each is rated by its signals rather than by coaching institutes' published
+    ratings. Rewording specific sets and taking those ratings leans on others' work, and they
+    couldn't be checked without browsing those sites. A past-paper set can be added later as one
+    more entry in `server/skills/dilr/sets/sets.js`. Each set has a 1 to 9 score inside its band
+    (easy 1 to 3, medium 4 to 6, hard 7 to 9) that orders it for the pick questions.
+  - **A rate question asks one thing:** easy and do it first, medium and second, or hard and last.
+    The separate "attempt first? yes or no" would ask the same thing twice.
+  - **Pick questions use only groups of four with a clear answer:** the second and third quickest
+    are at least 2 apart on the 1 to 9 scale. 24 such groups are chosen from a fixed seed, with no
+    set in more than 5 of them, so every restart gives the same questions.
+  - **A pick question shows the four sets in full**, side by side (one column on a phone), since
+    judging a set needs its data and question stems.
+  - **The set hides after 90 seconds** or on "I've read it", and "See the set again" opens it after
+    answering. The options only appear once the set is hidden.
+  - **Set selection stays out of the Daily Three**, like Spot the trick.
+  - **New answer format `pick`** (choose k of n, any order), with a tick or cross for each choice.
+    The rate question is an ordinary `mcq` with a `peek` time on its prompt, and the sets are a new
+    figure (`dset`), so `rate-set` in §3.4 became one format and one figure, not a format of its own.

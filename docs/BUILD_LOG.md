@@ -17,9 +17,9 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M7 DILR set selection.
+**Now:** M8 VARC.
 
-**Next, in order:** M7 DILR set selection, M8 VARC,
+**Next, in order:** M8 VARC,
 M9 Progress and leaderboard, M10 Discussion, M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
 analytics and admin, M14 Cleanup and launch prep. Then stop and ask before merging into main.
 
@@ -73,6 +73,12 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 13 Dec | M6 | Rounded typed answers show as the whole number asked for ("15%") | The exact value is in the working; showing 14.88% next to "round it" reads as a mismatch |
 | 13 Dec | M6 | Min-max level 5 keeps the average near the top score | The spec's example (average 60, top 90, lowest minimum) has no positive answer |
 | 13 Dec | M6 | Trick examples number their options 1 to 4 and answers read "2 (option 2)" | Drills number options; letters on one page and numbers on another were confusing |
+| 13 Dec | M7 | The 24 sets are written for Graspr in the style of CAT DILR, not reworded from CAT papers, and I rated each one from what makes it quick or slow (the plan said reworded PYQ sets with coaching institutes' published ratings) | Rewording specific sets and taking an institute's ratings leans on their work, and I couldn't check those ratings without browsing their sites. A real past-paper set can be added later as one more entry in the file |
+| 13 Dec | M7 | A rate question asks one thing: easy (do it first), medium (do it second) or hard (leave it for last) | The plan's separate "attempt it first? yes or no" asks the same thing twice |
+| 13 Dec | M7 | Pick questions only use four sets where the second and third quickest are at least 2 apart on a 1 to 9 scale | Otherwise the right pair is a coin toss |
+| 13 Dec | M7 | A pick question shows all four sets in full, side by side (one column on a phone) | Judging a set needs its data and question stems, not just its first lines |
+| 13 Dec | M7 | The set hides after 90 seconds or when you press "I've read it", and shows again after you answer | The plan's peek, plus a way to see what you missed |
+| 13 Dec | M7 | Set selection stays out of the Daily Three, like Spot the trick | A 90-second read of a whole set doesn't fit a quick daily question |
 
 ## Log
 
@@ -147,3 +153,23 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 - Not done: the DILR technique cards are waiting for your approval (in the tracker's "Your side"
   list), and the sample items for your spot check.
 
+**M7 Set selection** (built and committed 13 Dec, see the commit below, pushed to revamp):
+
+- 24 sets to choose between, in `server/skills/dilr/sets/sets.js`: 8 easy, 9 medium and 7 hard,
+  using all 13 kinds (grids, seating, floors, tables with gaps, charts, tournaments, schedules, a
+  water network, a darts game, grid routes, weighings, Venn surveys, mark sheets, share-outs). Each
+  has its four answers, a rating with a 1 to 9 score, the signals that make it quick or slow, and
+  a one-line reason. I wrote the first two and the shape (`schema.js`); a background agent wrote
+  the other 22 and checked every answer with a script that lists every case. I reviewed all 24,
+  worked 18 of them by hand and brute-forced two more with my own script: every answer matched.
+- Two kinds of question (`items.js`): rate one set (it shows for 90 seconds or until "I've read
+  it", then hides) and pick the two quickest of four. 48 questions in all, seeded into the bank
+  on startup like the QA Shortcuts.
+- A new answer type, `pick`, the set figure, the peek bar, "See the set again" after answering,
+  and a skill page that lists the signs from the same list the answers quote (`card.js`).
+- Set selection stays out of the Daily Three.
+- Tests: 379 unit tests and 68 API tests pass. New ones check the sets' shape and balance, that a
+  question never shows a set's rating, that every pick question has exactly one right pair, the
+  `pick` check, and both question kinds through the API. Manual tests 52 to 55 in TESTING.md.
+- Checked in the browser: rating a set (with the keys), the peek hiding the set, picking two of
+  four (a third pick is refused), the working, the skill page, and the pick view at phone width.

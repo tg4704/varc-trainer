@@ -95,8 +95,20 @@ Puzzles come with **rough work** you can use or ignore: tap a clue to cross it o
 it, fill a grid with ticks and crosses, or write initials into the seats of a row or a round table.
 None of it is marked; only your answers are.
 
-Set selection, on the same page, comes in M7. The VARC page lists its skills already, marked as
-coming soon.
+**Set selection**, on the same page, has no levels. It trains the first minutes of a DILR section:
+reading whole sets and choosing which to attempt. There are 24 sets written for Graspr in the style
+of CAT DILR (8 easy, 9 medium, 7 hard) and two kinds of question:
+
+- **Rate it:** one set shows for 90 seconds (or until you press "I've read it"), then hides. Say how
+  you'd take it: easy and first, medium and second, or hard and last.
+- **Pick 2 of 4:** four sets side by side. Choose the two you'd start with. It's right if they're the
+  two quickest to start.
+
+The working says what made the set quick or slow: a clue that fixes something outright, data given
+straight out, cases that branch, questions that add a new condition, typed answers, heavy
+calculation. The skill page lists all of these signs.
+
+The VARC page lists its skills already, marked as coming soon.
 
 ## A drill
 
@@ -113,6 +125,7 @@ Answering:
   Both have to be right for the question to count, and each one gets its own tick or cross.
 - **Sorting statements** (cases and certainty): put each statement under Must, Could or Cannot be
   true, then Check. All four have to be right.
+- **Pick 2** (set selection): tap two options, then Check. Tap a chosen one again to unpick it.
 
 Next to the question is a **rough-work pad** for scribbling with a mouse or finger. Nothing on it is
 saved. Rapid-fire rounds keep moving by themselves after a right answer.
@@ -182,7 +195,6 @@ stamp on the screen where you earned it.
 
 These are planned and not built yet:
 
-- **Set selection** (M7): looking at whole DILR sets and picking which ones to attempt.
 - **VARC** (M8): reading and verbal skills.
 - **Progress and the leaderboard** (M9), in a menu under your initial, with Profile and Log out.
 - **Discussion** under each day's set (M10).
