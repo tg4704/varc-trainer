@@ -347,7 +347,7 @@ why the key holds):
 - Dev data: user 6 took the 13 Dec Sprint (15 marks, first of 1, 155 points), and a 6 Dec Sprint
   with four test entrants exists for looking at results. Neither reaches production.
 
-**M12 Mock Doctor** (built and committed 14 Dec, COMMIT, pushed to revamp):
+**M12 Mock Doctor** (built and committed 14 Dec, a3c4119, pushed to revamp):
 
 - **`/mocks`** (in the profile menu): your mocks, each with its series, date, percentile, how
   many questions it cost and the top reason. From 2 mocks, "Across your mocks" shows a bar per
