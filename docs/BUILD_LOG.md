@@ -236,7 +236,7 @@ why the key holds):
 - Facts worth a glance: mp04 (Haque and Bose and the Henry fingerprint system), mp28 (the Nivi
   drape), co16 (a contested steel tariff estimate, worded as "later estimates found").
 
-**M9 Progress and leaderboard** (built and committed 13 Dec, M9COMMIT, pushed to revamp):
+**M9 Progress and leaderboard** (built and committed 13 Dec, 6718cc5, pushed to revamp):
 
 - **The menu.** The initial in the top bar is now a menu: Progress, Leaderboard, Mock Doctor,
   Profile and Log out. Guests get a person icon with "Log in or sign up" first. This closes the
