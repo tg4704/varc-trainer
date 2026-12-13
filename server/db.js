@@ -613,11 +613,12 @@ async function schemaIsStale() {
     await db.exec("CREATE INDEX IF NOT EXISTS idx_users_email_lower ON users (LOWER(email))");
 
     // Skill-gym revamp tables (MVP_PLAN.md §3.19), then the written items
-    // the bank skills need to be playable.
+    // the bank skills need to be playable. The bank goes after the Drills
+    // questions, since Spot the trap is built from them.
     await require("./revampSchema").createRevampTables(db);
+    await seedQuestions();
     await require("./skills/bank").seedBankItems(db);
 
-    await seedQuestions();
     await bootstrapAdmins();
     console.log("[db] Database initialised.");
   } catch (err) {

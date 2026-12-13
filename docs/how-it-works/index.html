@@ -506,8 +506,8 @@ window.GRASPR = {
       id: "figures", group: "screens", name: "figures.jsx, sets.jsx", path: "client/src/screens/drill/figures.jsx and sets.jsx",
       cap: "pictures and set answers",
       desc: [
-        "figures.jsx draws whatever is in prompt.figure, in plain SVG with no chart library: a DILR puzzle with clues you can cross off, a tick-and-cross grid or seats to write initials in, a table, bar, line and pie charts, a Venn diagram with blank regions to fill, the little seat pictures used as answer options, and (M7) whole sets to read for Set selection, one or four side by side. On phones, wide grids and charts scroll sideways inside their box.",
-        "sets.jsx is the answer area for the M6 and M7 answer types: two questions on one puzzle (Multi), sorting statements (Buckets) and choosing two of four sets (Pick), with a tick or cross per part after Check. Peek shows a set for 90 seconds before a rate question, then hides it. All the rough work is local to the page and never sent to the server.",
+        "figures.jsx draws whatever is in prompt.figure, in plain SVG with no chart library: a DILR puzzle with clues you can cross off, a tick-and-cross grid or seats to write initials in, a table, bar, line and pie charts, a Venn diagram with blank regions to fill, the little seat pictures used as answer options, (M7) whole sets to read for Set selection, one or four side by side, and (M8) VARC passages with sentences underlined, highlighted or labelled A and B, one paragraph picked out or numbered blanks, sentences numbered for a jumble, and an RC question with its right answer marked. On phones, wide grids and charts scroll sideways inside their box.",
+        "sets.jsx is the answer area for the answer types after multiple choice: two or more questions on one item (Multi, which can show them one step at a time), sorting statements (Buckets), choosing two of four sets (Pick), and since M8 tapping sentences (Tap) and typing an order (Sequence), with a tick or cross per part after Check. Peek shows a set for 90 seconds before a rate question, then hides it. All the rough work is local to the page and never sent to the server.",
       ],
     },
     {
@@ -770,6 +770,15 @@ window.GRASPR = {
       ],
     },
     {
+      id: "varc", group: "engine", name: "varc/", path: "server/skills/varc/",
+      cap: "the VARC questions (M8)",
+      desc: [
+        "All 14 VARC skills are bank skills. content/ holds the written material, one file per skill (varc-main-point.js, varc-jumble.js...), each with its items and the text of its skill page. content/schema.js says what each skill's items look like, and content.test.js checks every item against it, along with the counts, the copy rules and that answers aren't bunched in one option position.",
+        "items.js turns the content into bank questions: it shuffles the options from a seed made of the item's id (so a restart keeps the same order), marks sentences in the passage, and writes the working. A paragraph with four statements becomes four Inference ladder questions; a cluster of four words becomes two Near-synonym questions.",
+        "Spot the trap has no content file. trapItems() reads the standalone RC questions in the old questions table that have a trap option, so it grows with that bank: each becomes a two-step question (which option is the trap, then what kind).",
+      ],
+    },
+    {
       id: "itemcache", group: "engine", name: "itemCache.js", path: "server/skills/itemCache.js",
       cap: "built questions, kept by seed",
       desc: [
@@ -780,7 +789,7 @@ window.GRASPR = {
       id: "formats", group: "engine", name: "formats.js", path: "server/skills/formats.js",
       cap: "how answers are marked",
       desc: [
-        "Six answer types: multiple choice, a typed number (CAT's TITA), yes or no, since M6 two questions on one puzzle (multi) and sorting statements into Must, Could and Cannot (buckets), and since M7 choosing a number of options in any order (pick). For the last three, check() also returns a tick or cross per part, and the question counts only if every part is right.",
+        "Eight answer types: multiple choice, a typed number (CAT's TITA), yes or no, since M6 two questions on one puzzle (multi) and sorting statements into Must, Could and Cannot (buckets), since M7 choosing a number of options in any order (pick), and since M8 tapping the sentences that fit (tap, where a sentence marked either way can go either way) and typing the order of numbered sentences (sequence). For multi, buckets, pick and tap, check() also returns a tick or cross per part, and the question counts only if every part is right.",
         "check() marks an answer against the right one. Typed numbers can have commas and spaces, and some answers allow a small tolerance. answerText() turns the right answer into words for the result page.",
       ],
     },
@@ -813,7 +822,7 @@ window.GRASPR = {
       id: "bank", group: "engine", name: "bank.js", path: "server/skills/bank.js",
       cap: "written questions",
       desc: [
-        "For bank skills, which use written questions. On start-up it adds the QA Shortcuts bank from tricks/ and the Set selection questions from dilr/sets/ to the items table in one insert: 202 trick questions, 253 Spot the trick questions and 48 Set selection questions. A restart never adds them twice, but it does update any question whose wording or answer changed in the source. It switches off the five percent questions M2 started with, and any Set selection group the code no longer makes.",
+        "For bank skills, which use written questions. On start-up it adds the QA Shortcuts bank from tricks/ and the Set selection questions from dilr/sets/ to the items table in one insert: 202 trick questions, 253 Spot the trick questions and 48 Set selection questions. A restart never adds them twice, but it does update any question whose wording or answer changed in the source. It switches off the five percent questions M2 started with, and any Set selection group the code no longer makes. Since M8 it also adds the VARC questions from varc/ (the written skills, under keys starting varc:, and Spot the trap, under trap:), and switches off any of those the code or the questions table no longer makes. It runs after the old questions are seeded, because Spot the trap is built from them.",
         "pickItem() chooses what to serve next: questions you haven't seen first, easy before hard, then the one you answered longest ago.",
       ],
     },
@@ -981,6 +990,13 @@ window.GRASPR = {
         "The old app's verification and password-reset codes live here too.",
       ],
     },
+    {
+      id: "t_questions", group: "oldt", name: "questions", path: "table: questions",
+      cap: "the old app's RC questions",
+      desc: [
+        "The Drills and Coach questions from the old app. Since M8, the standalone ones with a trap option also feed Spot the trap: bank.js builds one question from each at start-up, and switches it off if the question is switched off here.",
+      ],
+    },
   ],
 
   // [from, to, what for]. "from uses to". For tables, "from links to to".
@@ -1145,8 +1161,8 @@ window.GRASPR = {
     ["e_daily", "itemcache", "builds levelled items"],
     ["itemcache", "generators", "generate(level, rng)"],
     ["generators", "dilr", "build(), solve(), narrate()"],
-    ["drill", "figures", "Figure, Multi, Buckets, Pick, Peek"],
-    ["daily", "figures", "Figure, Multi, Buckets"],
+    ["drill", "figures", "Figure, Multi, Buckets, Pick, Peek, Tap, Sequence"],
+    ["daily", "figures", "Figure, Multi, Buckets, Tap, Sequence"],
     ["result", "figures", "the puzzle again in the working"],
     ["skillpage", "figures", "pictures in worked examples"],
     ["e_daily", "t_dailych", "stores and reads each day's set"],
@@ -1160,6 +1176,9 @@ window.GRASPR = {
     ["bank", "t_items", "seeds and picks questions"],
     ["bank", "tricks", "items() to seed"],
     ["bank", "dilr", "setItems() to seed"],
+    ["bank", "varc", "varcItems(), trapItems() to seed"],
+    ["varc", "t_questions", "reads the RC questions for Spot the trap"],
+    ["r_skills", "varc", "varcCard()"],
     ["tricks", "registry", "trick names"],
     ["tricks", "rng", "makeRng() for Spot the trick"],
 

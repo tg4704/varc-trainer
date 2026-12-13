@@ -18,14 +18,25 @@ const { ownerWhere } = require("../lib/owner");
 // Their quads are chosen from the sets, so a change to a set can retire a
 // quad: a "setsel:" row whose key is no longer in the code is switched off
 // (kept, since reps point at it), and switched back on if it returns.
+//
+// From M8 the VARC items go in the same way (varc/items.js): the written
+// skills under "varc:" keys, and Spot the trap built from the Drills
+// questions under "trap:" keys, which follows the questions table (a
+// question switched off there switches its trap item off here).
 const { items: trickItems } = require("./tricks");
 const { setItems } = require("./dilr/sets/items");
+const { varcItems, trapItems } = require("./varc/items");
 
-const codeItems = () => [...trickItems(), ...setItems()];
-const SEEDED_SKILLS = new Set(codeItems().map((i) => i.skill_id));
+const codeItems = () => [...trickItems(), ...setItems(), ...varcItems()];
+const SEEDED_SKILLS = new Set([...codeItems().map((i) => i.skill_id), "varc-trap"]);
+
+// Rows under these seed-key prefixes are switched on only while the code
+// (or, for trap:, the questions table) still makes them.
+const MANAGED = ["setsel:", "varc:", "trap:"];
 
 async function seedBankItems(db) {
-  const rows = codeItems().map((i) => ({
+  const all = [...codeItems(), ...(await trapItems(db))];
+  const rows = all.map((i) => ({
     skill_id: i.skill_id,
     difficulty: i.difficulty,
     format: i.format,
@@ -58,12 +69,14 @@ async function seedBankItems(db) {
   // The five placeholder percent questions from M2 make way for the port.
   // Kept as rows (reps point at them), just no longer served.
   await db.run("UPDATE items SET is_active = FALSE WHERE seed_key LIKE 'qa-trick-mul:m1-%' AND is_active");
-  const setKeys = setItems().map((i) => i.seed_key);
-  await db.run(
-    `UPDATE items SET is_active = (seed_key = ANY($1::text[]))
-     WHERE seed_key LIKE 'setsel:%' AND is_active IS DISTINCT FROM (seed_key = ANY($1::text[]))`,
-    [setKeys]
-  );
+  const keys = all.map((i) => i.seed_key);
+  for (const prefix of MANAGED) {
+    await db.run(
+      `UPDATE items SET is_active = (seed_key = ANY($1::text[]))
+       WHERE seed_key LIKE $2 AND is_active IS DISTINCT FROM (seed_key = ANY($1::text[]))`,
+      [keys, `${prefix}%`]
+    );
+  }
 }
 
 // Picks the next item for this owner. `exclude` is the items already handed

@@ -107,3 +107,69 @@ test("set selection: pick 2 of 4, two marks back, and one pick is turned away", 
   assert.equal(typeof two.body.correct, "boolean");
   assert.equal(two.body.answer, undefined, "a guest isn't shown the answer");
 });
+
+// ── VARC (M8) ──
+const quiet = (prompt) => !/"(forget|borderline|why|flaws|jobs|trap_index|trap_type|correct_index)"/.test(JSON.stringify(prompt));
+
+test("spot the trap: an RC question with its right answer marked, then two steps", { skip }, async () => {
+  const q = await next("varc-trap");
+  assert.equal(q.status, 200);
+  assert.equal(q.body.format, "multi");
+  assert.equal(q.body.prompt.sequential, true);
+  assert.equal(q.body.prompt.figure.kind, "rcq");
+  assert.ok(Number.isInteger(q.body.prompt.figure.marked));
+  assert.equal(q.body.prompt.questions.length, 2);
+  assert.ok(!q.body.prompt.questions[0].options.includes(`Option ${q.body.prompt.figure.marked + 1}`), "the right answer isn't offered as the trap");
+  assert.ok(nothingGivenAway(q.body.prompt) && quiet(q.body.prompt));
+  const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { indices: [0, 0] }, timeMs: 40000 } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.parts.length, 2);
+  assert.equal(res.body.answer, undefined);
+});
+
+// these need the written content (server/skills/varc/content); they skip
+// when a skill has none yet
+async function varcNext(skill) {
+  const r = await next(skill);
+  return r.status === 200 ? r : null;
+}
+
+test("strip the filler: tap sentences, one mark per sentence", { skip }, async (t) => {
+  const q = await varcNext("varc-filler");
+  if (!q) return t.skip("no filler items yet");
+  assert.equal(q.body.format, "tap");
+  const n = q.body.prompt.sentences.length;
+  assert.ok(n >= 5 && quiet(q.body.prompt));
+  const bad = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { indices: [n] } } });
+  assert.equal(bad.status, 400);
+  const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { indices: [0] }, timeMs: 50000 } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.parts.length, n);
+});
+
+test("full jumble: type the order; anything but 1 to 4 once each is turned away", { skip }, async (t) => {
+  const q = await varcNext("varc-jumble");
+  if (!q) return t.skip("no jumble items yet");
+  assert.equal(q.body.format, "sequence");
+  assert.equal(q.body.prompt.items.length, 4);
+  assert.equal(q.body.prompt.figure.kind, "numbered");
+  for (const value of ["1123", "123", "12345"]) {
+    const r = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { value } } });
+    assert.equal(r.status, 400, value);
+  }
+  const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { value: "4321" }, timeMs: 80000 } });
+  assert.equal(res.status, 200);
+  assert.equal(typeof res.body.correct, "boolean");
+});
+
+test("vocab cloze: four blanks in the passage, four parts back", { skip }, async (t) => {
+  const q = await varcNext("varc-cloze");
+  if (!q) return t.skip("no cloze items yet");
+  assert.equal(q.body.format, "multi");
+  assert.equal(q.body.prompt.questions.length, 4);
+  const blanks = q.body.prompt.figure.paras[0].filter((x) => x && x.blank != null);
+  assert.equal(blanks.length, 4);
+  const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { indices: [0, 1, 2, 3] }, timeMs: 120000 } });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.parts.length, 4);
+});

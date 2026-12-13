@@ -108,7 +108,49 @@ The working says what made the set quick or slow: a clue that fixes something ou
 straight out, cases that branch, questions that add a new condition, typed answers, heavy
 calculation. The skill page lists all of these signs.
 
-The VARC page lists its skills already, marked as coming soon.
+### What VARC has today
+
+Fourteen skills, all with written questions and no levels. They train the small moves that RC
+and verbal questions are made of, one at a time. Every passage and question was written for
+Graspr; Spot the trap reuses Graspr's own RC questions.
+
+**Reading**
+
+- **Main point of a paragraph** (40): pick the line that says what the paragraph is for. The wrong
+  ones are too narrow, too broad, twisted, or miss the turn (the "but" that changes the point).
+- **What does this paragraph do?** (12 passages, 56 questions): a passage of 4 or 5 paragraphs with
+  one marked. Say what job it does: sets up a view, gives an example, raises an objection...
+- **Strip the filler** (40): tap the sentences you could forget once you've read the paragraph
+  (examples, asides, restatements). One sentence may be marked "either way".
+- **Whose voice is it?** (55): one sentence is underlined. Is it the author's view, a view the
+  author reports, one the author rejects, or a plain fact?
+- **How do these two connect?** (42): sentences A and B are marked. Does B support A, contradict
+  it, restate it, give an example of it, limit it, or follow from it?
+- **Inference ladder** (60 statements on 15 paragraphs): stated, can be inferred, can't tell, or
+  contradicted?
+- **Spot the trap**: an RC question with the right answer marked. Say which wrong option was
+  built to catch you, then what kind of trap it is (too extreme, out of scope, true but not
+  stated...).
+- **Pick the best summary** (30): four summaries of one paragraph; only one leaves nothing out and
+  adds nothing.
+
+**Jumbles**
+
+- **Find the opener** (40): which of 4 or 5 sentences starts the paragraph?
+- **What comes next?** (40): one sentence is shown; which has to come straight after it?
+- **Full jumble** (40): type the order of four sentences, as in CAT's typed-answer jumbles.
+
+**Vocabulary**
+
+- **Predict the blank** (40): first say what the blank needs (a word that continues or turns, a
+  positive or negative one), then pick the word.
+- **Near-synonym duel** (60 groups of four close words, 120 questions): which word fits this
+  sentence? The working gives a line on each word.
+- **Vocab cloze** (20): a paragraph with four numbered blanks, the CAT 2026 way. All four have to
+  be right.
+
+Each skill page has a short write-up on how to do it. Any of the 14 can be the Daily Three's VARC
+question, which until M8 was a QA stand-in.
 
 ## A drill
 
@@ -126,6 +168,14 @@ Answering:
 - **Sorting statements** (cases and certainty): put each statement under Must, Could or Cannot be
   true, then Check. All four have to be right.
 - **Pick 2** (set selection): tap two options, then Check. Tap a chosen one again to unpick it.
+- **One step at a time** (Spot the trap, Predict the blank): the second question appears once
+  you've answered the first. Both have to be right.
+- **Tap sentences** (Strip the filler): tap each sentence you'd strike out, then Check. Tap again
+  to untap. Each sentence gets its own tick or cross.
+- **Type an order** (Full jumble): type the sentence numbers in order, like 2413, and press
+  Enter. Spaces and commas are fine.
+- **Four blanks** (Vocab cloze): pick a word for each blank, then Check. All four have to be
+  right.
 
 Next to the question is a **rough-work pad** for scribbling with a mouse or finger. Nothing on it is
 saved. Rapid-fire rounds keep moving by themselves after a right answer.
@@ -140,8 +190,8 @@ how far you are from the next level. It suggests a skill to try next.
 
 Every day there's one QA, one DILR and one VARC question, the same for everyone, about 10
 minutes in all. A new set comes out at midnight IST. The DILR question comes from the DILR
-skills at level 2 or 3. Until the VARC skills are written (M8), the VARC slot borrows a QA question
-and says so.
+skills at level 2 or 3, and the VARC question from the written VARC questions, a medium one where
+it can. Sets made before M8 borrowed a QA question for the VARC slot and said so.
 
 Open the Today panel and press Start on any of them. You can do them in any order, on separate
 visits. Each one gets **one try**. After you answer you see:
@@ -195,7 +245,6 @@ stamp on the screen where you earned it.
 
 These are planned and not built yet:
 
-- **VARC** (M8): reading and verbal skills.
 - **Progress and the leaderboard** (M9), in a menu under your initial, with Profile and Log out.
 - **Discussion** under each day's set (M10).
 - **The Weekly Sprint** (M11): 12 questions in 20 minutes every Sunday, the same for everyone, with

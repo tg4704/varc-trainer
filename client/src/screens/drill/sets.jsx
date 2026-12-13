@@ -8,6 +8,14 @@
 //   pick     choose a number of the options (Set selection's 2 of 4, M7);
 //            right only if they're the right ones, in any order
 //
+//   tap      tap the sentences that fit (Strip the filler, M8); a mark per
+//            sentence after Check
+//   sequence type the order of numbered sentences (Full jumble, M8)
+//
+// A multi prompt with `sequential` shows its questions one at a time: the
+// second appears once the first is answered (Spot the trap's "which, then
+// what kind", Predict the blank's "what it needs, then the word").
+//
 // Peek shows a set for a fixed time before the question (Set selection's
 // rate questions): the set then hides and the options appear.
 //
@@ -39,10 +47,13 @@ export function Multi({ q, res, phase, guest, onSubmit, hint }) {
   const [picks, setPicks] = useState(() => qs.map(() => null));
   const checked = phase === "checked";
   const ready = picks.every((p) => p !== null);
+  // one at a time: up to the first question not yet answered
+  const open = picks.findIndex((p) => p === null);
+  const shown = q.prompt.sequential && !checked && open !== -1 ? open : qs.length - 1;
   return (
     <>
-      <p className="p-qtext p-qtext--sm">{q.prompt.text}</p>
-      {qs.map((sub, k) => {
+      <p className={cx("p-qtext", !q.prompt.sequential && "p-qtext--sm")}>{q.prompt.text}</p>
+      {qs.slice(0, shown + 1).map((sub, k) => {
         const partOk = res?.parts?.[k];
         return (
           <fieldset key={k} className={cx("p-part", checked && (partOk ? "is-ok" : "is-no"))}>
@@ -72,8 +83,103 @@ export function Multi({ q, res, phase, guest, onSubmit, hint }) {
           </fieldset>
         );
       })}
-      {!checked && <Actions ready={ready} phase={phase} onCheck={() => onSubmit({ indices: picks })} hint={hint || "Answer both, then check."} />}
+      {!checked && <Actions ready={ready} phase={phase} onCheck={() => onSubmit({ indices: picks })} hint={hint || (qs.length > 2 ? "Answer every part, then check." : "Answer both, then check.")} />}
     </>
+  );
+}
+
+export function Tap({ q, res, phase, guest, onSubmit, hint }) {
+  const { sentences } = q.prompt;
+  const [mine, setMine] = useState(() => new Set());
+  const checked = phase === "checked";
+  const want = res?.answer?.indices;
+  const either = res?.answer?.either || [];
+  const toggle = (i) =>
+    setMine((m) => {
+      const t = new Set(m);
+      t.has(i) ? t.delete(i) : t.add(i);
+      return t;
+    });
+  return (
+    <>
+      <p className="p-qtext p-qtext--sm">{q.prompt.text}</p>
+      <ol className="p-tap" aria-label="Sentences">
+        {sentences.map((s, i) => {
+          const tapped = mine.has(i);
+          const partOk = res?.parts?.[i];
+          const forget = want?.includes(i);
+          return (
+            <li key={i}>
+              <button
+                type="button"
+                className={cx("p-tap__s", tapped && "is-tapped", checked && (partOk ? "is-ok" : "is-no"))}
+                aria-pressed={tapped}
+                disabled={phase !== "answering"}
+                onClick={() => toggle(i)}
+              >
+                <span className="p-tap__n">{i + 1}</span>
+                <span className="p-tap__t">{s}</span>
+                {checked && res?.parts && <PartMark ok={partOk} />}
+              </button>
+              {checked && !guest && want && (
+                <span className="p-tap__why">{either.includes(i) ? "Either way" : forget ? "Can forget" : "Keep"}</span>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      {!checked && (
+        <Actions
+          ready
+          phase={phase}
+          onCheck={() => onSubmit({ indices: [...mine] })}
+          hint={hint || (mine.size ? `${mine.size} tapped. Tap again to untap.` : "Tap every sentence you could forget, then check.")}
+        />
+      )}
+    </>
+  );
+}
+
+export function Sequence({ q, res, phase, onSubmit, hint }) {
+  const [typed, setTyped] = useState("");
+  const ref = useRef(null);
+  const checked = phase === "checked";
+  const n = q.prompt.items.length;
+  useEffect(() => {
+    if (phase === "answering") ref.current?.focus({ preventScroll: true });
+  }, [phase]);
+  return (
+    <form
+      className="p-rapid"
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (typed.trim() && phase === "answering") onSubmit({ value: typed });
+      }}
+    >
+      <p className="p-qtext p-qtext--sm">{q.prompt.text}</p>
+      <div className="p-rapid__row">
+        <div className={cx("p-rapid__a", checked && (res?.correct ? "is-ok" : "is-no"))}>
+          <input
+            ref={ref}
+            className="p-rapid__in"
+            inputMode="numeric"
+            autoComplete="off"
+            enterKeyHint="go"
+            aria-label={`The order, as ${n} digits`}
+            value={typed}
+            readOnly={phase !== "answering"}
+            onChange={(e) => setTyped(e.target.value.replace(/[^\d ,]/g, "").slice(0, n * 2 + 2))}
+          />
+          {checked && <span className="p-rapid__mark">{res?.correct ? <Tick fresh label="Right" /> : <Cross fresh label="Wrong" />}</span>}
+        </div>
+      </div>
+      {!checked && (
+        <div className="p-qactions">
+          <Button type="submit" disabled={!typed.trim() || phase !== "answering"}>{phase === "checking" ? "Checking…" : "Check"}</Button>
+          <span className="p-qhint">{hint || `Type the ${n} sentence numbers in order, then press Enter.`}</span>
+        </div>
+      )}
+    </form>
   );
 }
 
@@ -213,6 +319,8 @@ export function answerAsText(format, prompt, response) {
   if (format === "multi") return (response.indices || []).map((i, k) => `${k + 1}. ${prompt.questions[k].options[i]}`).join("  ");
   if (format === "buckets") return (response.buckets || []).map((b, k) => `${k + 1}. ${prompt.buckets[b]}`).join("  ");
   if (format === "pick") return (response.indices || []).map((i) => prompt.options[i]).join(" and ");
+  if (format === "tap") return response.indices?.length ? `Sentences ${response.indices.map((i) => i + 1).join(", ")}` : "None of them";
+  if (format === "sequence") return response.value;
   const u = prompt.suffix || "";
   return `${response.value}${/^[a-z]/i.test(u) ? ` ${u}` : u}`;
 }

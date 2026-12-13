@@ -18,6 +18,14 @@
 //                answer { indices: [..] } (sorted), response { indices: [..] }
 //                choose `pick` of the options; right only if they're the
 //                ones in the answer, in any order (Set selection's 2 of 4)
+//   tap          prompt { text, sentences: [..] }                        (M8)
+//                answer { indices: [..], either: [..], n }, response { indices: [..] }
+//                tap the sentences that fit (Strip the filler); right if
+//                every one in indices is tapped and nothing outside indices
+//                and either is; a mark per sentence
+//   sequence     prompt { text, items: [..] }                            (M8)
+//                answer { order: "2413" }, response { value: "2413" }
+//                type the order of the numbered items (Full jumble, TITA)
 //
 // Any prompt can also carry a figure (prompt.figure) and option pictures
 // (prompt.optionFigs): see figures.js.
@@ -25,7 +33,7 @@
 // Explanations are a list of parts: plain strings, or { hl: "..." } for the
 // line of working the client marks with the highlighter.
 
-const FORMATS = ["mcq", "tita-number", "yes-no", "multi", "buckets", "pick"];
+const FORMATS = ["mcq", "tita-number", "yes-no", "multi", "buckets", "pick", "tap", "sequence"];
 
 // What a typed TITA answer means as a number: allows spaces and thousands
 // commas ("10,816"), a leading minus and a decimal point. Anything else
@@ -87,6 +95,27 @@ function check(format, answer, response) {
     const mine = [...got].sort((a, b) => a - b);
     return { ok: mine.every((i, k) => i === want[k]), response: { indices: mine }, parts: mine.map((i) => want.includes(i)) };
   }
+  if (format === "tap") {
+    const want = answer.indices || [];
+    const either = answer.either || [];
+    const n = answer.n || 0;
+    const got = response.indices;
+    if (!Array.isArray(got) || !got.every((i) => Number.isInteger(i) && i >= 0 && i < n) || new Set(got).size !== got.length) {
+      return { error: "Tap the sentences, then check" };
+    }
+    const mine = [...got].sort((a, b) => a - b);
+    const parts = [...Array(n).keys()].map((i) => either.includes(i) || want.includes(i) === mine.includes(i));
+    return { ok: parts.every(Boolean), response: { indices: mine }, parts };
+  }
+  if (format === "sequence") {
+    const want = String(answer.order || "");
+    const raw = typeof response.value === "string" || typeof response.value === "number" ? String(response.value) : "";
+    const got = raw.replace(/[\s,.-]/g, "");
+    const n = want.length;
+    const perm = got.length === n && /^\d+$/.test(got) && [...got].sort().join("") === [...Array(n).keys()].map((i) => i + 1).join("");
+    if (!perm) return { error: `Type the ${n} numbers in order, like ${[...Array(n).keys()].map((i) => n - i).join("")}` };
+    return { ok: got === want, response: { value: got } };
+  }
   return { error: "Unknown format" };
 }
 
@@ -103,6 +132,8 @@ function answerText(format, prompt, answer) {
   if (format === "multi") return answer.indices.map((i, k) => `${k + 1}. ${prompt.questions[k].options[i]}`).join("  ");
   if (format === "buckets") return answer.buckets.map((b, k) => `${k + 1}. ${prompt.buckets[b]}`).join("  ");
   if (format === "pick") return answer.indices.map((i) => prompt.options[i]).join(" and ");
+  if (format === "tap") return answer.indices.length ? `Sentences ${answer.indices.map((i) => i + 1).join(", ")}` : "None of them";
+  if (format === "sequence") return answer.order;
   return "";
 }
 

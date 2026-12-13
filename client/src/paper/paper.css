@@ -1281,3 +1281,39 @@ button.p-puz__clue:focus-visible { outline: 2px solid var(--pen); outline-offset
 @media (prefers-reduced-motion: reduce) {
   .p-peekbar__fill { transition: none; }
 }
+
+/* ── VARC (M8): passages, sentences to tap or order, RC questions ─────── */
+.p-psg, .p-rcq { margin: 0 0 22px; padding: 18px 22px 8px; background: #fff; border: 1px solid rgba(35, 32, 27, .2); border-radius: 4px; }
+.p-psg__t { margin: 0 0 10px; font-family: var(--dt-f); font-size: 18px; font-weight: 600; color: var(--ink); }
+.p-psg__p { margin: 0 0 12px; font-family: var(--reading-f, "Source Serif 4", Georgia, serif); font-size: 17.5px; line-height: 1.65; color: var(--type); max-width: 40em; }
+.p-psg__p.is-focus { padding: 8px 12px; margin-left: -12px; margin-right: -12px; background: rgba(255, 230, 120, .35); border-left: 3px solid var(--hl, #F2D24B); }
+.p-psg__p.is-dim { color: var(--pencil); }
+.p-psg__u { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; text-decoration-color: var(--pen); }
+.p-psg__hl { background: rgba(255, 230, 120, .55); padding: 1px 2px; }
+.p-psg__ab { background: rgba(35, 66, 160, .07); border-radius: 3px; padding: 1px 3px; }
+.p-psg__tag { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-right: 5px; border-radius: 50%; background: var(--pen); color: #fff; font: 700 12px/1 var(--dt-f); vertical-align: 2px; }
+.p-psg__blank { display: inline-block; min-width: 56px; margin: 0 3px; padding: 0 8px; border-bottom: 2px solid var(--ink); text-align: center; font: 700 14px/1.4 var(--dt-f); color: var(--pen); }
+.p-num { list-style: none; margin: 0 0 22px; padding: 0; display: grid; gap: 8px; }
+.p-num li { display: flex; gap: 12px; align-items: baseline; padding: 10px 14px; background: #fff; border: 1px solid rgba(35, 32, 27, .2); border-radius: 4px; font-family: var(--reading-f, "Source Serif 4", Georgia, serif); font-size: 17px; line-height: 1.55; color: var(--type); }
+.p-num__n { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid var(--ink); font: 700 14px/1 var(--dt-f); color: var(--ink); }
+.p-rcq__q { margin: 4px 0 10px; font-family: var(--dt-f); font-size: 16.5px; font-weight: 600; color: var(--ink); }
+.p-rcq__opts { list-style: none; margin: 0 0 12px; padding: 0; display: grid; gap: 6px; }
+.p-rcq__opts li { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border: 1px solid rgba(35, 32, 27, .18); border-radius: 6px; font-family: var(--dt-f); font-size: 15.5px; line-height: 1.45; color: var(--type); }
+.p-rcq__opts li.is-right { border-color: var(--qa); background: #EEF6E4; }
+.p-rcq__tag { margin-left: auto; flex: none; font-size: 12px; font-weight: 600; color: var(--qa); white-space: nowrap; }
+.p-tap { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
+.p-tap li { display: grid; gap: 2px; }
+.p-tap__s { display: flex; gap: 12px; align-items: baseline; width: 100%; padding: 10px 14px; text-align: left; background: #fff; border: 1.3px solid rgba(35, 32, 27, .28); border-radius: 8px; font-family: var(--reading-f, "Source Serif 4", Georgia, serif); font-size: 17px; line-height: 1.55; color: var(--type); cursor: pointer; }
+.p-tap__s:disabled { cursor: default; }
+.p-tap__s.is-tapped .p-tap__t { text-decoration: line-through; text-decoration-color: rgba(174, 35, 41, .7); text-decoration-thickness: 2px; color: var(--pencil); }
+.p-tap__s.is-tapped { background: #FBF6E8; }
+.p-tap__s.is-ok { border-color: var(--qa); }
+.p-tap__s.is-no { border-color: var(--stamp); }
+.p-tap__n { flex: none; font: 700 14px/1.6 var(--dt-f); color: var(--pencil); }
+.p-tap__t { flex: 1; }
+.p-tap__why { margin-left: 40px; font-size: 13px; color: var(--graphite); }
+@media (max-width: 640px) {
+  .p-psg, .p-rcq { padding: 14px 14px 4px; margin-left: -6px; margin-right: -6px; }
+  .p-psg__p { font-size: 16.5px; }
+  .p-psg__p.is-focus { margin-left: -8px; margin-right: -8px; padding: 6px 8px; }
+}

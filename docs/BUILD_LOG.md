@@ -17,10 +17,11 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M8 VARC.
+**Now:** M9 Progress and leaderboard (MVP_PLAN §8): the skill map with real stats, three
+leaderboard tabs, the hide-me switch, and the profile chip menu (Progress, Mock Doctor,
+Leaderboard, Profile, Log out). M8 is committed and pushed.
 
-**Next, in order:** M8 VARC,
-M9 Progress and leaderboard, M10 Discussion, M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
+**Next, in order:** M10 Discussion, M11 Weekly Sprint, M12 Mock Doctor, M13 Feedback,
 analytics and admin, M14 Cleanup and launch prep. Then stop and ask before merging into main.
 
 Folded into the milestones above:
@@ -79,6 +80,11 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 13 Dec | M7 | A pick question shows all four sets in full, side by side (one column on a phone) | Judging a set needs its data and question stems, not just its first lines |
 | 13 Dec | M7 | The set hides after 90 seconds or when you press "I've read it", and shows again after you answer | The plan's peek, plus a way to see what you missed |
 | 13 Dec | M7 | Set selection stays out of the Daily Three, like Spot the trick | A 90-second read of a whole set doesn't fit a quick daily question |
+| 13 Dec | M8 | The VARC content is written for Graspr in code files (one per skill), checked by tests and loaded at start-up, like Set selection. The plan's annotation pipeline, ATOMS_KIT.md and admin import for new item types are dropped | Matches your 12 Dec answer (written in-session, checked by scripts); a file per skill is reviewable in one place and needs no import step |
+| 13 Dec | M8 | Paragraph jobs uses 12 written passages, not the passage bank's paragraph keys | The passages in the database have lost their paragraph breaks, so a paragraph can't be marked reliably |
+| 13 Dec | M8 | Spot the trap is built at start-up from every RC question in the old questions table that has a trap option | It grows and shrinks with that bank (24 here, up to 210 on graspr.in) with no copying |
+| 13 Dec | M8 | Two paragraphs in different VARC skills may share at most 30% of their content words, and a test enforces it | Five writers working at once all chose the same classic ideas (the marshmallow study, city heat, water and diamonds); a student doing several skills would meet the same paragraph twice |
+| 13 Dec | M8 | A right option may be the longest of the four in at most 40% of questions, and a test enforces it | The first main-point draft had it in 38 of 40, and the old Drills bank in 73%: a giveaway |
 
 ## Log
 
@@ -173,3 +179,59 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
   `pick` check, and both question kinds through the API. Manual tests 52 to 55 in TESTING.md.
 - Checked in the browser: rating a set (with the keys), the peek hiding the set, picking two of
   four (a third pick is refused), the working, the skill page, and the pick view at phone width.
+
+**M8 VARC** (built and committed 13 Dec, M8COMMIT, pushed to revamp):
+
+- All 14 VARC skills are playable. Thirteen use content written for Graspr, one file per skill in
+  `server/skills/varc/content/`, each with its skill page's write-up. Spot the trap is built at
+  start-up from the RC questions in the old `questions` table (24 locally, up to 210 on graspr.in).
+- Counts: main point 40, best summary 30, paragraph jobs 12 passages (56 questions), strip the
+  filler 40, whose voice 55, how two connect 42, inference ladder 15 paragraphs (60 statements),
+  find the opener 40, what comes next 40, full jumble 40, predict the blank 40, near-synonyms 60
+  groups (120 questions), vocab cloze 20. All at or above §6.2.
+- I wrote the shape and checks (`schema.js`, `content.test.js`); five background agents wrote the
+  content in parallel. The usage limit stopped them twice (about 10:00 and 14:40); each time they
+  were resumed when it reset. I reviewed samples of every skill and the items they flagged, and
+  worked three jumbles by hand.
+- Two problems found on review, both now enforced by tests:
+  - **The right option was usually the longest** (38 of 40 in the first main-point draft). Now at
+    most 40% in any skill; the actual figures are 14/40, 9/30, 8/56 and 9/40.
+  - **The same ideas came up in several skills**, sometimes nearly word for word (the marshmallow
+    study, city heat, water and diamonds, a forged painting, railway time). Now no two paragraphs
+    from different skills share more than 30% of their content words; about 55 were rewritten,
+    each writer drawing on its own list of subjects.
+- The builder (`varc/items.js`) shuffles options from a seed made of the item's id, marks the
+  passage (underline, highlight, A and B labels, a marked paragraph, numbered blanks) and writes
+  the working.
+- New answer types: `tap` (Strip the filler; a borderline sentence can go either way) and
+  `sequence` (Full jumble; anything but the numbers 1 to 4 once each is turned away without using
+  up the answer). Two-part questions can show one step at a time (Spot the trap, Predict the
+  blank). Cloze reuses the several-part type.
+- The bank is now seeded after the old questions, so Spot the trap isn't empty on a fresh
+  database. The Daily Three's VARC slot now picks a VARC skill.
+- Tests: 466 unit tests and 72 API tests pass. New ones cover `tap` and `sequence`, the builder
+  (every built answer checks as right, nothing leaks, one highlight per working), the content
+  checks, and four API tests (Spot the trap, filler, jumble, cloze). Manual tests 56 to 66.
+- Checked in the browser: every skill except the opener and best summary (which share the main
+  point screen), the VARC page and a skill page, and the passage view at phone width with no
+  sideways scroll.
+
+Items the writers flagged as arguable, for your spot-check (each has an explanation that says
+why the key holds):
+
+- Voice: vo01 and vo13 (attacked evidence, claim left standing: "reported"), vo38 and vo39 (1857,
+  author neutral), vo05, vo15, vo32.
+- Connect: co01, co06, co16 (example over supports), co07, co15, co27, co14 and co37 (restates),
+  co31 (limits, not contradicts), co09 (a cause counts as support).
+- Inference: in02 (a reversed restatement keyed Stated), in09, in05, in06.
+- Filler: fi10, fi01, fi02, fi21, fi37, fi39.
+- Main point and summary: mp18, mp22 (softened), the near-miss summaries su07, su20, su22, su26,
+  su01, and the close paragraph-job pairs in pj03, pj09 and pj11.
+- Vocabulary: sy07, sy09, sy21, sy34, sy50, sy51, sy56, cl03, cl20.
+- Jumbles: op20, op07, op14 (an opener ruled out by one linking phrase), nx07, nx14, nx33, nx36
+  (a near-miss follower), and the hard jumbles ju02, ju21, ju27, ju36, which rest on the order of
+  ideas more than on connectors. Facts stated from general knowledge: nx07 (the 1930s home tea
+  campaign), ju23 (cyclone names since 2004), ju09 (private lighthouses), nx29 (line casting in
+  the 1880s), ju16 (termite mound airflow).
+- Facts worth a glance: mp04 (Haque and Bose and the Henry fingerprint system), mp28 (the Nivi
+  drape), co16 (a contested steel tariff estimate, worded as "later estimates found").

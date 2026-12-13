@@ -23,7 +23,7 @@
 
 const META = {
   updated: "2026-12-13",
-  status: "M0 to M7 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time, with charts, Venn diagrams and seating pictures, and Set selection with 24 sets to rate or pick from. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. Next is M8, VARC. graspr.in still runs from main.",
+  status: "M0 to M8 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. Next is M9, progress and the leaderboard. graspr.in still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -37,8 +37,8 @@ const MILESTONES = [
   { id: "M5", name: "Habit layer", status: "done", date: "2026-12-12", doneWhen: "A streak survives a missed day with a freeze, breaks without one, and can be repaired; a guest streak merges on sign-in." },
   { id: "M6", name: "DILR engine and skills", status: "done", date: "2026-12-13", doneWhen: "8 skills playable, with 500+ items per level for the engine skills." },
   { id: "M7", name: "DILR set selection", status: "done", date: "2026-12-13", doneWhen: "Both rep types playable." },
-  { id: "M8", name: "VARC", status: "doing", doneWhen: "14 skills playable with at least the counts in §6.2." },
-  { id: "M9", name: "Progress and leaderboard", status: "todo", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
+  { id: "M8", name: "VARC", status: "done", date: "2026-12-13", doneWhen: "14 skills playable with at least the counts in §6.2." },
+  { id: "M9", name: "Progress and leaderboard", status: "doing", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
   { id: "M10", name: "Discussion on the daily", status: "todo", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
   { id: "M11", name: "Weekly Sprint", status: "todo", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
   { id: "M12", name: "Mock Doctor", status: "todo", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
@@ -265,20 +265,17 @@ const ITEMS = [
   { id: "you-test-55", list: "you", m: "M7", kind: "test", title: "Test 55: The page and results", detail: "The guide lists the signs; results show the sets again.", link: TESTS, ref: "TESTING.md test 55" },
 
   // ── M8 VARC ──────────────────────────────────────────────────────────
-  { id: "m8-split", list: "next", m: "M8", title: "Split passages into paragraphs", detail: "A script gives each paragraph a stable id and a list of sentences.", link: PLAN, ref: "MVP_PLAN §6.1" },
-  { id: "m8-kit", list: "next", m: "M8", title: "ATOMS_KIT.md", detail: "Rules and JSON shapes for every kind of VARC item." },
-  { id: "m8-validator", list: "next", m: "M8", title: "Batch validator", detail: "Checks each batch of items before it's imported." },
-  { id: "m8-import", list: "next", m: "M8", title: "Admin Import for the new item types", detail: "Batches arrive switched off, get spot-checked, then go live." },
-  { id: "m8-formats", list: "next", m: "M8", title: "Four new answer formats", detail: "Tap sentences, two-step multiple choice, put in order, and cloze." },
-  { id: "m8-annotate", list: "next", m: "M8", title: "Annotate about 80 paragraphs", detail: "Sentence roles, whose voice, the main point, the paragraph's job, the tone, and whether it can be a jumble." },
-  { id: "m8-atoms", list: "next", m: "M8", title: "Draft about 440 items", detail: "Statements, summaries, blanks, word groups and cloze paragraphs, in 10 to 12 batches." },
-  { id: "m8-reuse", list: "next", m: "M8", title: "Reuse what's already there", detail: "Paragraph jobs from the passage keys, the 210 Drills questions for Spot the trap, jumbles from marked paragraphs." },
-  { id: "m8-rc", list: "next", m: "M8", title: "Eight reading skills", detail: "Main point, paragraph job, strip the filler, whose voice, how two connect, inference ladder, spot the trap, best summary.", link: PLAN, ref: "MVP_PLAN §6.2" },
-  { id: "m8-va", list: "next", m: "M8", title: "Six verbal skills", detail: "Find the opener, what comes next, full jumble, predict the blank, near-synonym duel and vocab cloze." },
-  { id: "m8-check", list: "next", m: "M8", title: "Done-when check", detail: "All 14 skills playable with at least the counts in §6.2." },
-  { id: "you-m8-spotcheck", list: "you", m: "M8", kind: "decide", later: "When the first batch is drafted", title: "Who spot-checks the VARC batches", detail: "The plan says each batch gets spot-checked before it goes live, but not by whom. You, or Claude?", link: PLAN, ref: "MVP_PLAN §9" },
-  { id: "you-m8-cards", list: "you", m: "M8", kind: "approve", later: "When M8 lands", title: "Approve the 14 VARC technique cards", detail: "Same review as the QA cards.", link: PLAN, ref: "MVP_PLAN §9" },
-
+  { id: "m8-content", list: "built", m: "M8", title: "Written content for 13 VARC skills", detail: "One file per skill in server/skills/varc/content, about 650 questions in all, written for Graspr by five agents working in parallel and reviewed. Each file also holds the skill page's write-up.", date: "2026-12-13", commit: "M8COMMIT", link: PLAN, ref: "MVP_PLAN §6.2" },
+  { id: "m8-checks", list: "built", m: "M8", title: "Checks on every item", detail: "Shape, counts, copy rules, answers spread across option positions, the right option not usually the longest, and no idea retold in another skill (at most 30% shared words).", date: "2026-12-13", commit: "M8COMMIT" },
+  { id: "m8-trap", list: "built", m: "M8", title: "Spot the trap from the existing RC questions", detail: "Built at start-up from every RC question with a trap option: which option is the trap, then what kind. 24 locally, up to 210 on graspr.in.", date: "2026-12-13", commit: "M8COMMIT" },
+  { id: "m8-formats", list: "built", m: "M8", title: "New answer types", detail: "Tap sentences (Strip the filler), type an order (Full jumble), and two questions shown one step at a time (Spot the trap, Predict the blank). Cloze reuses the several-questions type.", date: "2026-12-13", commit: "M8COMMIT" },
+  { id: "m8-figures", list: "built", m: "M8", title: "Passages on the page", detail: "Paragraphs with a sentence underlined, highlighted or labelled A and B, one paragraph marked, numbered blanks, numbered sentences, and an RC question with its answer marked.", date: "2026-12-13", commit: "M8COMMIT" },
+  { id: "m8-daily", list: "built", m: "M8", title: "VARC in the Daily Three", detail: "The VARC slot now picks a VARC skill instead of a QA stand-in. The bank is seeded after the old questions, since Spot the trap needs them.", date: "2026-12-13", commit: "M8COMMIT" },
+  { id: "m8-tests", list: "built", m: "M8", title: "Tests for M8", detail: "The new answer types, the item builder, the content checks, and four API tests. Manual tests 56 to 66.", date: "2026-12-13", commit: "M8COMMIT", link: TESTS, ref: "TESTING.md tests 56 to 66" },
+  { id: "you-m8-content", list: "you", m: "M8", kind: "check", title: "Spot-check the VARC questions", detail: "server/skills/varc/content, one file per skill. Each agent listed items a student might argue; they're in the build log's M8 entry. Flag any answer you'd call differently.", link: PLAN, ref: "MVP_PLAN §9" },
+  { id: "you-m8-cards", list: "you", m: "M8", kind: "approve", title: "Approve the 14 VARC skill pages", detail: "Each skill page's write-up: what the skill is, what to look for, how to do it. Open /practice/varc-main-point and the others.", link: PLAN, ref: "MVP_PLAN §9" },
+  { id: "you-m8-pipeline", list: "you", m: "M8", kind: "decide", title: "Written files instead of the import pipeline", detail: "The plan had an annotation kit, a batch validator and admin import. The content is code files checked by tests instead, like Set selection. Fine, or build the import later?", link: PLAN, ref: "MVP_PLAN §12, 13 Dec" },
+  { id: "you-test-56", list: "you", m: "M8", kind: "test", title: "Tests 56 to 66: the VARC skills", detail: "The VARC page, each kind of question, the Daily Three's VARC slot, and the phone layout.", link: TESTS, ref: "TESTING.md tests 56 to 66" },
   // ── M9 Progress and leaderboard ──────────────────────────────────────
   { id: "m9-api", list: "next", m: "M9", title: "/api/progress", detail: "Skill stats, biggest leaks and the streak calendar in one call.", link: PLAN, ref: "MVP_PLAN §3.14" },
   { id: "m9-map", list: "next", m: "M9", title: "Skill map with real stats", detail: "Tiles by section and topic, coloured not started, building, solid or exam-ready." },

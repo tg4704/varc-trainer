@@ -151,6 +151,11 @@ function Result({ skillId }) {
                     <details className="p-ans__work">
                       <summary>The working</summary>
                       {a.prompt.figure && <Figure fig={a.prompt.figure} rough={false} />}
+                      {a.format === "tap" && (
+                        <ol className="p-dq__parts">
+                          {a.prompt.sentences.map((t, k) => <li key={k}>{t}</li>)}
+                        </ol>
+                      )}
                       <p><Working parts={a.explanation} /></p>
                     </details>
                   )}

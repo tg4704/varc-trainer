@@ -27,6 +27,12 @@ export function Figure({ fig, rough = true }) {
       return <SeatPic fig={fig} />;
     case "dset":
       return <SetsToRead fig={fig} />;
+    case "passage":
+      return <Passage fig={fig} />;
+    case "numbered":
+      return <Numbered fig={fig} />;
+    case "rcq":
+      return <RcQuestion fig={fig} />;
     default:
       return null;
   }
@@ -599,5 +605,77 @@ function SetsToRead({ fig }) {
         </article>
       ))}
     </div>
+  );
+}
+
+// ── VARC (M8) ─────────────────────────────────────────────────────────────
+// A passage on the page: paragraphs of plain text, with marked sentences
+// (underlined, highlighted, or labelled A and B), one paragraph picked out
+// (focus), or numbered blanks for a cloze.
+function Passage({ fig }) {
+  return (
+    <figure className="p-psg">
+      {fig.title && <figcaption className="p-psg__t">{fig.title}</figcaption>}
+      {fig.paras.map((parts, i) => (
+        <p key={i} className={cx("p-psg__p", fig.focus === i && "is-focus", fig.focus != null && fig.focus !== i && "is-dim")}>
+          {fig.focus === i && <span className="sr-only">The marked paragraph: </span>}
+          {parts.map((x, k) => {
+            if (typeof x === "string") return <span key={k}>{x}</span>;
+            if (x.blank != null)
+              return (
+                <span key={k} className="p-psg__blank" aria-label={`blank ${x.blank}`}>
+                  {x.blank}
+                </span>
+              );
+            if (x.mark === "A" || x.mark === "B")
+              return (
+                <span key={k} className="p-psg__ab">
+                  <span className="p-psg__tag" aria-hidden="true">{x.mark}</span>
+                  <span className="sr-only">Sentence {x.mark}: </span>
+                  {x.t}
+                </span>
+              );
+            return (
+              <span key={k} className={x.mark === "u" ? "p-psg__u" : "p-psg__hl"}>
+                {x.t}
+              </span>
+            );
+          })}
+        </p>
+      ))}
+    </figure>
+  );
+}
+
+// Sentences to put in order, numbered as you'll type them.
+function Numbered({ fig }) {
+  return (
+    <ol className="p-num">
+      {fig.items.map((t, i) => (
+        <li key={i}>
+          <span className="p-num__n">{i + 1}</span>
+          <span>{t}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+// An RC question from the Drills bank, with its right answer marked.
+function RcQuestion({ fig }) {
+  return (
+    <figure className="p-rcq">
+      <p className="p-psg__p">{fig.para}</p>
+      <p className="p-rcq__q">{fig.question}</p>
+      <ol className="p-rcq__opts">
+        {fig.options.map((o, i) => (
+          <li key={i} className={i === fig.marked ? "is-right" : undefined}>
+            <span className="p-opt__k">{i + 1}</span>
+            <span>{o}</span>
+            {i === fig.marked && <span className="p-rcq__tag">Right answer</span>}
+          </li>
+        ))}
+      </ol>
+    </figure>
   );
 }

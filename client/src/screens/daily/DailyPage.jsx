@@ -15,7 +15,7 @@ import * as api from "../../api.js";
 import { SECTION_LABEL, fmtDay, fmtPar, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Figure } from "../drill/figures.jsx";
-import { Multi, Buckets, answerAsText } from "../drill/sets.jsx";
+import { Multi, Buckets, Tap, Sequence, answerAsText } from "../drill/sets.jsx";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, statsLine, useHabit } from "../habit.js";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -198,6 +198,10 @@ function DailyItem({ n }) {
               {q.format === "buckets" && (
                 <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} hint="Sort every statement, then check. You get one try." />
               )}
+              {q.format === "tap" && (
+                <Tap key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} hint="Tap every sentence you could forget, then check. You get one try." />
+              )}
+              {q.format === "sequence" && <Sequence key={`a${q.token}`} q={q} res={res} phase={phase} onSubmit={submit} />}
               {q.format === "tita-number" && (
                 <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
               )}
@@ -428,9 +432,9 @@ function ReviewQuestion({ q }) {
       {prompt.figure && <Figure fig={prompt.figure} rough={false} />}
       {prompt.lead && <p className="p-qlead">{prompt.lead}</p>}
       <p className="p-dq__text">{prompt.text}{q.format === "tita-number" && !prompt.sentence ? " =" : ""}</p>
-      {(q.format === "multi" || q.format === "buckets") && (
+      {(q.format === "multi" || q.format === "buckets" || q.format === "tap") && (
         <ol className="p-dq__parts">
-          {(prompt.questions?.map((x) => x.text) || prompt.statements).map((t, k) => (
+          {(prompt.questions?.map((x) => x.text) || prompt.statements || prompt.sentences).map((t, k) => (
             <li key={k}>{t}</li>
           ))}
         </ol>

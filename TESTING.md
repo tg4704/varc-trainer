@@ -903,3 +903,155 @@ titles joined by "and"), and opening the working shows the set or the four
 sets again.
 
 - [ ] Pass
+
+# Revamp M8: VARC (2026-12-13)
+
+All 14 VARC skills are playable. They are bank skills: written questions,
+no levels, mastered at 12 of your last 15 right under par. Thirteen use
+content written for Graspr; Spot the trap is built from the RC questions
+already in the database (24 on a fresh local setup, up to 210 on
+graspr.in). Guests get 4 questions per skill, like every other skill.
+
+## 56. The VARC page
+
+1. Open `/varc`.
+
+Expected: 14 cards in three groups (Reading, Jumbles, Vocabulary), none of
+them saying "Questions coming soon". The filter chips narrow the list.
+Each card opens its skill page, which has a short write-up: what the
+skill is, then two or three lists ("What to look for", "How to do it",
+"Traps to avoid").
+
+- [ ] Pass
+
+## 57. Spot the trap
+
+1. Start Spot the trap.
+2. Read the passage and question. One option is marked "Right answer".
+3. Pick a wrong option as the trap. A second question appears.
+4. Pick the kind of trap, then Check.
+
+Expected: the second question ("What kind of trap is it?") only appears
+after the first is answered. The right answer is never offered as the
+trap. After checking, each step gets a tick or cross; it counts only if
+both are right. Signed in, the working names the trap and its kind.
+
+- [ ] Pass
+
+## 58. Reading a paragraph: main point, summary, inference
+
+1. Play a round of Main point of a paragraph, then Pick the best summary,
+   then Inference ladder. Use the keys 1 to 4 and Enter.
+
+Expected: the paragraph is in a white box in a book typeface, then the
+question and four options. Signed in, a wrong answer shows the working:
+for main point and summary it names what's wrong with each wrong option
+(too narrow, too broad, distorted, misses the turn, adds something new).
+In Inference ladder the options are always Stated, Can be inferred,
+Can't tell and Contradicted, and the same paragraph comes back with a
+different statement.
+
+- [ ] Pass
+
+## 59. What does this paragraph do?
+
+1. Start What does this paragraph do?
+
+Expected: a passage of 4 or 5 paragraphs with a title. One paragraph is
+highlighted with a yellow bar down its side; the others are greyed. The
+options are jobs ("Gives an example of...", "Raises an objection to...").
+Signed in, the working starts "Its job:".
+
+- [ ] Pass
+
+## 60. Strip the filler
+
+1. Start Strip the filler. Tap two sentences, tap one again to untap it,
+   then Check.
+
+Expected: tapped sentences are struck through. Check works with any
+number tapped. After checking, every sentence gets a tick or cross and a
+label (Keep, Can forget, or Either way for a borderline one). It's right
+only if you tapped exactly the forgettable ones (borderline ones can go
+either way). Signed in, the working gives a reason for every sentence. On
+the result page, opening the working shows the sentences again.
+
+- [ ] Pass
+
+## 61. Whose voice is it? and How do these two connect?
+
+1. Play a round of each.
+
+Expected: in Whose voice, one sentence of the paragraph is underlined and
+the options are always the author's own view, a view the author reports,
+a view the author rejects, and a plain fact. In How do these two connect,
+two sentences have a round A and B label in front of them and a light
+blue background; the options are four of: supports, contradicts,
+restates, is an example of, limits, is caused by.
+
+- [ ] Pass
+
+## 62. The three jumbles
+
+1. Play Jumble: find the opener (4 or 5 sentences as options).
+2. Play Jumble: what comes next? (one highlighted sentence, then options).
+3. Play Full jumble: four numbered sentences, and a box to type the
+   order.
+4. In Full jumble, type `1123` and press Enter, then `4 3 2 1`.
+
+Expected: the sentences are never shown already in order. `1123` is
+turned away with "Type the 4 numbers in order, like 4321" and doesn't use
+up your answer; spaces and commas are allowed. The typed box turns green
+or red with a tick or cross. Signed in, the working gives the order and
+the links that fix it.
+
+- [ ] Pass
+
+## 63. Predict the blank
+
+1. Start Predict the blank. Answer "First, what does the blank need?".
+2. Pick a word from the second question, then Check.
+
+Expected: the word question only appears after the first is answered.
+Both get a tick or cross; it counts only if both are right. Signed in,
+the working gives the word, the clue words in the sentence, and why.
+
+- [ ] Pass
+
+## 64. Near-synonym duel
+
+1. Play a round.
+
+Expected: a sentence with a blank in large type and four close words.
+Signed in, the working says which fits and why, then gives one line on
+each of the four words. Each group of four words comes back with a
+second sentence where a different word fits.
+
+- [ ] Pass
+
+## 65. Vocab cloze
+
+1. Start Vocab cloze. Pick a word for each of the four blanks, getting
+   one wrong on purpose, then Check.
+
+Expected: the paragraph shows numbered blanks 1 to 4 in place. Check
+stays off until all four have a word. After checking, each blank gets a
+tick or cross and the question counts as wrong. Signed in, the right word
+is shown in green for the wrong blank, and the working covers all four.
+
+- [ ] Pass
+
+## 66. VARC in the Daily Three and on a phone
+
+1. Open the Daily Three on a day after M8 (or reset the day's set in the
+   database). The third question should now be a VARC skill, not a QA
+   stand-in.
+2. On a phone (375px), play a round of Strip the filler, Full jumble and
+   Vocab cloze.
+
+Expected: the VARC slot shows a VARC skill and its answer works there,
+including tapping sentences and typing an order. On a phone, passages
+fit the width with no sideways scroll, and tap targets are full-width
+rows.
+
+- [ ] Pass

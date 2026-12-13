@@ -21,7 +21,7 @@ import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
 import { Figure, SeatPic } from "./figures.jsx";
-import { Multi, Buckets, Pick, Peek } from "./sets.jsx";
+import { Multi, Buckets, Pick, Peek, Tap, Sequence } from "./sets.jsx";
 import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
@@ -293,6 +293,8 @@ function Round({ info, section, guest }) {
               {q.format === "pick" && <Pick key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
               {q.format === "multi" && <Multi key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
               {q.format === "buckets" && <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
+              {q.format === "tap" && <Tap key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
+              {q.format === "sequence" && <Sequence key={`a${q.token}`} q={q} res={res} phase={phase} onSubmit={submit} />}
               {q.format === "tita-number" && (
                 <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
               )}

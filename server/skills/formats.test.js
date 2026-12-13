@@ -3,7 +3,7 @@ const assert = require("node:assert/strict");
 const { FORMATS, check, answerText, parseTypedNumber } = require("./formats");
 
 test("FORMATS lists the M2 formats and the two DILR ones", () => {
-  assert.deepEqual(FORMATS, ["mcq", "tita-number", "yes-no", "multi", "buckets", "pick"]);
+  assert.deepEqual(FORMATS, ["mcq", "tita-number", "yes-no", "multi", "buckets", "pick", "tap", "sequence"]);
 });
 
 // ── parseTypedNumber ──
@@ -237,4 +237,43 @@ test("pick: the wrong number, a repeat or a bad index is an error", () => {
 
 test("pick: the answer reads as the two options", () => {
   assert.equal(answerText("pick", { options: ["A set", "B set", "C set", "D set"] }, { indices: [1, 3] }), "B set and D set");
+});
+
+// ── tap and sequence (M8) ──
+
+test("tap: right when exactly the forgettable sentences are tapped, either way on a borderline one", () => {
+  const answer = { indices: [1, 3], either: [4], n: 6 };
+  assert.equal(check("tap", answer, { indices: [3, 1] }).ok, true);
+  assert.equal(check("tap", answer, { indices: [1, 3, 4] }).ok, true);
+  const missed = check("tap", answer, { indices: [1] });
+  assert.equal(missed.ok, false);
+  assert.deepEqual(missed.parts, [true, true, true, false, true, true]);
+  const extra = check("tap", answer, { indices: [0, 1, 3] });
+  assert.equal(extra.ok, false);
+  assert.equal(extra.parts[0], false);
+  assert.equal(check("tap", { indices: [], either: [], n: 3 }, { indices: [] }).ok, true);
+});
+
+test("tap: a bad index or a repeat is an error", () => {
+  const answer = { indices: [1], either: [], n: 4 };
+  for (const indices of [[4], [-1], [1, 1], ["1"], null]) assert.ok(check("tap", answer, { indices }).error, JSON.stringify(indices));
+});
+
+test("sequence: the typed order, with spaces or commas allowed", () => {
+  const answer = { order: "2413" };
+  assert.equal(check("sequence", answer, { value: "2413" }).ok, true);
+  assert.deepEqual(check("sequence", answer, { value: "2, 4, 1, 3" }), { ok: true, response: { value: "2413" } });
+  assert.equal(check("sequence", answer, { value: "2431" }).ok, false);
+});
+
+test("sequence: anything but the numbers 1 to n once each is an error", () => {
+  const answer = { order: "2413" };
+  for (const value of ["241", "24133", "2443", "2415", "abcd", "", null, 2413.5]) assert.ok(check("sequence", answer, { value }).error, String(value));
+  assert.match(check("sequence", answer, { value: "12" }).error, /like 4321/);
+});
+
+test("tap and sequence read as text", () => {
+  assert.equal(answerText("tap", {}, { indices: [0, 2], either: [], n: 4 }), "Sentences 1, 3");
+  assert.equal(answerText("tap", {}, { indices: [], either: [], n: 4 }), "None of them");
+  assert.equal(answerText("sequence", {}, { order: "3142" }), "3142");
 });
