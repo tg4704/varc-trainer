@@ -24,6 +24,7 @@ const { readyToLevelUp, isMastered, MAX_LEVEL } = require("../skills/levels");
 const points = require("../skills/points");
 const badges = require("../skills/badges");
 const { guestUsage } = require("./skills");
+const funnel = require("../skills/funnel");
 
 const nextSchema = z.object({
   level: z.number().int().min(1).max(MAX_LEVEL).optional(),
@@ -82,7 +83,10 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
     const level = levelled ? Math.min(req.body.level || unlocked, unlocked) : null;
 
     const usage = await guestUsage(owner, skill, level);
-    if (usage && usage.left <= 0) return res.json({ gated: true, limit: usage.limit });
+    if (usage && usage.left <= 0) {
+      funnel.noteWall(owner, "limit");
+      return res.json({ gated: true, limit: usage.limit });
+    }
 
     let item;
     let payload;
@@ -140,7 +144,10 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     // the guest limit, enforced here as well as in /next (D6)
     if (owner.kind === "guest" && p.c === "practice") {
       const usage = await guestUsage(owner, skill, p.l);
-      if (usage.left <= 0) return res.status(403).json({ gated: true, error: "Log in to keep practising" });
+      if (usage.left <= 0) {
+        funnel.noteWall(owner, "limit");
+        return res.status(403).json({ gated: true, error: "Log in to keep practising" });
+      }
     }
 
     // The client times the question from when it showed it; it can't claim
@@ -159,6 +166,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     );
     if (!ins) return res.status(409).json({ error: "That question was already answered" });
     const repId = Number(ins.id);
+    funnel.noteFirstRep(owner);
 
     let earned = result.ok ? await points.awardRep(owner, repId) : 0;
     const progress = await afterRep(owner, skill, p.l);

@@ -76,7 +76,11 @@ async function mergeGuestIntoUser(guestId, userId) {
     );
     await c.query("DELETE FROM user_badges WHERE guest_id = $1", [guestId]);
 
-    await c.query("UPDATE guests SET merged_into_user_id = $1 WHERE id = $2", [userId, guestId]);
+    // feedback and problem reports sent as a guest are the account's now
+    await c.query("UPDATE feedback SET user_id = $1, guest_id = NULL WHERE guest_id = $2", [userId, guestId]);
+    await c.query("UPDATE item_flags SET user_id = $1, guest_id = NULL WHERE guest_id = $2", [userId, guestId]);
+
+    await c.query("UPDATE guests SET merged_into_user_id = $1, merged_at = COALESCE(merged_at, NOW()) WHERE id = $2", [userId, guestId]);
     moved = {
       reps: reps.rowCount,
       skills: skills.rowCount,

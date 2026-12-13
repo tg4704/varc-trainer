@@ -9,6 +9,7 @@ import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Icon, Stamp, cx, fmtClock } from "../../paper/ui.jsx";
 import * as api from "../../api.js";
+import { track } from "../../analytics.js";
 import { SECTION_LABEL, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Multi, Buckets, Tap, Sequence, Pick, answerAsText } from "../drill/sets.jsx";
@@ -81,6 +82,7 @@ export function SprintLobby() {
     setErr(null);
     try {
       await api.sprintStart(cur.open.id);
+      track("sprint_entered", { sprint: cur.open.id });
       refreshSprint();
       navigate(`/sprint/${cur.open.id}`);
     } catch (e) {

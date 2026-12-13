@@ -578,7 +578,7 @@ text links in the bar: Weekly Sprint moved into the Today panel and Mock Doctor'
 | `POST /api/auth/email/start`, `POST /api/auth/email/verify` | Sign-in (§3.16) |
 | Admin: `/api/admin/items`, `/daily`, `/sprints`, `/discussion`, `/feedback`, `/funnel` | Admin |
 
-### 3.21 What gets removed (done in M13, after the new app works)
+### 3.21 What gets removed (done in M14, after the new app works)
 
 - **Client pages:**
   - Home and LoggedInHome (replaced by Today)
@@ -1148,7 +1148,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M10 Discussion | ✅ 2026-12-13 (3f0e1be) | **`/daily/:date/discuss`** (and `/daily/today/discuss`): one thread per daily, plain text up to 1,000 characters, replies one level deep, an optional tag for which question a post is about, filter chips, delete your own. **Spoiler guard:** logged in only; today's opens once you've done all three, past days' are open to anyone logged in. **Reports** (4 reasons, one per person) hide a post at 3; the author still sees it. **10 posts an hour.** A Discussion box on every day's page and "See what others said" after the third answer. **Admin, then Discussion:** reported, hidden, deleted and all, with who reported and why; delete keeps the text, restore clears the reports. API: `/api/discuss`, `/api/admin/discussion`. Tables `discussion_posts`, `post_reports`. The data export includes your posts and reports. Rules in `discussMath.js`, unit tested; 8 API tests. Manual tests 75 to 82. |
 | M11 Weekly Sprint | ✅ 2026-12-14 (89548fc) | **`/sprint`**: this week's Sprint, when the next opens, the rules, past Sprints with your marks. **`/sprint/:id`**: the paper (12 questions with a palette grouped by section, a 20-minute clock from the server's time, save and next, clear, jump, resume after a reload, hand in or auto hand-in at 0:00), then results once it closes (marks, place, right/wrong/blank, time, points; each question with your mark, share right, and the full question marked with the working; the Sprint leaderboard). **Composition** per §3.12/§7: QA 2 Mental Gym at L4/5 + 2 shortcuts, DILR 2 puzzles + Venn/min-max + DI calc, VARC main point + inference + jumble + near-synonym; hard bank items first; never a question from a daily or an earlier Sprint, and the daily now skips Sprint questions. **Finalize** after the close (one transaction, runs once): hand in open entries, rank, points 15/40/100, First Sprint and Sprint top 10 badges. Today panel ticket and Sunday pop-out use real data; `demo.js` deleted. Progress shows Sprint points. API `/api/sprint`; tables `sprints`, `sprint_entries`; export includes entries. `npm run sprint:dev open/close/drop` makes a practice Sprint on any day. Rules in `sprintMath.js` (5 unit tests); 5 API tests. Manual tests 83 to 91. |
 | M12 Mock Doctor | ✅ 2026-12-14 (a3c4119) | **`/mocks`**: your mocks (name, series, date, percentile, lost count, top reason) and, from 2 mocks, the trend (a bar per mock split by section, and the reasons that moved since the one before); guests get a full sample report. **`/mocks/new`** and **`/mocks/:id/edit`**: series, name, date, optional scores and percentiles, then a row per lost question (section, topic, outcome, reason, minutes); 5 rows to start, add 1 or 5, Enter in the last minutes box adds a row; a section change carries to the empty rows below; "didn't reach it" defaults to "took too long". **`/mocks/:id`**: lost count by outcome and time, the section × reason table (on its side on phones), top 3 leaking topics with reasons, up to 5 recommended skills with "Practise now" (topic map plus reason add-ons from §3.13, at most 2 per section while another section lost questions); edit and delete. **`/mocks/sample`** for anyone. +10 points per mock with a lost question, twice a week; Mock Doctor x5 badge. Progress shows Mock Doctor points; the export includes mocks. API `/api/mocks`; tables `mock_logs`, `mock_log_items`; lists in `mockMap.js`, rules in `mockMath.js` (7 unit tests); 5 API tests. `Placeholder.jsx` deleted. Manual tests 92 to 99. |
-| M13 Feedback + analytics + admin | ⬜ | |
+| M13 Feedback + analytics + admin | ✅ 2026-12-14 | **Feedback tab** on every page of the new app (a manila tab on the right edge; on phones it's "Send feedback" in the menu): 1 to 5, words, optional contact; the page path (query and hash stripped) and the skill go with it (`POST /api/feedback`, table `feedback`). **Report a problem** under each answer in drills (not rapid fire), the Daily Three and the results page: wrong answer, confusing, typo, other with a note (`POST /api/items/flag`, table `item_flags`, one per answer, re-sending updates it; only your own answers). **The one-time question** after the third finished round, once per person (`GET /api/feedback/comeback`). Guests' feedback and reports move with the merge. **PostHog events** as §3.15, all consent-gated: `guest_rep`, `login_wall_shown`, `login_converted`, `signup` (method), `daily_completed`, `drill_completed`, `level_up`, `sprint_entered`, `mock_logged`, `discussion_posted`, `feedback_sent`, plus `problem_reported`. **The funnel in our own tables too**: `guests.first_rep_at`, `walled_at`/`wall_why` (`POST /api/me/wall`), `merged_at`, so the admin numbers don't depend on cookie consent. **Admin** (`server/routes/adminGym.js`, sidebar group "Skill gym", and an Admin item in the menu for admins): the overview's last 7 days; Feedback inbox; Problem reports with the question rebuilt from its seed or item, resolve as fixed / nothing wrong / switch the question off; Funnel (7/14/30 days, cohort steps, walls, top skills, day by day); Items (search, stats, switch off or on, kept across restarts via `items.turned_off_at`); Daily schedule (past 7, today, next 7 planned; change a coming day's place, back to automatic); Sprints (swap a coming Sunday's question until it opens; past Sprints with entries). Rules in `feedbackMath.js` (5 unit tests); 10 API tests in `tests/api/feedback.test.js`. Manual tests 100 to 111. |
 | M14 Cleanup + launch | ⬜ | |
 | R1 Review round | ⬜ | |
 
@@ -1528,3 +1528,37 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     for colour blindness against the paper), and up to 3 reasons whose count changed since the
     mock before.
   - **At most 300 mocks** per person and 120 rows per mock, as a guard against scripts.
+- 2026-12-14: M13 Feedback, analytics and admin, calls made during the build (the user reviews
+  these at the end):
+  - **No feedback tab on phones.** A tab on the edge covers the page on a 375px screen, so phones
+    get "Send feedback" in the menu instead. The menu has it on a laptop too.
+  - **Only the path is kept** from the page a note was sent from (no query string or hash), so a
+    pasted link with an email or token in it never lands in the inbox.
+  - **The contact box is personal data**: it's in the data download and goes with the account. The
+    M14 Privacy draft must mention it.
+  - **"Not now" on the come-back question hides it for good** on that browser. Answering it hides
+    it on every device for that account (it's checked on the server).
+  - **One report per answer.** Reporting the same answer again updates the report and reopens it
+    if an admin had closed it.
+  - **No report link on Sprint results or rapid-fire rounds.** Sprint answers aren't kept one by
+    one, and a rapid-fire question is gone in seconds; the Feedback tab covers both.
+  - **Resolving works per question**: switching a question off closes every open report on it,
+    since they're all about the same thing.
+  - **A question an admin switched off stays off** across restarts, even though written questions
+    are reloaded from the code at start-up (`items.turned_off_at` wins).
+  - **Made-up questions can't be switched off** one at a time: they come from a generator and a
+    seed, so the fix is in the generator. The report shows the question as the student saw it.
+  - **Swapping a Sprint question saves the set early.** A Sunday's set is normally made the first
+    time it's asked for; the first swap makes it on the spot, and from then on it's fixed except for
+    further swaps.
+  - **A changed daily day is saved whole.** Changing one place of a coming day saves all three as
+    they stand, so the rotation for later days carries on around it. "Back to automatic" deletes
+    the saved day.
+  - **The funnel is counted from our own tables**, not PostHog: a guest's first answer, first
+    login wall and sign-in are stamped on the guest row. PostHog only sees people who accepted
+    analytics, which would skew the numbers.
+  - **Admins get an Admin item in the new menu.** The new app had no way into `/admin`.
+  - **The old `/admin/flags`** (Drills question flags) stays as "Drills flags" in the "Old app"
+    group until M14 removes the old app.
+  - **Feedback is limited** to 20 notes or reports in 10 minutes per person (per network for
+    guests), to keep a script from filling the inbox.

@@ -7,6 +7,7 @@ import { Navigate, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, cx } from "../../paper/ui.jsx";
 import * as api from "../../api.js";
+import { track } from "../../analytics.js";
 import { SECTION_LABEL, fmtDay, useViewer } from "../data.js";
 import { SLOT_SECTION, useHabit } from "../habit.js";
 
@@ -172,6 +173,7 @@ function Composer({ date, items, limits, parentId, replyTo, onPosted, onCancel }
     setMsg(null);
     try {
       await api.postDiscussion(date, { body, parentId, slot: reply ? undefined : slot });
+      track("discussion_posted", { reply: Boolean(parentId) });
       setBody("");
       setSlot(null);
       await onPosted();

@@ -23,7 +23,7 @@
 
 const META = {
   updated: "2026-12-14",
-  status: "M0 to M12 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress, the Leaderboard and Profile. Each day's set has a discussion. Every Sunday the Weekly Sprint runs: 12 questions, 20 minutes, CAT marking, with results and a leaderboard at midnight. Mock Doctor turns a mock's lost questions into a report on where the marks went and which skills to practise. Next is M13: feedback, analytics and admin. graspr.in still runs from main.",
+  status: "M0 to M13 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress, the Leaderboard and Profile. Each day's set has a discussion. Every Sunday the Weekly Sprint runs: 12 questions, 20 minutes, CAT marking, with results and a leaderboard at midnight. Mock Doctor turns a mock's lost questions into a report on where the marks went and which skills to practise. Students can send feedback from any page and report a question that looks wrong; admins read both, see the guest funnel, switch questions off, and change coming dailies and Sprints. Next is M14: cleanup and launch prep, then a stop before anything goes to graspr.in, which still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -42,8 +42,8 @@ const MILESTONES = [
   { id: "M10", name: "Discussion on the daily", status: "done", date: "2026-12-13", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
   { id: "M11", name: "Weekly Sprint", status: "done", date: "2026-12-14", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
   { id: "M12", name: "Mock Doctor", status: "done", date: "2026-12-14", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
-  { id: "M13", name: "Feedback, analytics and admin", status: "doing", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
-  { id: "M14", name: "Cleanup and launch", status: "todo", doneWhen: "Live on graspr.in, with old URLs sent to the closest new page." },
+  { id: "M13", name: "Feedback, analytics and admin", status: "done", date: "2026-12-14", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
+  { id: "M14", name: "Cleanup and launch", status: "doing", doneWhen: "Live on graspr.in, with old URLs sent to the closest new page." },
   { id: "R1", name: "Review round", status: "todo", doneWhen: "A written list of what to change, ranked." },
 ];
 
@@ -328,12 +328,18 @@ const ITEMS = [
   { id: "you-m12-place", list: "you", m: "M12", kind: "decide", title: "Where Mock Doctor goes", detail: "It came out of the top bar on 5 Dec and has no home yet. Needed before M12 is built.", link: PLAN, ref: "MVP_PLAN §3.13" },
 
   // ── M13 Feedback, analytics and admin ────────────────────────────────
-  { id: "m13-tab", list: "next", m: "M13", title: "Feedback tab on every page", detail: "A 1 to 5 rating, text and optional contact, with the page and skill attached.", link: PLAN, ref: "MVP_PLAN §3.15" },
-  { id: "m13-report", list: "next", m: "M13", title: "Report a problem on every rep", detail: "Wrong answer key, confusing, typo or other." },
-  { id: "m13-question", list: "next", m: "M13", title: "Question after the third drill", detail: "\"What would make you come back tomorrow?\", asked once." },
-  { id: "m13-posthog", list: "next", m: "M13", title: "PostHog events", detail: "Eleven events from guest_rep to feedback_sent, still behind cookie consent." },
-  { id: "m13-admin", list: "next", m: "M13", title: "New admin pages", detail: "Items, the daily schedule for the next 7 days, Sprints, the feedback inbox and the funnel." },
-  { id: "m13-overview", list: "next", m: "M13", title: "Admin overview numbers", detail: "Guests and users today, login-wall conversion, reps per day, top skills, feedback count." },
+  { id: "m13-tab", list: "built", m: "M13", title: "Feedback tab on every page", detail: "A manila tab on the right edge opens a 1 to 5 rating, a box for words and an optional email or phone. The page path and the skill go with it. On phones it's Send feedback in the menu.", date: "2026-12-14", commit: "M13COMMIT", link: PLAN, ref: "MVP_PLAN §3.15" },
+  { id: "m13-report", list: "built", m: "M13", title: "Report a problem", detail: "Under each answer in drills, the Daily Three and the results page: wrong answer, confusing, typo, or something else with a note. One report per answer; sending again updates it.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-question", list: "built", m: "M13", title: "The come-back question", detail: "A yellow note on the third round's results asks what would bring you back tomorrow. Answered once per person; Not now hides it on that browser.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-posthog", list: "built", m: "M13", title: "PostHog events", detail: "The eleven from the plan, plus problem_reported, all behind cookie consent.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-funnel-data", list: "built", m: "M13", title: "The funnel in our own tables", detail: "A guest's first answer, first login wall (and which one) and sign-in are stamped on the guest row, so the admin numbers include people who declined analytics.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-overview", list: "built", m: "M13", title: "Admin overview numbers", detail: "The last 7 days: people answering today, questions answered, login wall to sign-in, unread feedback and the average rating, top skills.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-inbox", list: "built", m: "M13", title: "Feedback inbox and problem reports", detail: "Notes with who, where, the skill and rating. Reports show the question as the student saw it, its answer and what they put; mark fixed, nothing wrong, or switch the question off.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-admin", list: "built", m: "M13", title: "Funnel, Items, Daily schedule and Sprints", detail: "Funnel by 7, 14 or 30 days. Items: search, stats, switch off or on (kept across restarts). Change a coming day's question. Swap a coming Sunday's question until it opens.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-menu", list: "built", m: "M13", title: "Admin in the menu", detail: "Admins get an Admin item in the menu, top right. The new app had no way into /admin.", date: "2026-12-14", commit: "M13COMMIT" },
+  { id: "m13-tests", list: "built", m: "M13", title: "Tests for M13", detail: "5 unit tests for checking feedback and reports; 10 API tests from the tab to the admin, including the guest merge. Manual tests 100 to 111.", date: "2026-12-14", commit: "M13COMMIT", link: TESTS, ref: "TESTING.md tests 100 to 111" },
+  { id: "you-test-100", list: "you", m: "M13", kind: "test", title: "Tests 100 to 111: feedback and admin", detail: "Send feedback and a report as a student, then deal with them as an admin. Look at whether the funnel and overview tell you what you want to know each morning.", link: TESTS, ref: "TESTING.md tests 100 to 111" },
+  { id: "you-m13-calls", list: "you", m: "M13", kind: "check", title: "Review the M13 calls", detail: "No feedback tab on phones, only the page path kept, one report per answer, no report link on Sprint results, swapping a Sprint question saves the set early, and more.", link: PLAN, ref: "MVP_PLAN §12, 14 Dec" },
 
   // ── M14 Cleanup and launch ───────────────────────────────────────────
   { id: "m14-pages", list: "next", m: "M14", title: "Delete the old pages and components", detail: "Coach, Drills, Dashboard, Pricing, My Plan and the rest of the list.", link: PLAN, ref: "MVP_PLAN §3.21" },

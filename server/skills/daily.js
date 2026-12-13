@@ -57,10 +57,16 @@ function eligible(section, pool) {
   });
 }
 
-async function compose(date) {
-  const history = await db.all(
+// `planned` is for Admin's preview of the coming days: sets not saved yet,
+// [{ date, items_json }], treated as if they were (so day 3 of the preview
+// rotates past days 1 and 2 the way it will on the day).
+async function compose(date, planned = []) {
+  const saved = await db.all(
     "SELECT date, items_json FROM daily_challenges WHERE date < $1::date ORDER BY date DESC LIMIT 90",
     [date]
+  );
+  const history = [...planned.filter((p) => p.date < date), ...saved].sort((a, b) =>
+    toDate(a.date) < toDate(b.date) ? 1 : -1
   );
   const lastUsed = new Map();
   const usedItems = new Set();

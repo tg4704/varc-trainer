@@ -12,7 +12,8 @@ const { ownerWhere } = require("../lib/owner");
 // a reorder in the code can't leave a row marking the wrong option; past
 // attempts keep the verdict they were given. There is no admin item editor
 // yet; when one is built it will need a flag on the row so an edited item
-// can opt out of this update.
+// can opt out of this update. An admin can switch a question off (M13);
+// that sets turned_off_at, which the MANAGED update below respects.
 //
 // From M7 the Set selection items (dilr/sets/items.js) go in the same way.
 // Their quads are chosen from the sets, so a change to a set can retire a
@@ -70,10 +71,11 @@ async function seedBankItems(db) {
   // Kept as rows (reps point at them), just no longer served.
   await db.run("UPDATE items SET is_active = FALSE WHERE seed_key LIKE 'qa-trick-mul:m1-%' AND is_active");
   const keys = all.map((i) => i.seed_key);
+  // A question an admin switched off (turned_off_at) stays off.
   for (const prefix of MANAGED) {
     await db.run(
-      `UPDATE items SET is_active = (seed_key = ANY($1::text[]))
-       WHERE seed_key LIKE $2 AND is_active IS DISTINCT FROM (seed_key = ANY($1::text[]))`,
+      `UPDATE items SET is_active = (seed_key = ANY($1::text[]) AND turned_off_at IS NULL)
+       WHERE seed_key LIKE $2 AND is_active IS DISTINCT FROM (seed_key = ANY($1::text[]) AND turned_off_at IS NULL)`,
       [keys, `${prefix}%`]
     );
   }

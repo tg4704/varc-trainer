@@ -8,6 +8,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { useAuth } from "../../auth.jsx";
 import { exchangeOAuthCode } from "../../api.js";
+import { track } from "../../analytics.js";
 import { safePath } from "../data.js";
 
 export default function OAuthCallback() {
@@ -30,9 +31,18 @@ export default function OAuthCallback() {
     // take the code out of the address bar straight away
     window.history.replaceState(window.history.state, "", window.location.pathname);
     exchangeOAuthCode(code)
-      .then(({ token, user }) => {
+      .then(({ token, user, isNew }) => {
         if (!token || !user) return fail();
         loginWithToken(token, user);
+        let why = null;
+        try {
+          why = sessionStorage.getItem("graspr_wall");
+          sessionStorage.removeItem("graspr_wall");
+        } catch {
+          // ignore
+        }
+        if (isNew) track("signup", { method: "google" });
+        if (why && why !== "login") track("login_converted", { why, method: "google" });
         navigate(then, { replace: true, state: { justIn: /\/result$/.test(then) } });
       })
       .catch(() => fail());

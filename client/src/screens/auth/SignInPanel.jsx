@@ -69,7 +69,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
     setBusy(true);
     try {
       const result = await loginWithCode(email.trim(), code);
-      onSignedIn?.(result);
+      onSignedIn?.({ ...result, method: "email" });
     } catch (err) {
       setError(err.message || "That code didn't work. Check it and try again.");
       setDigits(["", "", "", "", "", ""]);
@@ -95,7 +95,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
         navigate(`/verify-email?email=${encodeURIComponent(result.email)}`);
         return;
       }
-      onSignedIn?.(result);
+      onSignedIn?.({ ...result, method: "password" });
     } catch (err) {
       setError(err.message);
     } finally {

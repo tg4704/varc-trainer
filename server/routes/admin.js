@@ -1613,4 +1613,8 @@ router.delete("/bulletins/:id", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Skill gym admin (M13): Items, Daily schedule, Sprints, Reports, Feedback
+// and Funnel. Behind the same authenticate + requireAdmin as everything here.
+router.use(require("./adminGym"));
+
 module.exports = router;

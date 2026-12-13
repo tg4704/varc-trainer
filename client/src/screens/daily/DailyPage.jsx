@@ -12,6 +12,8 @@ import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Icon, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross, Ring } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
+import { track } from "../../analytics.js";
+import { ReportProblem } from "../feedback/Feedback.jsx";
 import { SECTION_LABEL, fmtDay, fmtPar, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Figure } from "../drill/figures.jsx";
@@ -102,6 +104,8 @@ function DailyItem({ n }) {
       const r = await api.dailyAnswer({ token: q.token, response, timeMs });
       setRes(r);
       setPhase("checked");
+      if (guest) track("guest_rep", { skill: q.skillId, context: "daily" });
+      if (r.completed) track("daily_completed", { right: r.completed.correct ?? null, guest });
       habit.markFresh(q.slot);
       refreshHabit();
     } catch (e) {
@@ -254,6 +258,7 @@ function DailyItem({ n }) {
                     </p>
                   )}
                   {res.completed && <Finished completed={res.completed} guest={guest} />}
+                  <ReportProblem key={res.repId} repId={res.repId} />
                   <p className="p-dnext">
                     {nextItem ? (
                       <Button ref={nextRef} to={`/daily/${nextItem.slot + 1}`}>

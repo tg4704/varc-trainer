@@ -11,6 +11,7 @@ import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Icon, Stamp, cx } from "../../paper/ui.jsx";
 import { useAuth } from "../../auth.jsx";
 import * as api from "../../api.js";
+import { track } from "../../analytics.js";
 import { PAPER, refreshHabit } from "../habit.js";
 import { SECTION_LABEL } from "../data.js";
 
@@ -595,6 +596,7 @@ function MockForm({ id, options, initial, last }) {
     setBusy(true);
     try {
       const res = id ? await api.updateMock(id, body) : await api.createMock(body);
+      if (!id) track("mock_logged", { series: body.series, lost: body.items.length });
       refreshHabit();
       navigate(`/mocks/${res.id}`, { replace: Boolean(id), state: { saved: { points: res.points, capped: res.capped, badges: res.badges, edited: Boolean(id) } } });
     } catch (err) {

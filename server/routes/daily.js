@@ -12,6 +12,7 @@
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
+const funnel = require("../skills/funnel");
 const { identify, requireOwner, ownerCols, ownerWhere } = require("../lib/owner");
 const { validateBody, z } = require("../lib/validate");
 const repToken = require("../lib/repToken");
@@ -195,6 +196,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       throw e;
     });
     if (!saved) return res.status(409).json({ error: "You've already answered this one today", answered: true });
+    funnel.noteFirstRep(owner);
 
     let earned = result.ok ? await points.awardRep(owner, saved) : 0;
     const newBadges = await badges.award(owner, ["rep"], {});

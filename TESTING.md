@@ -1551,3 +1551,189 @@ In the logger each question is a small block: section and minutes on top,
 the topic full width, then what happened and why.
 
 - [ ] Pass
+
+# Revamp M13: Feedback, problem reports and the admin (2026-12-14)
+
+Students can tell us what they think from any page, report a question that
+looks wrong, and answer one question after their third round. Admins get a
+"Skill gym" group in the sidebar at `/admin`: Feedback, Problem reports,
+Funnel, Items, Daily schedule and Sprints. For the admin tests, log in with
+an account whose username is in `ADMIN_USERNAMES`.
+
+## 100. The feedback tab
+
+1. On a laptop, open any page of the new app, say `/qa`. Find the "Feedback"
+   tab on the right edge and click it.
+2. Press Escape. Open it again and click outside it.
+3. Open it again, pick 4, write a line, leave the reply box empty and click
+   "Send".
+
+Expected: a small sheet opens next to the tab with 1 to 5, a box for words,
+an optional "Email or phone" box and the line "This page (/qa) goes with it".
+Focus starts on the numbers. Escape and a click outside both close it.
+Sending shows "Got it, thanks." Clicking "Send" with nothing picked or
+written says "Pick a rating or write a few words".
+
+- [ ] Pass
+
+## 101. Feedback from the menu, and on a phone
+
+1. Open the profile menu (top right) and pick "Send feedback".
+2. At 375px wide, look for the tab, then open the menu and pick "Send
+   feedback" again.
+
+Expected: the menu item opens the same sheet. On a phone there is no tab on
+the edge (it would cover the page); the menu is the way in, and the sheet
+fits the screen with nothing running off the side.
+
+- [ ] Pass
+
+## 102. Report a problem in a drill
+
+1. Start any drill except Rapid Fire and answer a question.
+2. Under the verdict, click "Report a problem". Pick "The answer is wrong",
+   write a note and press Enter in the note box.
+3. Click "Send report". Open it again on the same question, pick "There's a
+   typo" and send.
+
+Expected: the link opens a small form with four reasons. Enter in the note
+box does not jump to the next question. Sending says "Reported. Thanks,
+we'll check it." Sending again on the same answer says "Updated your report.
+Thanks." Picking "Something else" with no note says the note is needed.
+
+- [ ] Pass
+
+## 103. Report a problem from results and the Daily Three
+
+1. Finish a drill round and look at the answer list on the results page.
+2. Do today's Daily Three and finish it.
+
+Expected: each answer on the results page has its own "Report a problem"
+link under the working. The Daily Three shows the link under each finished
+question. Sprint results have no link (Sprint answers aren't kept one by
+one; report Sprint questions through the feedback tab).
+
+- [ ] Pass
+
+## 104. The one-time question
+
+1. In a fresh browser (or after clearing site data), finish three drill
+   rounds.
+2. On the third round's results, answer the note on the right and send it.
+3. Finish a fourth round. In another fresh browser, finish three rounds and
+   click "Not now" instead.
+
+Expected: from the third round, a yellow note asks what would bring you back
+tomorrow. Sending says "Thanks. That helps a lot." and it never shows again,
+even on another device with the same account. "Not now" hides it for good on
+that browser.
+
+- [ ] Pass
+
+## 105. A guest's notes move when they sign in
+
+1. As a guest, send feedback and report a problem on a drill question.
+2. Sign in or sign up.
+3. As an admin, open `/admin/feedback` and `/admin/reports`.
+
+Expected: both now show your username instead of "Guest". The account data
+export (Profile, "Download my data") lists them under `feedbackSent` and
+`problemsReported`.
+
+- [ ] Pass
+
+## 106. Admin overview and funnel
+
+1. Open the profile menu (top right) and pick "Admin". Then click "Funnel"
+   in the sidebar and switch between 7, 14 and 30 days.
+2. Open the same menu as a student who isn't an admin.
+
+Expected: only admins see "Admin" in the menu; it opens `/admin`. The
+overview starts with "Skill gym, last 7 days": people
+answering today, questions answered, the login-wall sign-in rate, unread
+feedback and the top five skills, with links to the funnel, the inbox and
+problem reports (with the open count). The funnel page shows four bars for
+guests who arrived in the period (arrived, answered a question, hit a login
+wall, signed in), which wall they hit and how many then signed in, the top
+skills, and a day by day table. Days are India time.
+
+- [ ] Pass
+
+## 107. The feedback inbox
+
+1. Open `/admin/feedback`. Switch between Unread and All, and between
+   Everything, Feedback tab and Come back tomorrow.
+2. Click "Mark read" on one, then switch to All and click "Mark unread".
+
+Expected: each note shows who sent it (username, or "Guest" and the start of
+their id), when, where from (the page as a link), the skill if it came from
+a drill, the rating, the words and any reply address. Marking moves it out
+of Unread and the counts change.
+
+- [ ] Pass
+
+## 108. Problem reports
+
+1. Open `/admin/reports`. Read a report from test 102.
+2. Click "Nothing wrong". Switch to "Dealt with" and click "Open it again".
+3. For a report on a written question (a Shortcuts, Set selection or VARC
+   question), click "Switch the question off".
+
+Expected: each report shows the reason, the note, the skill and level,
+where it was answered (a drill or the Daily Three), who sent it, the
+question with its answer and working, and what the student put and whether
+it was marked right. "Nothing wrong" and "I fixed it" move it to Dealt with,
+with who and when. Switching a question off resolves every open report on
+that question and the item shows as off in Items. A made-up question (Mental
+Gym and the like) has no switch-off button.
+
+- [ ] Pass
+
+## 109. Items
+
+1. Open `/admin/items`. Pick a skill, search for a word, and switch between
+   All, On and Off.
+2. Click "Open" on a question. Click "Switch it off", then restart the
+   server and open it again. Click "Switch it back on".
+
+Expected: each question shows its number, text, skill, difficulty, how many
+answered it and how many got it right, and any open reports. Opening shows
+the whole question, the answer, the working, the median time and its
+reports. A question switched off stays off after a restart and stops coming
+up in drills, the Daily Three and Sprints. Switching it back on brings it
+back.
+
+- [ ] Pass
+
+## 110. Daily schedule
+
+1. Open `/admin/daily`. Click "Show the last 7 days".
+2. On tomorrow or a later day, click "Change" on the QA place, pick a
+   different skill and level, and click "Save this day".
+3. Try the same on today (there's no Change button) and click "Back to
+   automatic" on the day you changed.
+
+Expected: today has a highlighted border and says how many finished all
+three. Past days show how many answered each question and how many got it
+right. Changing saves the day as it stands and marks it "Changed by an
+admin"; the other days still rotate as before. A skill already in that day
+is marked "(already in this day)" and saving it is refused. "Back to
+automatic" turns the day back to "Planned".
+
+- [ ] Pass
+
+## 111. Sprints
+
+1. Open `/admin/sprints`. Under the coming Sunday, click "Swap a question"
+   and pick a place.
+2. Click "Open and swap questions" on that Sunday and swap another place.
+3. Open a past Sprint.
+
+Expected: the coming Sunday lists its 12 questions by section and skill.
+The first swap saves the set and opens it with every question, its answer
+and a Swap button per place. Each swap brings a different question from the
+same skill. A Sprint that has opened has no Swap buttons and refuses swaps.
+A closed Sprint shows how many answered each question and got it right, and
+the table of everyone who sat it with rank, score, right, wrong and time.
+
+- [ ] Pass

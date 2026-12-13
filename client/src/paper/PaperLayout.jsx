@@ -12,6 +12,7 @@ import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js
 import { PAPER, SLOT_SECTION, habit, refreshHabit, sprintPhase, useHabit } from "../screens/habit.js";
 import * as api from "../api.js";
 import { useAuth } from "../auth.jsx";
+import { FeedbackTab, openFeedback } from "../screens/feedback/Feedback.jsx";
 
 const TZ = "Asia/Kolkata";
 
@@ -51,6 +52,7 @@ export default function PaperLayout() {
         <Outlet />
       </main>
       <BottomBar />
+      <FeedbackTab />
     </TodayContext.Provider>
   );
 }
@@ -221,8 +223,8 @@ function TopBar({ open, setOpen }) {
 }
 
 // ── The profile chip and its menu (decided 2026-12-12) ──────────
-// Progress, the leaderboard, Mock Doctor, Profile and Log out, on every
-// screen size. Guests get it too, with "Log in or sign up" at the top; on
+// Progress, the leaderboard, Mock Doctor, Profile, Admin (admins only),
+// Send feedback and Log out, on every screen size. Guests get it too, with "Log in or sign up" at the top; on
 // phones that's their only way to the login page from the bar.
 const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
@@ -306,7 +308,19 @@ function MeMenu({ viewer }) {
                 </Link>
               </li>
             )}
+            {user_ && user?.role === "admin" && (
+              <li>
+                <Link to="/admin">
+                  <span className="p-menu__l">Admin</span>
+                  <span className="p-menu__n">Feedback, reports, the funnel and the schedule</span>
+                </Link>
+              </li>
+            )}
           </ul>
+          <button className="p-menu__fb" type="button" onClick={() => { setOpen(false); openFeedback(); }}>
+            <span className="p-menu__l">Send feedback</span>
+            <span className="p-menu__n">Tell us what's working and what isn't</span>
+          </button>
           {user_ && (
             <button className="p-menu__out" type="button" onClick={logOut}>Log out</button>
           )}

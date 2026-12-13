@@ -15,6 +15,8 @@ import { BackButton } from "../paper/ui.jsx";
 import SignInPanel from "./auth/SignInPanel.jsx";
 import { SECTION_LABEL, fmtPar, safePath, sectionOf, useSkill, useViewer } from "./data.js";
 import { useHabit } from "./habit.js";
+import * as api from "../api.js";
+import { track } from "../analytics.js";
 
 // What the sheet lies on top of. `s` is the skill the wall is about, if any.
 const WALLS = {
@@ -119,7 +121,27 @@ export default function Login() {
     }
   }, []);
 
-  function signedIn() {
+  // For Admin, then Funnel and PostHog: which wall a guest saw (once per
+  // visit to the page), and where a Google sign-in started from, since that
+  // one comes back through /oauth/callback instead of signedIn below.
+  const noted = useRef(false);
+  useEffect(() => {
+    if (noted.current || viewer.loading || arrivedIn.current) return;
+    noted.current = true;
+    try {
+      sessionStorage.setItem("graspr_wall", why);
+    } catch {
+      // ignore
+    }
+    if (why === "login") return;
+    track("login_wall_shown", { why });
+    if (viewer.kind === "guest") api.noteWall(why);
+  }, [why, viewer.loading, viewer.kind]);
+
+  function signedIn(result) {
+    const method = result?.method || "email";
+    if (result?.isNew) track("signup", { method });
+    if (why !== "login") track("login_converted", { why, method });
     navigate(then, { replace: true, state: { justIn: /\/result$/.test(then), openToday: false } });
   }
 

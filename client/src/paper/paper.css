@@ -1872,3 +1872,94 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
   .p-mkgrid--tall td { width: 54px; height: 44px; font-size: 16px; }
   .p-mkgrid--tall .is-sum td, .p-mkgrid--tall .is-sum th { height: 38px; }
 }
+
+/* ── M13: Feedback ───────────────────────────────────────── */
+/* the tab: an index tab clipped to the right edge, lower third */
+.p-fbtab {
+  position: fixed; right: 0; bottom: 132px; z-index: 55;
+  writing-mode: vertical-rl; transform: rotate(180deg);
+  padding: 14px 8px 14px 9px; min-height: 104px;
+  border: 1.3px solid var(--ink); border-left: 0; border-radius: 0 10px 10px 0;
+  background-color: var(--manila); background-image: var(--grain-soft);
+  box-shadow: -3px 2px 0 rgba(26, 33, 49, .55);
+  font-family: var(--s-f); font-size: 14px; font-weight: 700; letter-spacing: .02em; color: var(--ink);
+  cursor: pointer; transition: padding-left .15s ease;
+}
+.p-fbtab:hover, .p-fbtab.is-open { padding-left: 13px; }
+.p-fbtab:focus-visible { outline: 2.5px solid var(--pen); outline-offset: 2px; }
+@media (max-width: 640px) { .p-fbtab { display: none; } }
+@media (prefers-reduced-motion: reduce) { .p-fbtab { transition: none; } }
+
+.p-fbsheet {
+  position: fixed; right: 52px; bottom: 96px; z-index: 56; width: min(380px, calc(100vw - 24px));
+  max-height: calc(100vh - 120px); overflow-y: auto;
+  background: var(--paper-hi); border: 1.3px solid var(--ink); border-radius: 14px;
+  box-shadow: 4px 4px 0 var(--ink); padding: 18px 20px 18px;
+}
+@media (max-width: 640px) {
+  .p-fbsheet { left: 12px; right: 12px; bottom: 78px; width: auto; max-height: calc(100vh - 150px); }
+}
+.p-fb__top { display: flex; align-items: flex-start; gap: 12px; }
+.p-fb__h { flex: 1; margin: 0 0 14px; font-family: var(--h-f); font-weight: var(--h-w); font-size: 23px; line-height: 1.15; letter-spacing: var(--h-t); color: var(--ink); }
+.p-fb__x { flex: none; display: grid; place-items: center; width: 34px; height: 34px; margin: -4px -6px 0 0; border: 0; border-radius: 8px; background: none; color: var(--ink-2); cursor: pointer; }
+.p-fb__x:hover { background: rgba(26, 33, 49, .07); color: var(--ink); }
+.p-fb__x svg { width: 20px; height: 20px; }
+.p-fb__p { margin: 0 0 16px; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.p-fb__rate { display: flex; gap: 8px; }
+.p-fb__r {
+  flex: 1; height: 44px; border: 1.4px solid rgba(26, 33, 49, .5); border-radius: 10px;
+  background: #fff; font-family: var(--qt-f); font-size: 19px; font-weight: 600; color: var(--ink); cursor: pointer;
+}
+.p-fb__r:hover { border-color: var(--ink); }
+.p-fb__r[aria-checked="true"] { background: var(--ink); border-color: var(--ink); color: var(--paper-hi); }
+.p-fb__r:focus-visible, .p-fb__x:focus-visible { outline: 2.5px solid var(--pen); outline-offset: 2px; }
+.p-fb__ends { display: flex; justify-content: space-between; margin: 6px 2px 16px; font-size: 12.5px; color: var(--ink-3); }
+.p-fb__ta, .p-rep__ta, .p-cb__ta { min-height: 0; padding: 10px 14px; font-size: 16px; line-height: 1.45; resize: vertical; }
+.p-fb__inp { min-height: 46px; font-size: 16px; }
+.p-fb__opt { font-weight: 400; color: var(--ink-3); }
+.p-fb__count { margin: -8px 0 12px; font-size: 13px; color: var(--ink-3); text-align: right; }
+.p-fb__count.is-bad { color: var(--stamp); font-weight: 650; }
+.p-fb__where { margin: -2px 0 0; font-size: 13px; line-height: 1.45; color: var(--ink-3); word-break: break-word; }
+.p-fb__act { display: flex; align-items: center; gap: 18px; margin-top: 14px; }
+
+/* the same form from the profile menu */
+.p-menu__fb {
+  display: block; width: 100%; margin-top: 6px; padding: 9px 12px; text-align: left;
+  border: 0; border-top: 1px dashed rgba(26, 33, 49, .3); border-radius: 0;
+  background: none; font: inherit; color: var(--ink); cursor: pointer;
+}
+.p-menu__fb:hover, .p-menu__fb:focus-visible { background: rgba(26, 33, 49, .06); }
+
+/* report a problem: a quiet link under the question, opening a small form */
+.p-rep__open { margin: 14px 0 0; }
+.p-rep__link { font-size: 14px; font-weight: 550; color: var(--ink-3); text-decoration-color: rgba(58, 62, 68, .45); }
+.p-rep__link:hover { color: var(--pen); }
+.p-rep__done { margin: 14px 0 0; font-size: 14.5px; color: var(--qa); }
+.p-rep {
+  margin: 16px 0 0; padding: 14px 16px 16px; max-width: 34em;
+  border: 1.2px dashed rgba(26, 33, 49, .45); border-radius: 12px; background: rgba(255, 255, 255, .55);
+}
+.p-rep__set { margin: 0 0 12px; padding: 0; border: 0; }
+.p-rep__lg { margin: 0 0 8px; padding: 0; font-size: 15px; font-weight: 700; color: var(--ink); }
+.p-rep__opt { display: flex; align-items: center; gap: 10px; min-height: 36px; font-size: 15px; color: var(--ink); cursor: pointer; }
+.p-rep__opt input {
+  appearance: none; -webkit-appearance: none; flex: none; width: 19px; height: 19px; margin: 0;
+  border: 1.6px solid var(--ink); border-radius: 50%; background: #fff; cursor: pointer;
+}
+.p-rep__opt input:checked { background: var(--ink); box-shadow: inset 0 0 0 3.5px #fff; }
+.p-rep__opt input:focus-visible { outline: 2.5px solid var(--pen); outline-offset: 2px; }
+.p-ans__rep { grid-column: 2 / 4; }
+.p-ans__rep.p-rep__open, .p-ans__rep.p-rep__done { margin-top: 6px; }
+
+/* the one-time question: a sticky note above "Try next" */
+.p-res__side { display: flex; flex-direction: column; gap: 26px; }
+.p-cb {
+  position: relative; padding: 18px 20px 18px; transform: rotate(-1deg);
+  background-color: #F6E7A8; background-image: var(--grain-soft);
+  box-shadow: 0 1px 1px rgba(40, 40, 10, .2), 0 14px 18px -12px rgba(40, 40, 10, .45);
+}
+.p-cb__k { margin: 0; font-size: 13.5px; font-weight: 650; color: #5A4A12; }
+.p-cb__q { display: block; margin: 2px 0 10px; font-size: 20px; font-weight: 700; line-height: 1.25; color: var(--ink); }
+.p-cb__p { margin: 0; font-size: 15px; color: #4A3E14; }
+.p-cb .p-fb__act { margin-top: 12px; }
+@media (prefers-reduced-motion: reduce) { .p-cb { transform: none; } }

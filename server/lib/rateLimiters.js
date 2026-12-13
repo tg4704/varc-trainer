@@ -170,4 +170,16 @@ const guestIpLimiter = rateLimit({
   message: { error: "Too many requests from this network. Please wait a minute and try again." },
 });
 
-module.exports = { apiLimiter, authLimiter, aiLimiter, billingLimiter, guestIpLimiter, aiLimitForRequest };
+// Feedback and problem reports (MVP_PLAN.md §3.15): 20 in 10 minutes per
+// person is far more than anyone writes by hand, and keeps a script from
+// filling the admin inbox.
+const feedbackLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  limit: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: userOrIpKey,
+  message: { error: "That's a lot of feedback at once. Wait a few minutes and send the rest." },
+});
+
+module.exports = { apiLimiter, authLimiter, aiLimiter, billingLimiter, guestIpLimiter, feedbackLimiter, aiLimitForRequest };

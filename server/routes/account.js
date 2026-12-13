@@ -10,7 +10,7 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems, feedbackRows, flagRows] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
                 tier, daily_goal, hide_from_leaderboards, created_at
@@ -61,6 +61,11 @@ router.get("/export", authenticate, async (req, res, next) => {
          FROM mock_log_items i JOIN mock_logs m ON m.id = i.mock_log_id WHERE m.user_id = $1 ORDER BY i.mock_log_id, i.position`,
         [userId]
       ),
+      db.all("SELECT kind, route, skill_id, rating, body, contact, created_at FROM feedback WHERE user_id = $1 ORDER BY id", [userId]),
+      db.all(
+        "SELECT rep_id, skill_id, reason, note, status, resolution, created_at FROM item_flags WHERE user_id = $1 ORDER BY id",
+        [userId]
+      ),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -83,6 +88,8 @@ router.get("/export", authenticate, async (req, res, next) => {
       reportsMade: reports,
       sprintEntries,
       mocks: mockLogs.map((m) => ({ ...m, lostQuestions: mockItems.filter((i) => i.mock_log_id === m.id) })),
+      feedbackSent: feedbackRows,
+      problemsReported: flagRows,
     });
   } catch (e) { next(e); }
 });

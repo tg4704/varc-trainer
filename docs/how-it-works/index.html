@@ -432,7 +432,8 @@ window.GRASPR = {
       desc: [
         "The list of addresses in the app and the screen each one shows.",
         "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, the daily pages, Progress, the Leaderboard, Profile, /sprint and /sprint/:id, and Mock Doctor's /mocks, /mocks/new, /mocks/sample, /mocks/:id and /mocks/:id/edit.",
-        "Everything else, like /dashboard, /coach, /pricing, /profile and /admin, is the old app. It sits inside LegacyLayout with the old dark look until milestone M14 removes it.",
+        "The admin lives at /admin in the old dark look. Its \"Skill gym\" pages run the new app: /admin/feedback, /admin/reports, /admin/funnel, /admin/items, /admin/daily and /admin/sprints.",
+        "Everything else, like /dashboard, /coach, /pricing and /admin, is the old app. It sits inside LegacyLayout with the old dark look until milestone M14 removes it.",
       ],
     },
     {
@@ -441,6 +442,7 @@ window.GRASPR = {
       desc: [
         "PaperLayout.jsx is the frame: the Graspr wordmark, the QA, DILR and VARC tabs, the CAT countdown, the Today button, and your initial (or a Log in button) along the top. On phones the tabs move to a bar at the bottom. While a paper screen is open it switches the whole page to the paper look.",
         "The other files are the look itself: buttons, stamps and torn bands in ui.jsx, the pen ticks, crosses and rings in marks.jsx, icons and spot art in Sprite.jsx, torn edges in tear.js, paper grain drawn in code in textures.js, and the styles in paper.css.",
+        "The Feedback tab on the right edge of every paper page, and Send feedback in the menu, open the form in screens/feedback/Feedback.jsx. Admins also get an Admin item in the menu.",
         "The Today button and panel run on real data from screens/habit.js: a box per daily item that ticks off, the streak, the week strip, and your points, freezes and any repair on offer. The Weekly Sprint ticket at the bottom, the sticker on the Today button and the Sunday pop-out follow the real Sprint from /api/sprint/current.",
       ],
     },
@@ -449,7 +451,7 @@ window.GRASPR = {
       cap: "the old app, until M14",
       desc: [
         "The app from before the revamp: dashboard, Coach, pricing, profile, admin and the rest. These pages render inside LegacyLayout and keep working until M14 replaces them.",
-        "The paper app still links into one of them. The initial in the top bar opens /profile, which is an old page.",
+        "The paper app links into one of them: the menu's Admin item, for admins, opens /admin, which keeps the old dark look.",
       ],
     },
 
@@ -587,6 +589,23 @@ window.GRASPR = {
       ],
     },
     {
+      id: "fbpage", group: "screens", name: "Feedback.jsx", path: "client/src/screens/feedback/Feedback.jsx",
+      cap: "feedback, reports and the come-back question",
+      desc: [
+        "FeedbackTab: the manila tab on the right edge (hidden on phones, where the menu has Send feedback) and the small form it opens: 1 to 5, words, an optional email or phone. The page path goes with it.",
+        "ReportProblem: the quiet link under each answer in drills, the Daily Three and the results page. Four reasons and a note; sending again on the same answer updates the report.",
+        "ComebackCard: the yellow note on the results page from the third finished round, asking what would bring you back tomorrow. Asked once; the server remembers who answered.",
+      ],
+    },
+    {
+      id: "adminpages", group: "screens", name: "pages/admin/ (skill gym)", path: "client/src/pages/admin/",
+      cap: "the admin for the new app",
+      desc: [
+        "AdminFeedback (the inbox), AdminReports (problem reports with the question rebuilt), AdminFunnel (guests who arrived, tried, hit a wall and signed in), AdminItems (the written questions: search, stats, switch off or on), AdminDaily (change a coming day's question) and AdminSprints (swap a coming Sunday's question until it opens).",
+        "They share gymShared.jsx (dates, percentages, the question block) and use the old dark admin look, like the rest of /admin. AdminOverview shows the last 7 days of the funnel at the top.",
+      ],
+    },
+    {
       id: "boardpage", group: "screens", name: "LeaderboardPage.jsx", path: "client/src/screens/leaderboard/LeaderboardPage.jsx",
       cap: "/leaderboard",
       desc: [
@@ -713,6 +732,7 @@ window.GRASPR = {
       desc: [
         "GET /api/me/summary: the current and longest streak, this week day by day, any repair on offer, freezes held, the points balance and today's points, and the badges earned. Works for guests too.",
         "POST /api/me/freeze buys a streak freeze and POST /api/me/repair buys back yesterday. Both need an account, and both lock the owner's points while they run, so two quick taps can't spend the same points twice.",
+        "POST /api/me/wall notes the first login wall a guest hits and which one, for the admin funnel.",
         "PATCH /api/me/settings switches you on or off the leaderboards (users.hide_from_leaderboards). It needs an account and clears the cached boards so the change shows at once.",
       ],
     },
@@ -749,6 +769,23 @@ window.GRASPR = {
         "GET /api/mocks/options (the series, topics, outcomes and reasons) and GET /api/mocks/sample are open to anyone.",
         "Everything about your own mocks needs an account: GET /api/mocks (your list and the trend), POST to log one, GET /:id for its report, PUT to replace it, DELETE. Someone else's mock is a 404.",
         "Logging a mock with a lost question adds +10 points, at most twice a week, and checks the Mock Doctor x5 badge.",
+      ],
+    },
+    {
+      id: "r_feedback", group: "routes", name: "routes/feedback.js", path: "server/routes/feedback.js",
+      cap: "feedback and problem reports",
+      desc: [
+        "POST /api/feedback saves a note from the Feedback tab or the come-back question, for a guest or a user. The come-back answer is kept once per person; GET /api/feedback/comeback says whether you've answered.",
+        "POST /api/items/flag reports a problem with one of your own answers (anyone else's is a 404). One report per answer: sending again updates it and opens it again.",
+        "Both are limited to 20 in 10 minutes per person, or per network for guests.",
+      ],
+    },
+    {
+      id: "r_admingym", group: "routes", name: "routes/adminGym.js", path: "server/routes/adminGym.js",
+      cap: "the skill gym admin",
+      desc: [
+        "Mounted inside routes/admin.js, after its admin check. GET /api/admin/funnel (7, 14 or 30 days), the feedback inbox and marking read, problem reports with the question rebuilt from its seed or item and resolving them, items (list, detail, switch off or on), the daily schedule and changing a coming day, and Sprints with swapping a question.",
+        "Switching a written question off sets items.turned_off_at, which bank.js respects when it reloads the questions at start-up, so it stays off.",
       ],
     },
     {
@@ -922,7 +959,7 @@ window.GRASPR = {
       id: "merge", group: "engine", name: "merge.js", path: "server/skills/merge.js",
       cap: "guest progress moves to the account",
       desc: [
-        "Runs at every sign-in. In one database transaction it moves the guest's reps to the account, keeps the higher level on each skill, moves their points rows, joins their daily answers, finished days, freeze and repair days and badges with the account's own (the account's row wins where both have one), and marks the guest row as merged into that user. The streak is worked out again from the joined days.",
+        "Runs at every sign-in. In one database transaction it moves the guest's reps to the account, keeps the higher level on each skill, moves their points rows, joins their daily answers, finished days, freeze and repair days and badges with the account's own (the account's row wins where both have one), moves their feedback and problem reports, and marks the guest row as merged into that user, with the time. The streak is worked out again from the joined days.",
         "If it fails, the error goes in the log and the sign-in still goes ahead.",
       ],
     },
@@ -941,6 +978,14 @@ window.GRASPR = {
       desc: [
         "mockMap.js holds the lists: the 8 test series, the 20 topics in the picker with the skills each points to, the outcomes, and the reasons, some of which add skills of their own (a calculation slip adds Mental Gym skills, falling for a trap adds Spot the trap).",
         "mockMath.js has the rules with no database, so they're unit tested: checking what was typed, the report on one mock (counts by outcome, section and reason, the top topics, time), the skills to practise (scored, at most 2 from one section while another lost questions), the trend across mocks, and the sample mock guests see.",
+      ],
+    },
+    {
+      id: "e_feedback", group: "engine", name: "feedbackMath.js, funnel.js", path: "server/skills/feedbackMath.js",
+      cap: "checks feedback, stamps the funnel",
+      desc: [
+        "feedbackMath.js checks a note or a report with no database, so it's unit tested: the page path cut to just the path, the skill worked out from it, a rating from 1 to 5 or some words, the four reasons, and the length limits.",
+        "funnel.js stamps a guest's row the first time they answer a question and the first time they hit a login wall (with which one). The admin funnel counts from these, so it includes people who said no to analytics cookies.",
       ],
     },
     {
@@ -1037,7 +1082,8 @@ window.GRASPR = {
       id: "t_guests", group: "newt", name: "guests", path: "table: guests",
       cap: "one row per guest id",
       desc: [
-        "One row per guest id, made on the guest's first request that saves something. last_seen_at is refreshed at most once an hour, and merged_into_user_id is filled in when the guest signs in. No IP address is stored.",
+        "One row per guest id, made on the guest's first request that saves something. last_seen_at is refreshed at most once an hour, and merged_into_user_id and merged_at are filled in when the guest signs in. No IP address is stored.",
+        "For the admin funnel: first_rep_at (their first answer), walled_at and wall_why (the first login wall they hit, and which).",
         "The plan says guests unused for 60 days get cleaned up. That job isn't built yet.",
       ],
     },
@@ -1090,6 +1136,15 @@ window.GRASPR = {
       desc: [
         "mock_logs: one row per mock someone logged, with the series, name, date and any scores. mock_log_items: one row per question it cost them, with the section, topic, what happened, why, and the seconds spent if they gave it.",
         "Both go when their user is deleted. Points earned stay in points_ledger.",
+      ],
+    },
+    {
+      id: "t_feedback", group: "newt", name: "feedback, item_flags", path: "tables: feedback, item_flags",
+      cap: "what students tell us",
+      desc: [
+        "feedback: one row per note, from the tab (kind general) or the come-back question (kind comeback), with the page path, the skill, the rating, the words, any reply address and when an admin read it.",
+        "item_flags: one row per reported answer (rep_id is unique), with the skill, level and seed or the item, the reason and note, and whether it's open or resolved, how and by whom.",
+        "Both belong to a user or a guest, move with the merge and go when their owner is deleted.",
       ],
     },
     {
@@ -1228,6 +1283,22 @@ window.GRASPR = {
     ["r_mocks", "t_badges", "Mock Doctor x5"],
     ["mockpage", "api", "getMocks(), getMock(), createMock(), updateMock(), deleteMock()"],
     ["paper", "mockpage", "the profile menu links Mock Doctor"],
+    ["paper", "fbpage", "the Feedback tab and Send feedback"],
+    ["fbpage", "api", "sendFeedback(), reportProblem(), getComeback()"],
+    ["index", "r_feedback", "/api/feedback, /api/items"],
+    ["r_feedback", "e_feedback", "check the note or report"],
+    ["r_feedback", "t_feedback", "notes and reports"],
+    ["r_drill", "e_feedback", "first answer, limit wall"],
+    ["r_me", "e_feedback", "login wall"],
+    ["e_feedback", "t_guests", "funnel stamps"],
+    ["merge", "t_feedback", "moves a guest's notes"],
+    ["adminpages", "api", "admin.funnel(), admin.listFeedback() and the rest"],
+    ["index", "r_admingym", "/api/admin, admins only"],
+    ["r_admingym", "t_feedback", "inbox and reports"],
+    ["r_admingym", "t_items", "switch questions off"],
+    ["r_admingym", "t_guests", "the funnel"],
+    ["r_admingym", "e_daily", "plan and change coming days"],
+    ["r_admingym", "e_sprint", "swap a Sprint question"],
     ["r_progress", "streaks", "summary(), loadDays()"],
     ["r_progress", "badges", "list()"],
     ["r_progress", "t_points", "points by week and reason"],
@@ -1642,11 +1713,11 @@ window.GRASPR = {
   }
   var ER = [
     { id: "t_users", x: 20, y: 20, w: 230, head: "var(--pen)", f: ["id", "username, email", "google_id (if Google)", "password_hash (old accounts)", "role"] },
-    { id: "t_guests", x: 20, y: 286, w: 230, head: "var(--violet)", f: ["id (UUID from the browser)", "created_at, last_seen_at", "merged_into_user_id"] },
+    { id: "t_guests", x: 20, y: 286, w: 230, head: "var(--violet)", f: ["id (UUID from the browser)", "created_at, last_seen_at", "first_rep_at, walled_at", "merged_into_user_id, merged_at"] },
     { id: "t_reps", x: 345, y: 20, w: 250, head: "var(--green)", f: ["user_id or guest_id", "skill_id, level", "seed or item_id", "response_json, is_correct", "time_ms", "token_nonce (unique)"] },
     { id: "t_userskills", x: 345, y: 214, w: 250, head: "var(--green)", f: ["user_id or guest_id", "skill_id", "level, unlocked_level", "mastered_at"] },
     { id: "t_points", x: 345, y: 362, w: 250, head: "var(--green)", f: ["user_id or guest_id", "delta, reason, ref"] },
-    { id: "t_items", x: 680, y: 20, w: 220, head: "var(--green)", f: ["id, skill_id, difficulty", "payload_json (question)", "answer_json", "explanation_json", "seed_key"] },
+    { id: "t_items", x: 680, y: 20, w: 220, head: "var(--green)", f: ["id, skill_id, difficulty", "payload_json (question)", "answer_json", "explanation_json", "seed_key", "turned_off_at (by an admin)"] },
     { id: "t_otp", x: 680, y: 270, w: 220, head: "var(--ink-2)", f: ["email (sign-in codes)", "token_hash", "purpose, expires_at", "attempts", "user_id (old app's codes)"] },
   ];
   var erPos = {};

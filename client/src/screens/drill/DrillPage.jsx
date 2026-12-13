@@ -20,6 +20,8 @@ import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
+import { track } from "../../analytics.js";
+import { ReportProblem, countRound } from "../feedback/Feedback.jsx";
 import { Figure, SeatPic } from "./figures.jsx";
 import { Multi, Buckets, Pick, Peek, Tap, Sequence } from "./sets.jsx";
 import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
@@ -157,6 +159,13 @@ function Round({ info, section, guest }) {
 
   function finish(gated = false) {
     forgetSkills();
+    countRound();
+    track("drill_completed", {
+      skill: skill.id,
+      right: answers.current.filter((a) => a.correct).length,
+      total: answers.current.length,
+      guest,
+    });
     saveRound({
       skillId: skill.id,
       name: skill.name,
@@ -192,7 +201,9 @@ function Round({ info, section, guest }) {
         answerText: r.answerText,
         explanation: r.explanation,
       });
+      if (guest) track("guest_rep", { skill: skill.id, context: "practice" });
       if (r.levelUp) {
+        track("level_up", { skill: skill.id, to: r.levelUp.to });
         setLevel(r.levelUp.to);
         setLevelUp(r.levelUp);
         levelUpRef.current = r.levelUp;
@@ -232,7 +243,7 @@ function Round({ info, section, guest }) {
         if (k === "y" || k === "1") { setSaid(true); submit({ yes: true }); }
         if (k === "n" || k === "2") { setSaid(false); submit({ yes: false }); }
       }
-      if (phase === "checked" && e.key === "Enter" && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") {
+      if (phase === "checked" && e.key === "Enter" && !typing && e.target.tagName !== "BUTTON" && e.target.tagName !== "A") {
         e.preventDefault();
         advance();
       }
@@ -341,6 +352,7 @@ function Round({ info, section, guest }) {
                       <Button ref={nextRef} onClick={advance}>{last ? "See how you did" : "Next question"}</Button>
                     </p>
                   )}
+                  {!rapid && <ReportProblem key={res?.repId} repId={res?.repId} />}
                 </div>
               )}
               </>}

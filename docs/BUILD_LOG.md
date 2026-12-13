@@ -17,13 +17,12 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M13 Feedback, analytics and admin (MVP_PLAN §3.15, §3.21): a feedback tab on every page
-(rating, text, optional contact, with the page and skill attached), "Report a problem" on every
-rep, a one-time question after the third drill, the PostHog events, and the new admin pages
-(Items, Daily schedule, Sprints, Feedback inbox, Funnel; Discussion is already there). M12 is
-committed and pushed.
+**Now:** M14 Cleanup and launch prep (MVP_PLAN §3.21): delete the old app's pages, routes and
+components, hide billing, draft Privacy and Terms for your approval, SEO for the new pages, three
+logo options, redirects from old addresses, and a full test pass. M13 is committed and pushed.
 
-**Next:** M14 Cleanup and launch prep. Then stop and ask before merging into main.
+**Next:** Stop and ask you before merging `revamp` into main. Nothing goes to graspr.in without
+your go-ahead.
 
 Folded into the milestones above:
 
@@ -98,6 +97,19 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 14 Dec | M12 | A calculation slip in DILR suggests DI quick calc and Fractions to percentages | The spec lists QA Mental Gym skills; DI calculation is the DILR version |
 | 14 Dec | M12 | The 5 suggested skills take at most 2 from one section while another section lost questions | Otherwise a DILR leak could be buried under QA suggestions |
 | 14 Dec | M12 | Mock points (+10, twice a week) stay if the mock is deleted, and the report says when the week's two are used up | The weekly cap already stops log-and-delete farming |
+| 14 Dec | M13 | No feedback tab on phones; "Send feedback" is in the menu instead (on laptops too) | A tab on the edge covers the page at 375px |
+| 14 Dec | M13 | A note keeps only the page path, not its query string or hash | A pasted link with an email or token in it never reaches the inbox |
+| 14 Dec | M13 | "Not now" on the come-back question hides it for good on that browser; answering it hides it everywhere | Asked once means once; the server remembers who answered |
+| 14 Dec | M13 | One report per answer; sending again updates it and opens it again | Two reports on one answer would be noise |
+| 14 Dec | M13 | No "Report a problem" on Sprint results or rapid-fire rounds | Sprint answers aren't kept one by one and a rapid-fire question is gone in seconds; the Feedback tab covers both |
+| 14 Dec | M13 | Switching a question off closes every open report on it | They're all about the same question |
+| 14 Dec | M13 | A question an admin switched off stays off after a restart | The written questions reload from code at start-up, which would otherwise switch it back on |
+| 14 Dec | M13 | Made-up questions (Mental Gym, DILR puzzles) can't be switched off one by one | They come from a generator and a seed; the fix is in the generator |
+| 14 Dec | M13 | Swapping a coming Sprint question saves that Sunday's set straight away | Otherwise the swap would be lost when the set is made on the day |
+| 14 Dec | M13 | Changing one place of a coming daily saves all three; "Back to automatic" undoes it | The rotation for later days carries on around a saved day |
+| 14 Dec | M13 | The admin funnel counts from our own tables, not PostHog | PostHog only sees people who accepted analytics cookies |
+| 14 Dec | M13 | Admins get an Admin item in the new menu | The new app had no way into /admin |
+| 14 Dec | M13 | Feedback and reports are limited to 20 in 10 minutes per person (per network for guests) | Keeps a script from filling the inbox |
 
 ## Log
 
@@ -377,3 +389,50 @@ why the key holds):
   sideways on a phone (it now turns on its side), and an edit showed a "no points" note.
 - Dev data: user 6 has 2 mocks (SimCAT 4 and AIMCAT 2612) for looking at the trend. Not in any
   migration.
+
+**M13 Feedback, analytics and admin** (built and committed 14 Dec, M13COMMIT, pushed to revamp):
+
+- **The Feedback tab** on the right edge of every paper page opens a small form: 1 to 5, words,
+  an optional email or phone. The page path and the skill (on a drill) go with it. Escape or a
+  click outside closes it, and typing in it never triggers a drill's keyboard shortcuts. On phones
+  the tab is hidden and "Send feedback" in the menu opens the same form.
+- **Report a problem** under each answer in drills (not rapid fire), the Daily Three and every row
+  of the results page: the answer is wrong, confusing, a typo, or something else with a note. Only
+  your own answers can be reported; sending again updates the report.
+- **The come-back question**: from the third finished round, a yellow note on the results page
+  asks what would bring you back tomorrow. Once per person.
+- **PostHog events**, all behind cookie consent: `guest_rep`, `login_wall_shown`,
+  `login_converted`, `signup` (with the method), `daily_completed`, `drill_completed`, `level_up`,
+  `sprint_entered`, `mock_logged`, `discussion_posted`, `feedback_sent` and `problem_reported`.
+- **The funnel in our own tables**: a guest's first answer, first login wall (and which: out of
+  free questions, wanted the answers, the Sprint, Mock Doctor or the discussion) and sign-in are
+  stamped on the guest row.
+- **Admin**, in a "Skill gym" group in the sidebar and an Admin item in the menu for admins:
+  - the overview now starts with the last 7 days (people answering today, questions answered,
+    login wall to sign-in, unread feedback and the average rating, top skills);
+  - Feedback (the inbox, mark read), Problem reports (the question rebuilt as the student saw it,
+    its answer and what they put; fixed, nothing wrong, or switch the question off);
+  - Funnel (7, 14 or 30 days: arrived, answered, hit a wall, signed in; walls; top skills; day by
+    day);
+  - Items (the written questions: search, stats, reports, switch off or on);
+  - Daily schedule (the last 7 days with results, today, the next 7; change a coming day's
+    question; back to automatic);
+  - Sprints (swap a coming Sunday's question until it opens; past Sprints with everyone who sat
+    them).
+  The old admin pages moved to an "Old app" group; the Drills question flags page is now "Drills
+  flags".
+- Guests' feedback and reports move to the account on sign-in, and both are in the data download.
+- Tests: 492 unit tests and 107 API tests pass. New: `feedbackMath.test.js` (5 tests: the path
+  cleaning, the skill from the path, checking feedback, the come-back kind, checking reports) and
+  `tests/api/feedback.test.js` (10 tests: guest feedback, the come-back question once, reports on
+  your own answers only, the login wall stamp, the admin gate, the inbox and reports, switching an
+  item off and on, changing a coming day, the funnel, and the guest merge).
+- Checked in the browser: the tab and its form, Send feedback from the menu, a report in a drill
+  (Enter in its note doesn't move the drill on), the results page with a report link per row and
+  the come-back note, every admin page (resolving and reopening a report, opening an item,
+  changing and resetting a coming day, the Sprint swap view, marking feedback read), the Admin
+  menu item, and 375px for the menu and the form. Fixed on the way: the form first focused its
+  close button, and the report's radio buttons drew as solid dark dots (the old dark theme leaking
+  into native controls); they're drawn by hand now.
+- Dev data: a few feedback rows and reports from user 6 and test guest 6f1c2d3e; the 20 Dec Sprint
+  set is saved early by a swap test. None of it reaches production.

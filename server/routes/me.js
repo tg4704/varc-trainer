@@ -15,6 +15,7 @@ const points = require("../skills/points");
 const badges = require("../skills/badges");
 const leaderboard = require("../skills/leaderboard");
 const db = require("../db");
+const funnel = require("../skills/funnel");
 
 router.get("/summary", identify, async (req, res, next) => {
   try {
@@ -46,6 +47,17 @@ function userOnly(req, res, nextFn) {
   }
   nextFn();
 }
+
+// POST /api/me/wall { why }: a guest was shown a login wall (Admin, then
+// Funnel). Only the first wall is kept. Signed-in callers are ignored.
+router.post("/wall", identify, async (req, res, next) => {
+  try {
+    const why = String(req.body?.why || "");
+    res.json({ ok: true, noted: await funnel.noteWall(req.owner, why) });
+  } catch (e) {
+    next(e);
+  }
+});
 
 router.post("/freeze", identify, userOnly, async (req, res, next) => {
   try {

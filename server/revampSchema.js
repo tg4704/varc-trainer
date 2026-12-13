@@ -283,6 +283,69 @@ async function createRevampTables(db) {
     )
   `);
   await db.exec("CREATE INDEX IF NOT EXISTS idx_mock_log_items_log ON mock_log_items(mock_log_id, position)");
+
+  // §3.15: feedback from the tab on every page (kind 'general') and the
+  // one-time "what would make you come back tomorrow?" (kind 'comeback').
+  // Guests can send it; it follows them into their account on sign-in.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS feedback (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      kind TEXT NOT NULL DEFAULT 'general' CHECK (kind IN ('general', 'comeback')),
+      route TEXT NOT NULL DEFAULT '/',
+      skill_id TEXT,
+      rating SMALLINT CHECK (rating BETWEEN 1 AND 5),
+      body TEXT NOT NULL DEFAULT '',
+      contact TEXT,
+      read_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC)");
+
+  // §3.15: "Report a problem" on a question someone answered. Keyed by the
+  // rep, so the server knows exactly which question it was (the item, or
+  // the skill, level and seed it was made from). One report per rep.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS item_flags (
+      id BIGSERIAL PRIMARY KEY,
+      rep_id BIGINT UNIQUE,
+      item_id INTEGER REFERENCES items(id) ON DELETE SET NULL,
+      skill_id TEXT NOT NULL,
+      level SMALLINT,
+      seed BIGINT,
+      context TEXT,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      reason TEXT NOT NULL CHECK (reason IN ('wrong', 'confusing', 'typo', 'other')),
+      note TEXT NOT NULL DEFAULT '',
+      status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
+      resolution TEXT,
+      resolved_by INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      resolved_at TIMESTAMPTZ,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_item_flags_status ON item_flags(status, created_at DESC)");
+
+  // For Admin, then Funnel: when a guest first answered a question, first
+  // hit a login wall (and which), and signed in. Dates only, no IP.
+  await db.exec("ALTER TABLE guests ADD COLUMN IF NOT EXISTS first_rep_at TIMESTAMPTZ");
+  await db.exec("ALTER TABLE guests ADD COLUMN IF NOT EXISTS walled_at TIMESTAMPTZ");
+  await db.exec("ALTER TABLE guests ADD COLUMN IF NOT EXISTS wall_why TEXT");
+  await db.exec("ALTER TABLE guests ADD COLUMN IF NOT EXISTS merged_at TIMESTAMPTZ");
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_guests_created ON guests(created_at)");
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_guests_walled ON guests(walled_at) WHERE walled_at IS NOT NULL");
+
+  // An admin can switch a bank question off from Admin, then Items. The
+  // start-up loader leaves a question switched off this way alone.
+  await db.exec("ALTER TABLE items ADD COLUMN IF NOT EXISTS turned_off_at TIMESTAMPTZ");
+  await db.exec("ALTER TABLE items ADD COLUMN IF NOT EXISTS turned_off_by INTEGER REFERENCES users(id) ON DELETE SET NULL");
+  // Admin, then Items counts the answers to each bank question
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_reps_item ON reps(item_id) WHERE item_id IS NOT NULL");
 }
 
 module.exports = { createRevampTables };

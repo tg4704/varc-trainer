@@ -212,4 +212,7 @@ async function finalize(sprint) {
   return ran;
 }
 
-module.exports = { PLAN, compose, forDate, byId, current, itemsFor, publicItem, closeEntry, finalize, sprintLevels };
+// After Admin swaps a question in a Sprint that hasn't opened yet.
+const forget = (id) => itemCache.delete(id);
+
+module.exports = { PLAN, NEVER, compose, forDate, byId, current, itemsFor, publicItem, closeEntry, finalize, sprintLevels, usedBankItems, forget };

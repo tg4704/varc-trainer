@@ -142,6 +142,20 @@ export function updateMock(id, body) {
 export function deleteMock(id) {
   return request(`/api/mocks/${encodeURIComponent(id)}`, { method: "DELETE" });
 }
+// ── Feedback and problem reports (M13) ──
+export function sendFeedback(body) {
+  return request("/api/feedback", { method: "POST", body: JSON.stringify(body) });
+}
+export function getComeback() {
+  return request("/api/feedback/comeback");
+}
+export function reportProblem(body) {
+  return request("/api/items/flag", { method: "POST", body: JSON.stringify(body) });
+}
+// A guest was shown a login wall (for Admin, then Funnel). Never throws.
+export function noteWall(why) {
+  return request("/api/me/wall", { method: "POST", body: JSON.stringify({ why }) }).catch(() => null);
+}
 // ── Discussion under each daily (M10) ──
 export function getDiscussion(date) {
   return request(`/api/discuss/${date}`);
@@ -464,6 +478,28 @@ export const admin = {
     request(`/api/admin/discussion?filter=${encodeURIComponent(filter)}&page=${page}`),
   deleteDiscussionPost: (id) => request(`/api/admin/discussion/${id}/delete`, { method: "POST" }),
   restoreDiscussionPost: (id) => request(`/api/admin/discussion/${id}/restore`, { method: "POST" }),
+
+  // Skill gym (M13)
+  funnel: (days = 14) => request(`/api/admin/funnel?days=${days}`),
+  listFeedback: ({ kind = "", status = "unread", page = 1 } = {}) =>
+    request(`/api/admin/feedback?kind=${encodeURIComponent(kind)}&status=${status}&page=${page}`),
+  markFeedback: (id, read) => request(`/api/admin/feedback/${id}/read`, { method: "POST", body: JSON.stringify({ read }) }),
+  listItemFlags: (status = "open", page = 1) => request(`/api/admin/item-flags?status=${status}&page=${page}`),
+  resolveItemFlag: (id, resolution) =>
+    request(`/api/admin/item-flags/${id}/resolve`, { method: "POST", body: JSON.stringify({ resolution }) }),
+  reopenItemFlag: (id) => request(`/api/admin/item-flags/${id}/reopen`, { method: "POST" }),
+  itemSkills: () => request("/api/admin/items/skills"),
+  listItems: ({ skill = "", q = "", status = "all", page = 1 } = {}) =>
+    request(`/api/admin/items?skill=${encodeURIComponent(skill)}&q=${encodeURIComponent(q)}&status=${status}&page=${page}`),
+  getItem: (id) => request(`/api/admin/items/${id}`),
+  setItemActive: (id, active) => request(`/api/admin/items/${id}/active`, { method: "POST", body: JSON.stringify({ active }) }),
+  dailySchedule: () => request("/api/admin/daily-schedule"),
+  setDailySlot: (date, slot, body) =>
+    request(`/api/admin/daily-schedule/${date}/slot/${slot}`, { method: "POST", body: JSON.stringify(body) }),
+  resetDailyDay: (date) => request(`/api/admin/daily-schedule/${date}`, { method: "DELETE" }),
+  listSprints: () => request("/api/admin/sprints"),
+  getSprint: (id) => request(`/api/admin/sprints/${id}`),
+  swapSprintItem: (date, i) => request(`/api/admin/sprints/${date}/swap/${i}`, { method: "POST" }),
 };
 
 // ── Bulletins (public, active-only - for the logged-in homepage) ─────────────

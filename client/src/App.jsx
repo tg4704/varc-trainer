@@ -92,6 +92,12 @@ const AdminBulletins      = lazyWithReload(() => import("./pages/admin/AdminBull
 const AdminDiscussion     = lazyWithReload(() => import("./pages/admin/AdminDiscussion.jsx"));
 const AdminLogs           = lazyWithReload(() => import("./pages/admin/AdminLogs.jsx"));
 const AdminFlags          = lazyWithReload(() => import("./pages/admin/AdminFlags.jsx"));
+const AdminFeedback       = lazyWithReload(() => import("./pages/admin/AdminFeedback.jsx"));
+const AdminReports        = lazyWithReload(() => import("./pages/admin/AdminReports.jsx"));
+const AdminFunnel         = lazyWithReload(() => import("./pages/admin/AdminFunnel.jsx"));
+const AdminItems          = lazyWithReload(() => import("./pages/admin/AdminItems.jsx"));
+const AdminDaily          = lazyWithReload(() => import("./pages/admin/AdminDaily.jsx"));
+const AdminSprints        = lazyWithReload(() => import("./pages/admin/AdminSprints.jsx"));
 
 const AdminLoading = (
   <div className="max-w-6xl mx-auto px-4 py-16 text-center text-muted-foreground">
@@ -256,6 +262,12 @@ function AppShell() {
             <Route path="discussion"           element={<Suspense fallback={AdminLoading}><AdminDiscussion /></Suspense>} />
             <Route path="logs"                 element={<Suspense fallback={AdminLoading}><AdminLogs /></Suspense>} />
             <Route path="flags"                element={<Suspense fallback={AdminLoading}><AdminFlags /></Suspense>} />
+            <Route path="feedback"             element={<Suspense fallback={AdminLoading}><AdminFeedback /></Suspense>} />
+            <Route path="reports"              element={<Suspense fallback={AdminLoading}><AdminReports /></Suspense>} />
+            <Route path="funnel"               element={<Suspense fallback={AdminLoading}><AdminFunnel /></Suspense>} />
+            <Route path="items"                element={<Suspense fallback={AdminLoading}><AdminItems /></Suspense>} />
+            <Route path="daily"                element={<Suspense fallback={AdminLoading}><AdminDaily /></Suspense>} />
+            <Route path="sprints"              element={<Suspense fallback={AdminLoading}><AdminSprints /></Suspense>} />
           </Route>
 
           {/* Catch-all 404 - must stay last so it only matches unknown URLs. */}

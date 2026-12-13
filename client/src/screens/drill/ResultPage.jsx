@@ -18,6 +18,7 @@ import { SECTION_LABEL, fmtPar, fmtTime, loadRound, saveRound, sectionOf, useSki
 import { Working } from "./DrillPage.jsx";
 import { Figure } from "./figures.jsx";
 import { answerAsText } from "./sets.jsx";
+import { ComebackCard, ReportProblem } from "../feedback/Feedback.jsx";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
@@ -159,6 +160,7 @@ function Result({ skillId }) {
                       <p><Working parts={a.explanation} /></p>
                     </details>
                   )}
+                  <ReportProblem repId={a.repId} className="p-ans__rep" />
                 </li>
               );
             })}
@@ -188,11 +190,12 @@ function Result({ skillId }) {
           </div>
         </div>
 
-        {data?.next && (
-          <aside className="p-res__side">
+        <aside className="p-res__side">
+          <ComebackCard />
+          {data?.next && (
             <Note kicker="Try next" title={data.next.name} line={data.next.desc} to={data.next.method ? `/practice/${data.next.id}` : `/drill/${data.next.id}`} cta="Start" />
-          </aside>
-        )}
+          )}
+        </aside>
       </div>
     </section>
   );

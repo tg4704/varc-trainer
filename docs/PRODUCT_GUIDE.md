@@ -21,7 +21,8 @@ The top bar has the same parts on every page:
 - **The Today button** on the right shows a box for each of today's three questions and your
   streak next to a flame. Press it to open the Today panel (see "The Daily Three").
 - **The menu**, top right: your initial once you're signed in, or a person icon as a guest. It
-  opens Progress, the Leaderboard, Mock Doctor and, signed in, Profile and Log out.
+  opens Progress, the Leaderboard, Mock Doctor, Send feedback and, signed in, Profile and Log
+  out.
   For a guest the first item is "Log in or sign up". On a wide screen guests also see a Log in
   button next to it; on a phone the menu is the way in.
 
@@ -370,8 +371,58 @@ your mocks are your own; a guest sees a full report on a made-up mock (also at `
 - Your mocks are in your data download (Profile, Download my data) and go when you delete your
   account.
 
+## Feedback and reporting a problem
+
+- **The Feedback tab** sits on the right edge of every page on a laptop. It opens a small form: a
+  rating from 1 to 5, a box for what's working and what isn't, and an optional email or phone if
+  you'd like a reply. The page you were on goes with it, so we know what you were looking at. On a
+  phone the tab would cover the page, so it's in the menu instead (Send feedback); the menu has it
+  on a laptop too.
+- **Report a problem** is a small link under each answer in a drill, the Daily Three and the
+  results page. Pick what's wrong (the answer is wrong, the question is confusing, a typo, or
+  something else with a note) and send it. Reporting the same answer again updates your report.
+  Rapid-fire rounds and the Sprint don't have it; use the Feedback tab for those.
+- **One question after your third round**: on the results page a yellow note asks what would
+  bring you back tomorrow. Answer it once and it's gone for good. "Not now" hides it on that
+  browser.
+- As a guest, your feedback and reports move to your account when you log in, like everything
+  else. They're in your data download and go when you delete your account.
+
+## For admins
+
+Admins (usernames in `ADMIN_USERNAMES`) get an Admin item in the menu, top right, which opens
+`/admin`. The sidebar's "Skill gym" group runs the new app:
+
+- **Overview** (`/admin`) starts with the last 7 days: how many people answered today (signed in
+  and guests), questions answered, how many guests who hit a login wall then signed in, unread
+  feedback and the average rating, and the top skills.
+- **Feedback** (`/admin/feedback`): every note from the Feedback tab and the come-back question,
+  with who sent it, the page and skill, the rating and any reply address. Mark them read as you
+  go.
+- **Problem reports** (`/admin/reports`): each report with the question rebuilt as the student
+  saw it, its answer and working, and what they put. Mark it "I fixed it" or "Nothing wrong", or,
+  for a written question, switch the question off, which closes every open report on it.
+- **Funnel** (`/admin/funnel`): of the guests who arrived in the last 7, 14 or 30 days, how many
+  answered a question, hit a login wall and signed in; which wall they hit; the top skills; and a
+  day by day table. It's counted from the app's own records (India days), so it includes people
+  who said no to analytics cookies.
+- **Items** (`/admin/items`): the written questions (QA Shortcuts, Set selection and the VARC
+  skills), searchable by skill and words, with how students do on each. Open one to read it with
+  its answer and reports, and switch it off or back on. A question switched off stays off, even
+  after the server restarts, until someone switches it back on.
+- **Daily schedule** (`/admin/daily`): the last 7 days with how students did, today, and the next
+  7 days as they'll be made. Any coming day can be changed one place at a time (pick a skill and
+  a level, or a question from the bank); "Back to automatic" undoes it. Today's set is already out
+  and can't change.
+- **Sprints** (`/admin/sprints`): the coming Sunday's 12 questions, any of which can be swapped
+  for another from the same skill until the Sprint opens, and every past Sprint with its
+  questions and everyone who sat it.
+- **Discussion** and **Bulletins** are as before. The "Old app" group keeps the pages for the
+  current graspr.in until it's replaced.
+
 ## Coming next
 
 These are planned and not built yet:
 
-- **Feedback** from any page (M13).
+- **Going live (M14)**: the old app's pages retired, a new logo, Privacy and Terms updated for the
+  new app, and the switch-over on graspr.in. Payments stay off.
