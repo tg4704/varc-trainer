@@ -390,7 +390,7 @@ why the key holds):
 - Dev data: user 6 has 2 mocks (SimCAT 4 and AIMCAT 2612) for looking at the trend. Not in any
   migration.
 
-**M13 Feedback, analytics and admin** (built and committed 14 Dec, M13COMMIT, pushed to revamp):
+**M13 Feedback, analytics and admin** (built and committed 14 Dec, ced2e01, pushed to revamp):
 
 - **The Feedback tab** on the right edge of every paper page opens a small form: 1 to 5, words,
   an optional email or phone. The page path and the skill (on a drill) go with it. Escape or a
