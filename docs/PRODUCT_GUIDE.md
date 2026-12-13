@@ -21,7 +21,7 @@ The top bar has the same parts on every page:
 - **The Today button** on the right shows a box for each of today's three questions and your
   streak next to a flame. Press it to open the Today panel (see "The Daily Three").
 - **The menu**, top right: your initial once you're signed in, or a person icon as a guest. It
-  opens Progress, the Leaderboard, Mock Doctor (coming in M12) and, signed in, Profile and Log out.
+  opens Progress, the Leaderboard, Mock Doctor and, signed in, Profile and Log out.
   For a guest the first item is "Log in or sign up". On a wide screen guests also see a Log in
   button next to it; on a phone the menu is the way in.
 
@@ -235,6 +235,7 @@ next to your points.
 | Move up a level | +5, or +20 for reaching level 5 or mastering a bank skill |
 | Take part in a Weekly Sprint (answer at least one question) | +15 |
 | Finish in a Sprint's top 10, or first (with more than 0 marks) | +40, and +100 more for first |
+| Log a mock in Mock Doctor (with at least one lost question) | +10, twice a week at most |
 
 Points can be spent on freezes and repairs. They have no cash value and can't be bought or
 transferred.
@@ -243,7 +244,7 @@ transferred.
 
 Badges are earned once and kept: First rep, First daily, streaks of 7, 30, 50, 100, 200 and 365
 days, a perfect month (every Daily Three in a calendar month), Skill master for each skill you take
-to level 5 or master, Explorer for trying every skill in a section, First Sprint, and Sprint top 10. A new badge shows as a
+to level 5 or master, Explorer for trying every skill in a section, First Sprint, Sprint top 10, and Mock Doctor x5 for logging 5 mocks. A new badge shows as a
 stamp on the screen where you earned it.
 
 ## Progress
@@ -342,9 +343,35 @@ button on Sundays.
 - **Points** are given once the Sprint closes: see Points above. Past Sprints are listed at the
   bottom of `/sprint`.
 
+## Mock Doctor
+
+After a mock from any test series, log the questions it cost you and Mock Doctor tells you where
+the marks went and what to practise. Open it from the menu, top right. It needs an account, since
+your mocks are your own; a guest sees a full report on a made-up mock (also at `/mocks/sample`).
+
+- **Logging** (`/mocks/new`, about 3 minutes): the series (IMS SimCAT, TIME AIMCAT, Career
+  Launcher, Cracku, 2IIM, Rodha, Unacademy or Other), a name, the date, and any scores and
+  percentiles. Then one row per lost question: the section, the topic, what happened (wrong,
+  skipped, didn't reach it), why (didn't know the method, misread the question, calculation slip,
+  fell for a trap, took too long, guessed) and the minutes it took, if you know. A question you
+  didn't reach counts as "took too long" unless you say otherwise. It starts with 5 rows; "Add a
+  row", "Add 5 rows", or Enter in the last row's minutes box gives you more. Changing a row's
+  section changes the empty rows below it too, and rows with no topic are left out.
+- **The report** (`/mocks/<number>`): how many questions you lost and how, a table of section by
+  reason, the 3 topics that leaked most and why, and up to 5 skills to practise with a "Practise
+  now" button each. The skills come from the topics (a number system loss points to Prime or not,
+  Factorise it and the other number skills) and from the reasons (calculation slips add Mental Gym
+  skills, falling for traps adds Spot the trap, taking too long adds Spot the trick or Set
+  selection, misreading adds Translate the clue or Whose voice is it). No section gets more than 2
+  of the 5 while another section lost questions.
+- **Across your mocks**: once you've logged 2, Mock Doctor shows a bar per mock split by section,
+  and which reasons went up or down since the one before.
+- You can edit or delete a mock from its report. Deleting one keeps the points it earned.
+- Your mocks are in your data download (Profile, Download my data) and go when you delete your
+  account.
+
 ## Coming next
 
 These are planned and not built yet:
 
-- **Mock Doctor** (M12): log a mock and get advice on what to practise.
 - **Feedback** from any page (M13).

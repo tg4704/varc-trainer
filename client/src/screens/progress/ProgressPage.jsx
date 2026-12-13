@@ -311,6 +311,7 @@ function Points({ points }) {
     ["Streak milestones", points.from.streaks],
     ["Levels and mastery", points.from.levels],
     ["Weekly Sprints", points.from.sprints || 0],
+    ["Mock Doctor", points.from.mocks || 0],
   ];
   return (
     <section className="p-prog__sec p-pts" aria-labelledby="pts-h">

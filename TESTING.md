@@ -1435,3 +1435,119 @@ stack their date, count and your result. On the results, rows wrap neatly
 and the leaderboard drops the time column.
 
 - [ ] Pass
+
+# Revamp M12: Mock Doctor (2026-12-14)
+
+Mock Doctor is in the profile menu (the initial or person icon, top right).
+It lives at `/mocks` (your mocks and the trend), `/mocks/new` (log one),
+`/mocks/<number>` (its report), `/mocks/<number>/edit` and `/mocks/sample`.
+Your own mocks need an account; guests see the sample.
+
+## 92. Mock Doctor as a guest
+
+1. Logged out, open the profile menu and pick Mock Doctor.
+2. Click "Log in or sign up".
+3. Go back, then open `/mocks/new` directly.
+
+Expected: the page says Mock Doctor needs an account and shows a full report
+on a made-up mock marked "Sample report": 15 questions lost, the section by
+reason table, the 3 leaking topics and 5 skills to practise, each with
+"Practise now". Both the button and `/mocks/new` lead to a login wall titled
+"Log in to use Mock Doctor" with a back button to Mock Doctor.
+
+- [ ] Pass
+
+## 93. Log your first mock
+
+1. Log in with an account that has no mocks and open Mock Doctor.
+2. Click "Log a mock". Pick a series, type a name, leave today's date.
+3. Open "Scores and percentiles, if you have them" and fill in some.
+4. In row 1 pick a topic, leave "Wrong", pick a reason, type `2:30` as the
+   time. In row 2 pick "Didn't reach it" and look at the reason.
+5. In row 3 switch the section to DILR, then look at rows 4 and 5.
+6. In the last row's time box press Enter. Click "Add 5 rows".
+7. Click "Save and see the report".
+
+Expected: with no mocks the page explains what Mock Doctor does and links to
+the sample. Row 2's reason fills itself in as "Took too long". Rows 4 and 5
+switch to DILR too (they were empty). Enter adds a row and puts you in its
+topic box. Under the rows it counts the questions logged; rows with no topic
+are left out. Saving opens the report with a green "+10 points" stamp and
+your scores under the name.
+
+- [ ] Pass
+
+## 94. Mistakes in the form
+
+1. Log a mock with no name. Then give it a name but type `abc` as a time.
+2. Pick a topic in a row but no reason, and save.
+3. Pick a date after today.
+
+Expected: each time it stays on the form and says what's wrong in red above
+the save button: "Give the mock a name", "Row 1: write the time in minutes",
+"Row 3: pick a reason", "That date is in the future". Nothing is saved.
+
+- [ ] Pass
+
+## 95. The report
+
+1. Open a mock with questions in at least two sections and several reasons.
+
+Expected: the box at the top gives the count lost, split into wrong, skipped
+and not reached, and the time spent on the ones you timed. "Where the marks
+went" says which reasons cost most, and the table has a row per section and
+a column per reason, darker blue for more, with totals. "Leaking most" lists
+up to 3 topics with why. "Practise these" lists up to 5 skills, never more
+than 2 from one section while another section lost questions, each saying
+what it's for. "Practise now" starts a drill of that skill.
+
+- [ ] Pass
+
+## 96. Two mocks and the trend
+
+1. Log a second mock with a different mix of reasons.
+2. Open Mock Doctor.
+
+Expected: "Across your mocks" shows a bar per mock, oldest at the top, split
+into QA (green), DILR (amber) and VARC (red), with the total at the end and
+the percentile if you gave one. "What moved since ..." lists up to 3 reasons
+whose count changed, green when it went down and red when it went up. Each
+mock under "Your mocks" says how many were lost and the top reason.
+
+- [ ] Pass
+
+## 97. Edit and delete
+
+1. Open a mock and click "Edit this mock". Change the name and remove a row
+   with its cross. Save.
+2. Click "Delete it", then "Keep it". Click "Delete it" again, then the dark
+   "Delete it".
+
+Expected: the edit form opens filled in, times shown as minutes (`2:30`).
+Saving goes back to the report, which says "Saved your changes." with no
+points. "Keep it" closes the question. Deleting goes back to Mock Doctor and
+the mock is gone from the list and the trend.
+
+- [ ] Pass
+
+## 98. Points twice a week and the badge
+
+1. In one week (Monday to Sunday), log three mocks.
+2. Log five mocks in total.
+
+Expected: the first two each earn +10 points. The third says "No points this
+time: logging a mock earns points twice a week". The fifth mock shows "New
+badge: Mock Doctor x5". Progress lists the points under "Mock Doctor".
+
+- [ ] Pass
+
+## 99. Mock Doctor on a phone
+
+1. At 375px wide, open Mock Doctor, a report and the logger.
+
+Expected: nothing runs off the side. In the report, the section by reason
+table turns on its side: reasons down the left, QA, DILR and VARC across.
+In the logger each question is a small block: section and minutes on top,
+the topic full width, then what happened and why.
+
+- [ ] Pass

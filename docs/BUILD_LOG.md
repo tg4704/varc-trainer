@@ -17,13 +17,13 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M12 Mock Doctor (MVP_PLAN §3.13): log a mock in under 3 minutes (a new mock form, then a
-quick row per lost question with section, topic, outcome and reason), a report on where the marks
-went, recommended skills with "practise now", a trend once there are 2 mocks, a sample report for
-guests. It sits in the profile menu. M11 is committed and pushed.
+**Now:** M13 Feedback, analytics and admin (MVP_PLAN §3.15, §3.21): a feedback tab on every page
+(rating, text, optional contact, with the page and skill attached), "Report a problem" on every
+rep, a one-time question after the third drill, the PostHog events, and the new admin pages
+(Items, Daily schedule, Sprints, Feedback inbox, Funnel; Discussion is already there). M12 is
+committed and pushed.
 
-**Next, in order:** M13 Feedback, analytics and admin, M14 Cleanup and launch prep. Then stop and
-ask before merging into main.
+**Next:** M14 Cleanup and launch prep. Then stop and ask before merging into main.
 
 Folded into the milestones above:
 
@@ -92,6 +92,12 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 14 Dec | M11 | A Sprint closes and pays out on the first visit after midnight, not on a timer | No scheduled job to run or monitor; the result is the same |
 | 14 Dec | M11 | People hidden from leaderboards are ranked but left off the Sprint list | Everyone else's place stays honest |
 | 14 Dec | M11 | The Sunday pop-out shows once per Sprint per browser tab | Once per page load would nag on every reload |
+| 14 Dec | M12 | Logging a mock and its lost questions is one form and one save, not a step-by-step wizard | Fewer clicks, and nothing half-saved |
+| 14 Dec | M12 | Changing a row's section changes the empty rows below it too | Logging the DILR questions after the QA ones then takes one change, not five |
+| 14 Dec | M12 | A question you didn't reach counts as "took too long" unless you pick another reason | That's nearly always why; every other row needs a reason |
+| 14 Dec | M12 | A calculation slip in DILR suggests DI quick calc and Fractions to percentages | The spec lists QA Mental Gym skills; DI calculation is the DILR version |
+| 14 Dec | M12 | The 5 suggested skills take at most 2 from one section while another section lost questions | Otherwise a DILR leak could be buried under QA suggestions |
+| 14 Dec | M12 | Mock points (+10, twice a week) stay if the mock is deleted, and the report says when the week's two are used up | The weekly cap already stops log-and-delete farming |
 
 ## Log
 
@@ -340,3 +346,34 @@ why the key holds):
   phone, and the answer lines doubled full stops.
 - Dev data: user 6 took the 13 Dec Sprint (15 marks, first of 1, 155 points), and a 6 Dec Sprint
   with four test entrants exists for looking at results. Neither reaches production.
+
+**M12 Mock Doctor** (built and committed 14 Dec, COMMIT, pushed to revamp):
+
+- **`/mocks`** (in the profile menu): your mocks, each with its series, date, percentile, how
+  many questions it cost and the top reason. From 2 mocks, "Across your mocks" shows a bar per
+  mock split by section and the reasons that went up or down since the one before. With no mocks
+  it explains itself and links to the sample. Guests get the sample report and a way to log in.
+- **Logging** (`/mocks/new`, and `/mocks/<number>/edit` for changes): series, name, date, any
+  scores and percentiles, then a row per lost question: section, topic, what happened, why, and
+  minutes (`2.5` or `2:30`). 5 rows to start, "Add a row" and "Add 5 rows", and Enter in the last
+  minutes box adds a row and moves to it. Errors name the row.
+- **The report** (`/mocks/<number>`): lost by outcome and time, a section by reason table, the 3
+  topics that leaked most, and up to 5 skills to practise with "Practise now". Edit and delete
+  (with a confirm) at the bottom. `/mocks/sample` shows a made-up mock's report to anyone.
+- **Points:** +10 a mock with a lost question, twice a week; the Mock Doctor x5 badge. Progress
+  lists Mock Doctor points, and the data download includes mocks.
+- The last stand-in page (`Placeholder.jsx`) is gone; every link in the app goes to a real page.
+- Tests: 487 unit tests and 97 API tests pass. New: `mockMath.test.js` (7 tests: every mapped
+  skill exists, checking the mock and its rows, the report, recommendations and the section cap,
+  the trend) and `tests/api/mocks.test.js` (5 tests: options and sample, the login lock, log, read,
+  edit and the trend, points twice a week, the badge, someone else's mock, delete, the export).
+- The trend's three section colours (green, amber, plum) passed the colour-blindness checks
+  against the paper and white.
+- Checked in the browser: logging a 12-question mock (a reason filled in for "didn't reach it",
+  empty rows following a section change, Enter adding a row, the time and name errors), the
+  report, editing (times shown back as minutes, removing a row), delete with its confirm, the
+  trend, the guest sample and login wall, and 375px for the report, logger and trend. Fixed on the
+  way: reasons read badly in sentences ("went on took too long"), the section table scrolled
+  sideways on a phone (it now turns on its side), and an edit showed a "no points" note.
+- Dev data: user 6 has 2 mocks (SimCAT 4 and AIMCAT 2612) for looking at the trend. Not in any
+  migration.

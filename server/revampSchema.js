@@ -254,6 +254,35 @@ async function createRevampTables(db) {
     )
   `);
   await db.exec("CREATE INDEX IF NOT EXISTS idx_sprint_entries_user ON sprint_entries(user_id)");
+
+  // §3.13: Mock Doctor. A mock someone took elsewhere (series, name, date,
+  // any scores), and one row per question they lost in it.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS mock_logs (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      series TEXT NOT NULL,
+      mock_name TEXT NOT NULL,
+      taken_on DATE NOT NULL,
+      scores_json JSONB NOT NULL DEFAULT '{}',
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_mock_logs_user ON mock_logs(user_id, taken_on)");
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS mock_log_items (
+      id BIGSERIAL PRIMARY KEY,
+      mock_log_id INTEGER NOT NULL REFERENCES mock_logs(id) ON DELETE CASCADE,
+      position SMALLINT NOT NULL,
+      section TEXT NOT NULL CHECK (section IN ('qa', 'dilr', 'varc')),
+      topic_key TEXT NOT NULL,
+      outcome TEXT NOT NULL CHECK (outcome IN ('wrong', 'skipped', 'unreached')),
+      reason TEXT NOT NULL,
+      time_sec INTEGER
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_mock_log_items_log ON mock_log_items(mock_log_id, position)");
 }
 
 module.exports = { createRevampTables };

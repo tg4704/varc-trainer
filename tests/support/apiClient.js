@@ -33,6 +33,7 @@ const api = {
   BASE_URL,
   get: (path, opts) => req("GET", path, opts),
   post: (path, opts) => req("POST", path, opts),
+  put: (path, opts) => req("PUT", path, opts),
   patch: (path, opts) => req("PATCH", path, opts),
   delete: (path, opts) => req("DELETE", path, opts),
 };

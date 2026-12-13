@@ -372,6 +372,7 @@ app.use("/api/progress", guestIpLimiter, require("./routes/progress"));
 app.use("/api/leaderboard", guestIpLimiter, require("./routes/leaderboard"));
 app.use("/api/discuss", guestIpLimiter, require("./routes/discuss"));
 app.use("/api/sprint", guestIpLimiter, require("./routes/sprint"));
+app.use("/api/mocks", guestIpLimiter, require("./routes/mocks"));
 
 // ── Serve React build in production ──────────────────────────────────────────
 // When Railway runs `npm run build` for the client, the output lands at client/dist/.

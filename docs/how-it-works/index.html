@@ -431,7 +431,7 @@ window.GRASPR = {
       cap: "which screen goes with which address",
       desc: [
         "The list of addresses in the app and the screen each one shows.",
-        "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, the daily pages, Progress, the Leaderboard, Profile, /sprint and /sprint/:id. /mocks is a placeholder until M12.",
+        "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, the daily pages, Progress, the Leaderboard, Profile, /sprint and /sprint/:id, and Mock Doctor's /mocks, /mocks/new, /mocks/sample, /mocks/:id and /mocks/:id/edit.",
         "Everything else, like /dashboard, /coach, /pricing, /profile and /admin, is the old app. It sits inside LegacyLayout with the old dark look until milestone M14 removes it.",
       ],
     },
@@ -575,6 +575,15 @@ window.GRASPR = {
       desc: [
         "/sprint: this week's Sprint (open, in progress, handed in, or when the next one opens), the rules, and past Sprints with your marks and place. Entering asks once more before the 20 minutes start.",
         "/sprint/<number> is the paper while it's on: numbers along the top grouped by section, the clock (worked out from the server's time), each question with Save and next, Clear it, Previous, Skip and Hand in. It reuses the answer widgets from drills, told to save instead of check. Once the Sprint closes the same address shows the results: your marks and place, each question marked with the working, and the leaderboard.",
+      ],
+    },
+    {
+      id: "mockpage", group: "screens", name: "MockPages.jsx", path: "client/src/screens/mocks/MockPages.jsx",
+      cap: "/mocks and the pages under it",
+      desc: [
+        "/mocks: your mocks and, from 2 mocks, a bar per mock split by section with the reasons that moved. Guests get the sample report instead, with a way to log in. /mocks/sample shows the sample to anyone.",
+        "/mocks/new and /mocks/:id/edit: one form, the mock (series, name, date, scores) then a row per lost question. Native dropdowns, so it's quick from the keyboard; Enter in the last minutes box adds a row, and a section change carries to the empty rows below.",
+        "/mocks/:id: the report, with a section by reason table (turned on its side on phones), the topics that leaked most, and skills to practise with a Practise now button. Edit and delete sit at the bottom.",
       ],
     },
     {
@@ -734,6 +743,15 @@ window.GRASPR = {
       ],
     },
     {
+      id: "r_mocks", group: "routes", name: "routes/mocks.js", path: "server/routes/mocks.js",
+      cap: "Mock Doctor",
+      desc: [
+        "GET /api/mocks/options (the series, topics, outcomes and reasons) and GET /api/mocks/sample are open to anyone.",
+        "Everything about your own mocks needs an account: GET /api/mocks (your list and the trend), POST to log one, GET /:id for its report, PUT to replace it, DELETE. Someone else's mock is a 404.",
+        "Logging a mock with a lost question adds +10 points, at most twice a week, and checks the Mock Doctor x5 badge.",
+      ],
+    },
+    {
       id: "r_board", group: "routes", name: "routes/leaderboard.js", path: "server/routes/leaderboard.js",
       cap: "three boards",
       desc: [
@@ -881,7 +899,7 @@ window.GRASPR = {
       desc: [
         "Adds rows to the points ledger: +1 for each right answer, up to 40 a day by Indian time, +5 for a level up, and +20 for reaching level 5 or mastering a bank skill.",
         "Since M5 it also adds +10 for finishing the Daily Three (+5 more if all three are right) and +30, +100 and +300 when a streak reaches 7, 30 and 100 days, once per run of the streak. Freezes and repairs are rows with minus points.",
-        "Rows are only ever added, and your balance is their sum. A Weekly Sprint adds its rows (reason sprint) when it closes; Mock Doctor will add rows too.",
+        "Rows are only ever added, and your balance is their sum. A Weekly Sprint adds its rows (reason sprint) when it closes, and Mock Doctor adds +10 (reason mock) for a logged mock, twice a week at most.",
       ],
     },
     {
@@ -918,6 +936,14 @@ window.GRASPR = {
       ],
     },
     {
+      id: "e_mocks", group: "engine", name: "mockMap.js, mockMath.js", path: "server/skills/mockMath.js",
+      cap: "Mock Doctor's lists and rules",
+      desc: [
+        "mockMap.js holds the lists: the 8 test series, the 20 topics in the picker with the skills each points to, the outcomes, and the reasons, some of which add skills of their own (a calculation slip adds Mental Gym skills, falling for a trap adds Spot the trap).",
+        "mockMath.js has the rules with no database, so they're unit tested: checking what was typed, the report on one mock (counts by outcome, section and reason, the top topics, time), the skills to practise (scored, at most 2 from one section while another lost questions), the trend across mocks, and the sample mock guests see.",
+      ],
+    },
+    {
       id: "e_daily", group: "engine", name: "daily.js", path: "server/skills/daily.js",
       cap: "picks the Daily Three",
       desc: [
@@ -937,7 +963,7 @@ window.GRASPR = {
       id: "badges", group: "engine", name: "badges.js", path: "server/skills/badges.js",
       cap: "who earned which badge",
       desc: [
-        "The badge list lives here in code: First rep, First daily, 7 to 365-day streaks, a perfect month, skill master for each skill, explorer for each section, First Sprint and Sprint top 10 (given when a Sprint closes), and the Mock Doctor badge for M12.",
+        "The badge list lives here in code: First rep, First daily, 7 to 365-day streaks, a perfect month, skill master for each skill, explorer for each section, First Sprint and Sprint top 10 (given when a Sprint closes), and Mock Doctor x5 for logging 5 mocks.",
         "award() is called after a drill answer or a daily answer, checks only the badges that could have changed, and records new ones in user_badges.",
       ],
     },
@@ -1056,6 +1082,14 @@ window.GRASPR = {
       desc: [
         "sprints: one row per Sunday, with its 12 questions (as references, like daily_challenges), when it opens and closes, and when it was finalized. sprint_entries: one row per person per Sprint, with when they started, their deadline, their saved answers, and after handing in their marks, counts, time and place.",
         "Entries go when their user is deleted.",
+      ],
+    },
+    {
+      id: "t_mocks", group: "newt", name: "mock_logs, mock_log_items", path: "tables: mock_logs, mock_log_items",
+      cap: "Mock Doctor",
+      desc: [
+        "mock_logs: one row per mock someone logged, with the series, name, date and any scores. mock_log_items: one row per question it cost them, with the section, topic, what happened, why, and the seconds spent if they gave it.",
+        "Both go when their user is deleted. Points earned stay in points_ledger.",
       ],
     },
     {
@@ -1187,6 +1221,13 @@ window.GRASPR = {
     ["sprintpage", "api", "sprintStart(), sprintAnswer(), sprintSubmit(), getSprintResults()"],
     ["habit", "api", "getSprintCurrent()"],
     ["paper", "sprintpage", "the ticket and pop-out link here"],
+    ["index", "r_mocks", "/api/mocks"],
+    ["r_mocks", "e_mocks", "check, report, recommend, trend"],
+    ["r_mocks", "t_mocks", "mocks and their questions"],
+    ["r_mocks", "t_points", "+10 a mock, twice a week"],
+    ["r_mocks", "t_badges", "Mock Doctor x5"],
+    ["mockpage", "api", "getMocks(), getMock(), createMock(), updateMock(), deleteMock()"],
+    ["paper", "mockpage", "the profile menu links Mock Doctor"],
     ["r_progress", "streaks", "summary(), loadDays()"],
     ["r_progress", "badges", "list()"],
     ["r_progress", "t_points", "points by week and reason"],

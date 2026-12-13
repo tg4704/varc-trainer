@@ -10,7 +10,7 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
                 tier, daily_goal, hide_from_leaderboards, created_at
@@ -55,6 +55,12 @@ router.get("/export", authenticate, async (req, res, next) => {
          FROM sprint_entries e JOIN sprints s ON s.id = e.sprint_id WHERE e.user_id = $1 ORDER BY e.id`,
         [userId]
       ),
+      db.all("SELECT id, series, mock_name, taken_on::text AS taken_on, scores_json, created_at, updated_at FROM mock_logs WHERE user_id = $1 ORDER BY id", [userId]),
+      db.all(
+        `SELECT i.mock_log_id, i.position, i.section, i.topic_key, i.outcome, i.reason, i.time_sec
+         FROM mock_log_items i JOIN mock_logs m ON m.id = i.mock_log_id WHERE m.user_id = $1 ORDER BY i.mock_log_id, i.position`,
+        [userId]
+      ),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -76,6 +82,7 @@ router.get("/export", authenticate, async (req, res, next) => {
       discussionPosts: posts,
       reportsMade: reports,
       sprintEntries,
+      mocks: mockLogs.map((m) => ({ ...m, lostQuestions: mockItems.filter((i) => i.mock_log_id === m.id) })),
     });
   } catch (e) { next(e); }
 });

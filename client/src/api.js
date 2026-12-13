@@ -123,6 +123,25 @@ export function sprintSubmit(id) {
 export function getSprintResults(id) {
   return request(`/api/sprint/${id}/results`);
 }
+// ── Mock Doctor (M12) ──
+export function getMockSample() {
+  return request("/api/mocks/sample");
+}
+export function getMocks() {
+  return request("/api/mocks");
+}
+export function getMock(id) {
+  return request(`/api/mocks/${encodeURIComponent(id)}`);
+}
+export function createMock(body) {
+  return request("/api/mocks", { method: "POST", body: JSON.stringify(body) });
+}
+export function updateMock(id, body) {
+  return request(`/api/mocks/${encodeURIComponent(id)}`, { method: "PUT", body: JSON.stringify(body) });
+}
+export function deleteMock(id) {
+  return request(`/api/mocks/${encodeURIComponent(id)}`, { method: "DELETE" });
+}
 // ── Discussion under each daily (M10) ──
 export function getDiscussion(date) {
   return request(`/api/discuss/${date}`);

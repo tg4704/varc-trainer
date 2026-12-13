@@ -53,6 +53,18 @@ const WALLS = {
     back: { to: "/sprint", label: "the Sprint" },
     then: "/sprint",
   },
+  mocks: {
+    h: "Log in to use Mock Doctor",
+    p: "Your mocks are kept in your account, so they're there on any device. It's free.",
+    peek: () => (
+      <>
+        <p className="p-peek__n"><span>Mock Doctor</span><span>Sample report</span></p>
+        <p className="p-peek__q">15 questions lost. Most went on taking too long (5) and calculation slips (3).</p>
+      </>
+    ),
+    back: { to: "/mocks", label: "Mock Doctor" },
+    then: "/mocks",
+  },
   login: {
     h: "Log in or sign up",
     p: "It's the same step either way. If you're new, logging in for the first time sets up your account.",

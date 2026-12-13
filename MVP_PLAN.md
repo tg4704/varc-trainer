@@ -1147,7 +1147,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M9 Progress + leaderboard | ✅ 2026-12-13 (6718cc5) | **The profile chip is a menu** (Progress, Leaderboard, Mock Doctor, Profile, Log out; guests get "Log in or sign up" first). **`/progress`** (`GET /api/progress`): four totals, the 3 biggest leaks, the skill map by section and topic with a status per skill (not started, building, solid, exam-ready) and a status filter, a 26-week streak calendar, points by week and by reason, badges earned and to earn. Guests see their own. **`/leaderboard`** (`GET /api/leaderboard`): this week, all time and streaks, top 50 plus your rank, usernames only, cached a minute. **Paper `/profile`**: username, the hide-me switch (`PATCH /api/me/settings`), download data, log out, delete account. The old dark Profile route is gone. `/mocks` shows a placeholder until M12. The data export gained daily answers, streak days and badges. Rules in `progressMath.js` and `boardMath.js`, unit tested; 7 API tests. Manual tests 67 to 74. |
 | M10 Discussion | ✅ 2026-12-13 (3f0e1be) | **`/daily/:date/discuss`** (and `/daily/today/discuss`): one thread per daily, plain text up to 1,000 characters, replies one level deep, an optional tag for which question a post is about, filter chips, delete your own. **Spoiler guard:** logged in only; today's opens once you've done all three, past days' are open to anyone logged in. **Reports** (4 reasons, one per person) hide a post at 3; the author still sees it. **10 posts an hour.** A Discussion box on every day's page and "See what others said" after the third answer. **Admin, then Discussion:** reported, hidden, deleted and all, with who reported and why; delete keeps the text, restore clears the reports. API: `/api/discuss`, `/api/admin/discussion`. Tables `discussion_posts`, `post_reports`. The data export includes your posts and reports. Rules in `discussMath.js`, unit tested; 8 API tests. Manual tests 75 to 82. |
 | M11 Weekly Sprint | ✅ 2026-12-14 (89548fc) | **`/sprint`**: this week's Sprint, when the next opens, the rules, past Sprints with your marks. **`/sprint/:id`**: the paper (12 questions with a palette grouped by section, a 20-minute clock from the server's time, save and next, clear, jump, resume after a reload, hand in or auto hand-in at 0:00), then results once it closes (marks, place, right/wrong/blank, time, points; each question with your mark, share right, and the full question marked with the working; the Sprint leaderboard). **Composition** per §3.12/§7: QA 2 Mental Gym at L4/5 + 2 shortcuts, DILR 2 puzzles + Venn/min-max + DI calc, VARC main point + inference + jumble + near-synonym; hard bank items first; never a question from a daily or an earlier Sprint, and the daily now skips Sprint questions. **Finalize** after the close (one transaction, runs once): hand in open entries, rank, points 15/40/100, First Sprint and Sprint top 10 badges. Today panel ticket and Sunday pop-out use real data; `demo.js` deleted. Progress shows Sprint points. API `/api/sprint`; tables `sprints`, `sprint_entries`; export includes entries. `npm run sprint:dev open/close/drop` makes a practice Sprint on any day. Rules in `sprintMath.js` (5 unit tests); 5 API tests. Manual tests 83 to 91. |
-| M12 Mock Doctor | ⬜ | |
+| M12 Mock Doctor | ✅ 2026-12-14 (COMMIT) | **`/mocks`**: your mocks (name, series, date, percentile, lost count, top reason) and, from 2 mocks, the trend (a bar per mock split by section, and the reasons that moved since the one before); guests get a full sample report. **`/mocks/new`** and **`/mocks/:id/edit`**: series, name, date, optional scores and percentiles, then a row per lost question (section, topic, outcome, reason, minutes); 5 rows to start, add 1 or 5, Enter in the last minutes box adds a row; a section change carries to the empty rows below; "didn't reach it" defaults to "took too long". **`/mocks/:id`**: lost count by outcome and time, the section × reason table (on its side on phones), top 3 leaking topics with reasons, up to 5 recommended skills with "Practise now" (topic map plus reason add-ons from §3.13, at most 2 per section while another section lost questions); edit and delete. **`/mocks/sample`** for anyone. +10 points per mock with a lost question, twice a week; Mock Doctor x5 badge. Progress shows Mock Doctor points; the export includes mocks. API `/api/mocks`; tables `mock_logs`, `mock_log_items`; lists in `mockMap.js`, rules in `mockMath.js` (7 unit tests); 5 API tests. `Placeholder.jsx` deleted. Manual tests 92 to 99. |
 | M13 Feedback + analytics + admin | ⬜ | |
 | M14 Cleanup + launch | ⬜ | |
 | R1 Review round | ⬜ | |
@@ -1502,3 +1502,29 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
     testing on a weekday. It refuses to run with `NODE_ENV=production`.
   - The dev server (nodemon) now only watches `server/`. It used to restart whenever any file
     changed, tests included, which was the cause of the "every test failed once" blip in M10.
+- 2026-12-14: M12 Mock Doctor, calls made during the build (the user reviews these at the end):
+  - **No guest mocks.** Logging needs an account, as §3.13 says; a guest sees the sample, and
+    `/mocks/new` sends them to a "Log in to use Mock Doctor" wall that comes back to `/mocks`.
+  - **One page per step**, not a wizard: the mock and its rows are one form, so a mock is one save.
+    Rows are native dropdowns (fast with a keyboard: type a letter to jump), Tab moves along a row
+    and Enter in the minutes box goes to the next row or adds one.
+  - **A section change carries down** to the empty rows below, so the DILR rows after the QA ones
+    need one change, not five.
+  - **"Didn't reach it" means "took too long"** unless you pick another reason; every other row
+    needs a reason.
+  - **Minutes** are typed as `2.5` or `2:30` and stored as seconds. Optional.
+  - **Topic labels** are the §3.13 picker in plain words; the last VARC one is "Vocab and fill in
+    the blank".
+  - **A calculation slip in DILR** adds DI quick calc and Fractions to percentages (the spec says
+    QA Mental Gym skills; DI calculation is the DILR version of that).
+  - **Recommendations** are scored: each lost question votes for its topic's skills (the first
+    listed counts most) and for any skills its reason adds. At most 2 of the 5 come from one
+    section while another section lost questions, so a DILR leak isn't buried under QA ones.
+  - **Points:** +10 for a mock with at least one lost question, at most 2 a week (Monday to Sunday
+    IST), never twice for the same mock, and kept if the mock is deleted. The report says when the
+    week's two are used up.
+  - **Editing** replaces the mock's rows in one go. No edit history.
+  - **The trend** starts at 2 mocks: lost questions per mock split by section (colours checked
+    for colour blindness against the paper), and up to 3 reasons whose count changed since the
+    mock before.
+  - **At most 300 mocks** per person and 120 rows per mock, as a guard against scripts.

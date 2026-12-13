@@ -23,7 +23,7 @@
 
 const META = {
   updated: "2026-12-14",
-  status: "M0 to M11 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress, the Leaderboard and Profile. Each day's set has a discussion. Every Sunday the Weekly Sprint runs: 12 questions, 20 minutes, CAT marking, with results and a leaderboard at midnight. Next is M12, Mock Doctor. graspr.in still runs from main.",
+  status: "M0 to M12 are done and pushed to the revamp branch. QA has the Mental Gym, the shortcut tricks, Spot the trick and a formula sheet. DILR has eight puzzle skills made fresh each time and Set selection. VARC has all 14 skills, from main point and inference to jumbles and vocab cloze, with about 650 written questions. The Daily Three, streaks, freezes, repairs, points and badges work, for guests and signed-in users. The menu under your initial opens Progress, the Leaderboard and Profile. Each day's set has a discussion. Every Sunday the Weekly Sprint runs: 12 questions, 20 minutes, CAT marking, with results and a leaderboard at midnight. Mock Doctor turns a mock's lost questions into a report on where the marks went and which skills to practise. Next is M13: feedback, analytics and admin. graspr.in still runs from main.",
 };
 
 // status: "done", "doing" or "todo". doneWhen comes from MVP_PLAN.md §8.
@@ -41,8 +41,8 @@ const MILESTONES = [
   { id: "M9", name: "Progress and leaderboard", status: "done", date: "2026-12-13", doneWhen: "The skill map shows real stats; three leaderboard tabs work; the hide-me switch works." },
   { id: "M10", name: "Discussion on the daily", status: "done", date: "2026-12-13", doneWhen: "Post, reply, report, auto-hide and admin delete all work, and the spoiler guard holds." },
   { id: "M11", name: "Weekly Sprint", status: "done", date: "2026-12-14", doneWhen: "A full Sunday runs: enter, 20-minute timer, submit, results at close, points." },
-  { id: "M12", name: "Mock Doctor", status: "doing", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
-  { id: "M13", name: "Feedback, analytics and admin", status: "todo", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
+  { id: "M12", name: "Mock Doctor", status: "done", date: "2026-12-14", doneWhen: "Log a mock in under 3 minutes; report, recommendations, and a trend after 2 mocks." },
+  { id: "M13", name: "Feedback, analytics and admin", status: "doing", doneWhen: "Feedback reaches the admin inbox and the funnel numbers show." },
   { id: "M14", name: "Cleanup and launch", status: "todo", doneWhen: "Live on graspr.in, with old URLs sent to the closest new page." },
   { id: "R1", name: "Review round", status: "todo", doneWhen: "A written list of what to change, ranked." },
 ];
@@ -314,12 +314,16 @@ const ITEMS = [
   { id: "you-m11-sets", list: "you", m: "M11", kind: "check", later: "Once Sprints run", title: "Look over each week's Sprint", detail: "Sprints are built automatically and admins can edit them. The plan lists you for this.", link: PLAN, ref: "MVP_PLAN §9" },
 
   // ── M12 Mock Doctor ──────────────────────────────────────────────────
-  { id: "m12-tables", list: "next", m: "M12", title: "Mock tables", detail: "mock_logs and mock_log_items.", link: PLAN, ref: "MVP_PLAN §3.13" },
-  { id: "m12-new", list: "next", m: "M12", title: "New mock form", detail: "Test series, mock name, date, and optional section scores and percentiles." },
-  { id: "m12-rows", list: "next", m: "M12", title: "Quick loss logger", detail: "Section, topic, outcome and reason on each row, works from the keyboard, add 5 rows at once." },
-  { id: "m12-report", list: "next", m: "M12", title: "The report", detail: "Losses by section and reason, and the top 3 leaking topics." },
-  { id: "m12-recommend", list: "next", m: "M12", title: "Recommended skills", detail: "From the topic-to-skill map, each with a \"practise now\" button." },
-  { id: "m12-trend", list: "next", m: "M12", title: "Trend view", detail: "Shows once there are 2 or more mocks." },
+  { id: "m12-tables", list: "built", m: "M12", title: "Mock tables", detail: "mock_logs (series, name, date, scores) and mock_log_items (one row per lost question).", date: "2026-12-14", commit: "COMMIT", link: PLAN, ref: "MVP_PLAN §3.13" },
+  { id: "m12-new", list: "built", m: "M12", title: "Log a mock", detail: "Series, name, date and optional scores and percentiles, then the lost questions, all on one page. The series you used last is picked for you.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-rows", list: "built", m: "M12", title: "Quick rows", detail: "Section, topic, what happened, why and minutes. 5 rows to start, add 1 or 5, Enter in the last minutes box adds one. A section change carries to the empty rows below; not reached means took too long.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-report", list: "built", m: "M12", title: "The report", detail: "Lost questions by outcome and time, a section by reason table (on its side on phones), and the 3 topics that leaked most, with why.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-recommend", list: "built", m: "M12", title: "Skills to practise", detail: "Up to 5, from the topic map and the reasons, never more than 2 from one section while another lost questions. Each has Practise now.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-trend", list: "built", m: "M12", title: "Across your mocks", detail: "From 2 mocks: a bar per mock split by section, and the reasons that went up or down since the one before.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-sample", list: "built", m: "M12", title: "Sample report for guests", detail: "A made-up mock run through the same report, on /mocks for guests and /mocks/sample for anyone. Logging your own needs an account.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-points", list: "built", m: "M12", title: "Points and the badge", detail: "+10 for a mock with a lost question, twice a week at most. Mock Doctor x5 for 5 mocks. Progress shows the points; the data download includes mocks.", date: "2026-12-14", commit: "COMMIT" },
+  { id: "m12-tests", list: "built", m: "M12", title: "Tests for M12", detail: "7 unit tests for checking input, the report, recommendations and the trend; 5 API tests for a whole cycle. Manual tests 92 to 99.", date: "2026-12-14", commit: "COMMIT", link: TESTS, ref: "TESTING.md tests 92 to 99" },
+  { id: "you-test-92", list: "you", m: "M12", kind: "test", title: "Tests 92 to 99: Mock Doctor", detail: "Log a real mock you took: how long it takes, whether the report matches what you felt went wrong, and whether the skills it suggests are the ones you'd pick.", link: TESTS, ref: "TESTING.md tests 92 to 99" },
   { id: "m12-sample", list: "next", m: "M12", title: "Sample report for guests", detail: "Mock Doctor itself needs login." },
   { id: "you-m12-place", list: "you", m: "M12", kind: "decide", title: "Where Mock Doctor goes", detail: "It came out of the top bar on 5 Dec and has no home yet. Needed before M12 is built.", link: PLAN, ref: "MVP_PLAN §3.13" },
 
