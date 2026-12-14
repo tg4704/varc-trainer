@@ -128,6 +128,7 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 14 Dec | M14 | The old fonts stay loaded | The admin pages still use them |
 | 14 Dec | M14 | Privacy names Cloudflare and Sentry and drops OpenRouter | They're in use and the old policy missed them; the new app makes no AI calls |
 | 14 Dec | M14 | The link-preview image has no logo yet | It gets the mark you pick |
+| 14 Dec | M14 | zod 3 → 4 and openai 4 → 6 to clear CI's dependency audit | New high advisories had failed the audit job since M12. No openai 4 or 5 release accepts the fixed zod, and nothing mounted loads openai now. All suites pass on the new versions |
 
 ## Log
 
@@ -492,5 +493,10 @@ why the key holds):
   login page's terms line, the what's new strip and hiding it, the admin user page and list.
 - On the way: the dev servers had been stopped by the app while the session was paused, and were
   restarted. The e2e smoke test can fail straight after the API suite because the suite uses up
-  the sign-up rate limit; it passes a minute later (noted in TESTING.md).
+  the sign-up rate limit; it passes a minute later (noted in TESTING.md).- **CI's audit job had been failing since M12** (the tests themselves passed): new advisories
+  for zod, compression, body-parser, proxy-addr and others. `npm audit fix` took the patch
+  releases; zod went from 3 to 4 (the fix isn't in 3.x) and openai from 4 to 6 (the first major
+  that accepts zod 4; only `server/ai/provider.js` uses it, and nothing mounted loads that file).
+  The schemas behave the same: unit 496, API 87 and e2e 3 pass on the new versions, and the
+  server audit is clear at "high" (26 moderate remain, all below CI's bar).
 
