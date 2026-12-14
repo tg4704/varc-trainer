@@ -1,5 +1,5 @@
-// Admin CRUD for the "important updates" bulletins shown on the logged-in
-// homepage. New bulletins are active by default; toggling active/inactive
+// Admin CRUD for the bulletins shown in the "what's new" strip on the home
+// page (the newest active one, to everyone, guests too). New bulletins are active by default; toggling active/inactive
 // keeps history instead of deleting it - Delete is a separate, permanent action.
 import { useEffect, useState } from "react";
 import { admin } from "../../api.js";
@@ -103,8 +103,7 @@ export default function AdminBulletins() {
       <div>
         <h1 className="text-xl font-bold text-foreground">Bulletins</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Post "important updates" shown in a box on the logged-in homepage. Up to the 5 most recent
-          active bulletins are shown, newest first.
+          Post news for the "what's new" strip on the home page. Everyone sees the newest active one, guests too, until they hide it.
         </p>
       </div>
 

@@ -58,7 +58,7 @@ function Username() {
   return (
     <section className="p-prof__sec" aria-labelledby="u-h">
       <h2 className="p-pg__h2" id="u-h">Username</h2>
-      <p className="p-pg__lede">It's the only thing other people see, on the leaderboards and, later, in the discussion under each daily.</p>
+      <p className="p-pg__lede">It's the only thing other people see, on the leaderboards and in the discussion under each daily.</p>
       <form className="p-prof__row" onSubmit={save}>
         <label className="sr-only" htmlFor="username">Username</label>
         <input

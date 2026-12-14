@@ -64,11 +64,16 @@ router.get("/users", async (req, res, next) => {
          (SELECT COALESCE(SUM(a.is_correct), 0)
             FROM attempts a JOIN sessions s ON s.id = a.session_id
             WHERE s.user_id = u.id AND a.skipped = 0) AS correct,
+         -- the skill gym: answers, how many right, points
+         (SELECT COUNT(*) FROM reps WHERE user_id = u.id)::int AS reps,
+         (SELECT COUNT(*) FROM reps WHERE user_id = u.id AND is_correct)::int AS "repsRight",
+         (SELECT COALESCE(SUM(delta), 0) FROM points_ledger WHERE user_id = u.id)::int AS points,
          -- Widest honest signal of activity: last app open (users.last_seen_at,
-         -- stamped by GET /auth/me) OR the newest Drills / Coach session. The
-         -- old version was sessions-only, so Coach-only users read as blank.
+         -- stamped by GET /auth/me), the newest answer, or the old app's newest
+         -- Drills / Coach session.
          GREATEST(
            u.last_seen_at,
+           (SELECT MAX(created_at) FROM reps WHERE user_id = u.id),
            (SELECT MAX(created_at) FROM sessions WHERE user_id = u.id),
            (SELECT MAX(created_at) FROM coach_sessions WHERE user_id = u.id)
          ) AS "lastActivity"
@@ -88,11 +93,16 @@ router.get("/users", async (req, res, next) => {
          (SELECT COALESCE(SUM(a.is_correct), 0)
             FROM attempts a JOIN sessions s ON s.id = a.session_id
             WHERE s.user_id = u.id AND a.skipped = 0) AS correct,
+         -- the skill gym: answers, how many right, points
+         (SELECT COUNT(*) FROM reps WHERE user_id = u.id)::int AS reps,
+         (SELECT COUNT(*) FROM reps WHERE user_id = u.id AND is_correct)::int AS "repsRight",
+         (SELECT COALESCE(SUM(delta), 0) FROM points_ledger WHERE user_id = u.id)::int AS points,
          -- Widest honest signal of activity: last app open (users.last_seen_at,
-         -- stamped by GET /auth/me) OR the newest Drills / Coach session. The
-         -- old version was sessions-only, so Coach-only users read as blank.
+         -- stamped by GET /auth/me), the newest answer, or the old app's newest
+         -- Drills / Coach session.
          GREATEST(
            u.last_seen_at,
+           (SELECT MAX(created_at) FROM reps WHERE user_id = u.id),
            (SELECT MAX(created_at) FROM sessions WHERE user_id = u.id),
            (SELECT MAX(created_at) FROM coach_sessions WHERE user_id = u.id)
          ) AS "lastActivity"
@@ -366,19 +376,54 @@ router.delete("/users/:id/data", async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-// ── GET /api/admin/users/:id/dashboard ─────────────────────────────────────
-// Read-only impersonation: returns the same shape as /api/dashboard but for the
-// target user. Reuses the public dashboard logic by calling its handler.
-router.get("/users/:id/dashboard", async (req, res, next) => {
+// ── GET /api/admin/users/:id/gym ───────────────────────────────────────────
+// What a student has done in the skill gym, read-only. The streak is worked
+// out from their days without settling freezes, so looking never changes it.
+router.get("/users/:id/gym", async (req, res, next) => {
   try {
     const userId = parseInt(req.params.id, 10);
     if (!userId) return res.status(400).json({ error: "invalid user id" });
-    // Spoof req.userId for the dashboard handler call. We require the user to exist first.
     const user = await db.get("SELECT id FROM users WHERE id = $1", [userId]);
     if (!user) return res.status(404).json({ error: "user not found" });
-    req.userId = userId;
-    req.adminImpersonating = true;
-    return require("./dashboard").handle(req, res, next);
+    const owner = { kind: "user", userId };
+    const streaks = require("../skills/streaks");
+    const { SKILLS } = require("../skills/registry");
+    const names = new Map(SKILLS.map((s) => [s.id, s.name]));
+    const [days, reps, bySkill, points, counts] = await Promise.all([
+      streaks.loadDays(owner),
+      db.get(
+        `SELECT COUNT(*)::int AS reps, COUNT(*) FILTER (WHERE is_correct)::int AS "right",
+                MAX(created_at) AS "lastAt", COUNT(DISTINCT skill_id)::int AS skills
+         FROM reps WHERE user_id = $1`,
+        [userId]
+      ),
+      db.all(
+        `SELECT r.skill_id AS "skillId", COUNT(*)::int AS reps, COUNT(*) FILTER (WHERE r.is_correct)::int AS "right",
+                MAX(us.level) AS level
+         FROM reps r LEFT JOIN user_skills us ON us.user_id = r.user_id AND us.skill_id = r.skill_id
+         WHERE r.user_id = $1 GROUP BY r.skill_id ORDER BY COUNT(*) DESC LIMIT 12`,
+        [userId]
+      ),
+      db.get("SELECT COALESCE(SUM(delta), 0)::int AS balance FROM points_ledger WHERE user_id = $1", [userId]),
+      db.get(
+        `SELECT (SELECT COUNT(*) FROM daily_completions WHERE user_id = $1)::int AS dailies,
+                (SELECT COUNT(*) FROM sprint_entries WHERE user_id = $1)::int AS sprints,
+                (SELECT COUNT(*) FROM mock_logs WHERE user_id = $1)::int AS mocks,
+                (SELECT COUNT(*) FROM discussion_posts WHERE user_id = $1)::int AS posts,
+                (SELECT COUNT(*) FROM feedback WHERE user_id = $1)::int AS feedback,
+                (SELECT COUNT(*) FROM item_flags WHERE user_id = $1)::int AS reports,
+                (SELECT COUNT(*) FROM user_badges WHERE user_id = $1)::int AS badges`,
+        [userId]
+      ),
+    ]);
+    const streak = streaks.compute(days, streaks.istToday());
+    res.json({
+      streak: { current: streak.current, longest: streak.longest },
+      points: points.balance,
+      reps,
+      skills: bySkill.map((r) => ({ ...r, name: names.get(r.skillId) || r.skillId })),
+      ...counts,
+    });
   } catch (e) { next(e); }
 });
 

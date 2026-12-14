@@ -1,23 +1,22 @@
-// Shared layout for /privacy and /terms - plain, readable long-form text,
-// consistent with the rest of the dark editorial theme but deliberately
-// undecorated (this is a document, not a marketing page).
+// Shared layout for /privacy, /terms and /cookies in the paper style: plain
+// long-form text, a readable measure, nothing decorative.
 export function LegalDoc({ title, updated, children }) {
   return (
-    <div className="mx-auto max-w-[720px] px-7 py-16">
-      <h1 className="display text-[34px] leading-tight">{title}</h1>
-      <p className="mt-2 text-[13px] dim">Last updated {updated}</p>
-      <div className="mt-10 flex flex-col gap-7 text-[14.5px] leading-relaxed text-foreground/90">
-        {children}
-      </div>
+    <div className="p-pg p-legal">
+      <header className="p-pg__head">
+        <h1 className="p-pg__t">{title}</h1>
+        <p className="p-pg__sub">Last updated {updated}</p>
+      </header>
+      <div className="p-legal__body">{children}</div>
     </div>
   );
 }
 
 export function Section({ title, children }) {
   return (
-    <section className="flex flex-col gap-2.5">
-      <h2 className="text-[17px] font-semibold text-foreground">{title}</h2>
-      <div className="flex flex-col gap-2.5 muted">{children}</div>
+    <section className="p-legal__sec">
+      <h2 className="p-pg__h2">{title}</h2>
+      {children}
     </section>
   );
 }

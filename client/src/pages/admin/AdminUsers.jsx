@@ -14,30 +14,6 @@ function fmtDate(s) {
   return new Date(s).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "2-digit" });
 }
 
-const TIER_LABELS = {
-  free: "Skimmer",
-  inference: "Inference",
-  ninetyninth: "99th",
-  topper: "Topper",
-};
-
-// A tier whose expiry has passed is NOT the plan the user actually has - the
-// server collapses it to free at request time (effectiveTierKey). Showing the
-// stale users.tier value here would make an admin think someone still has
-// Topper when they were downgraded weeks ago, so we apply the same rule.
-function planFor(u) {
-  const key = u.tier || "free";
-  const expired = u.tierExpiresAt && new Date(u.tierExpiresAt) < new Date();
-  if (key === "free" || expired) {
-    return { label: TIER_LABELS.free, paid: false, note: expired ? `expired ${fmtDate(u.tierExpiresAt)}` : null };
-  }
-  return {
-    label: TIER_LABELS[key] || key,
-    paid: true,
-    note: u.tierExpiresAt ? `till ${fmtDate(u.tierExpiresAt)}` : null,
-  };
-}
-
 export default function AdminUsers() {
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -84,10 +60,9 @@ export default function AdminUsers() {
               <th className="text-left font-medium px-3 py-2">Username</th>
               <th className="text-left font-medium px-3 py-2 hidden md:table-cell">Email</th>
               <th className="text-left font-medium px-3 py-2">Role</th>
-              <th className="text-left font-medium px-3 py-2">Plan</th>
-              <th className="text-right font-medium px-2 py-2" title="Sessions">Sess.</th>
-              <th className="text-right font-medium px-2 py-2" title="Attempts">Att.</th>
-              <th className="text-right font-medium px-2 py-2 hidden xl:table-cell" title="Correct answers">Corr.</th>
+              <th className="text-right font-medium px-2 py-2">Answers</th>
+              <th className="text-right font-medium px-2 py-2">Right</th>
+              <th className="text-right font-medium px-2 py-2 hidden xl:table-cell">Points</th>
               <th className="text-left font-medium px-3 py-2 hidden md:table-cell whitespace-nowrap">Joined</th>
               <th className="text-left font-medium px-3 py-2 hidden lg:table-cell whitespace-nowrap">Last active</th>
               {/* Pinned to the right edge: the actions are the point of the
@@ -98,7 +73,7 @@ export default function AdminUsers() {
           </thead>
           <tbody>
             {data?.users?.length === 0 && (
-              <tr><td colSpan={10} className="text-center text-muted-foreground py-6">No users</td></tr>
+              <tr><td colSpan={9} className="text-center text-muted-foreground py-6">No users</td></tr>
             )}
             {data?.users?.map((u) => (
               <tr key={u.id} className="border-t border-border">
@@ -111,22 +86,9 @@ export default function AdminUsers() {
                     ? <Badge variant="default">admin</Badge>
                     : <Badge variant="secondary">user</Badge>}
                 </td>
-                <td className="px-3 py-2">
-                  {(() => {
-                    const plan = planFor(u);
-                    return (
-                      <div className="flex flex-col leading-tight">
-                        <span className={plan.paid ? "font-medium text-foreground" : "text-muted-foreground"}>
-                          {plan.label}
-                        </span>
-                        {plan.note && <span className="text-[11px] text-muted-foreground">{plan.note}</span>}
-                      </div>
-                    );
-                  })()}
-                </td>
-                <td className="px-2 py-2 text-right tabular-nums">{u.sessions}</td>
-                <td className="px-2 py-2 text-right tabular-nums">{u.attempts}</td>
-                <td className="px-2 py-2 text-right tabular-nums hidden xl:table-cell">{u.correct}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{u.reps}</td>
+                <td className="px-2 py-2 text-right tabular-nums">{u.reps ? `${Math.round((u.repsRight / u.reps) * 100)}%` : ""}</td>
+                <td className="px-2 py-2 text-right tabular-nums hidden xl:table-cell">{u.points}</td>
                 <td className="px-3 py-2 hidden md:table-cell whitespace-nowrap text-muted-foreground">{fmtDate(u.created_at)}</td>
                 <td className="px-3 py-2 hidden lg:table-cell whitespace-nowrap text-muted-foreground">{fmtDate(u.lastActivity)}</td>
                 <td className="sticky right-0 bg-card px-3 py-2 text-right">

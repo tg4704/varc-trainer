@@ -24,12 +24,8 @@ const { ownerWhere } = require("../lib/owner");
 // skills under "varc:" keys, and Spot the trap built from the Drills
 // questions under "trap:" keys, which follows the questions table (a
 // question switched off there switches its trap item off here).
-const { items: trickItems } = require("./tricks");
-const { setItems } = require("./dilr/sets/items");
-const { varcItems, trapItems } = require("./varc/items");
-
-const codeItems = () => [...trickItems(), ...setItems(), ...varcItems()];
-const SEEDED_SKILLS = new Set([...codeItems().map((i) => i.skill_id), "varc-trap"]);
+const { trapItems } = require("./varc/items");
+const { codeItems, SEEDED_SKILLS } = require("./seeded");
 
 // Rows under these seed-key prefixes are switched on only while the code
 // (or, for trap:, the questions table) still makes them.

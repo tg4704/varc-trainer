@@ -433,7 +433,8 @@ window.GRASPR = {
         "The list of addresses in the app and the screen each one shows.",
         "The new paper screens sit inside PaperLayout: /, /qa, /dilr, /varc, /practice/:skill, /drill/:skill, /drill/:skill/result, /login, /oauth-callback, the daily pages, Progress, the Leaderboard, Profile, /sprint and /sprint/:id, and Mock Doctor's /mocks, /mocks/new, /mocks/sample, /mocks/:id and /mocks/:id/edit.",
         "The admin lives at /admin in the old dark look. Its \"Skill gym\" pages run the new app: /admin/feedback, /admin/reports, /admin/funnel, /admin/items, /admin/daily and /admin/sprints.",
-        "Everything else, like /dashboard, /coach, /pricing and /admin, is the old app. It sits inside LegacyLayout with the old dark look until milestone M14 removes it.",
+        "/privacy, /terms, /cookies and the 404 sit inside PaperLayout too. The admin sits inside a small AdminShell with its own bar.",
+        "OLD_ROUTES sends the old app's addresses to the closest new page: /dashboard and /results to /progress, /coach to /varc, the old sign-up and password pages to /login, /pricing home. The server sends the same redirects as 301s (lib/oldRoutes.js); a unit test keeps the two lists the same.",
       ],
     },
     {
@@ -447,11 +448,11 @@ window.GRASPR = {
       ],
     },
     {
-      id: "legacy", group: "shell", name: "pages/", path: "client/src/pages/", tag: "old app",
-      cap: "the old app, until M14",
+      id: "legacy", group: "shell", name: "pages/", path: "client/src/pages/",
+      cap: "legal pages, the 404 and the admin",
       desc: [
-        "The app from before the revamp: dashboard, Coach, pricing, profile, admin and the rest. These pages render inside LegacyLayout and keep working until M14 replaces them.",
-        "The paper app links into one of them: the menu's Admin item, for admins, opens /admin, which keeps the old dark look.",
+        "Since M14 this folder holds only Privacy, Terms, Cookies (sharing LegalDoc.jsx), NotFound, and admin/. The old app's pages and components were deleted.",
+        "The legal pages and the 404 use the paper style. The admin keeps the old dark look; the menu's Admin item, for admins, opens it.",
       ],
     },
 
@@ -677,7 +678,9 @@ window.GRASPR = {
       cap: "the front door",
       desc: [
         "Starts the server and decides which file handles each address. It adds security headers, compresses replies, trusts one proxy hop (Cloudflare) and puts a rate limit on every /api call.",
-        "It mounts the route files: /api/auth, /api/skills, /api/drill and /api/account, plus the old app's routes. /api/skills and /api/drill get an extra limit per network because guests use them. In production it also serves the built React app.",
+        "It mounts the route files: /api/auth, /api/skills, /api/drill, /api/account and the rest of the skill gym, plus /api/admin and /api/bulletins. The old app's routes were deleted in M14 and billing is unmounted (its code is kept). /api/skills and /api/drill get an extra limit per network because guests use them.",
+        "In production it also serves the built React app. Before that it answers /sitemap.xml (lib/sitemap.js) and sends old addresses a 301 to the closest new page (lib/oldRoutes.js).",
+        "At start it runs two daily sweeps: the admin trash, and guests unseen for 60 days (lib/guestSweep.js).",
       ],
     },
     {
@@ -812,6 +815,22 @@ window.GRASPR = {
       desc: [
         "Runs first on the skill and drill routes and works out who is asking. A valid sign-in token means a user. Without one, a well-formed X-Guest-Id header means a guest. A token that doesn't check out gets a 401.",
         "A guest's row in the guests table is made the first time they do something that saves, meaning any call that isn't a GET. It also gives the other files a short way to say \"rows for this owner\" in SQL, since every new table has a user_id and a guest_id and only one is filled in.",
+      ],
+    },
+    {
+      id: "guestsweep", group: "helpers", name: "guestSweep.js", path: "server/lib/guestSweep.js",
+      cap: "deletes guests after 60 days",
+      desc: [
+        "Once at start and then daily, deletes guests who never signed in and haven't been seen for 60 days. Their answers, levels, points and the rest go with them, because every guest_id column is set to follow the guest row.",
+        "The Privacy Policy promises this. tests/api/guestSweep.test.js checks it.",
+      ],
+    },
+    {
+      id: "oldroutes", group: "helpers", name: "oldRoutes.js + sitemap.js", path: "server/lib/oldRoutes.js, server/lib/sitemap.js",
+      cap: "old addresses and the sitemap",
+      desc: [
+        "oldRoutes.js lists the old app's addresses and the new page each goes to; index.js answers them with a 301. The client has the same list.",
+        "sitemap.js builds /sitemap.xml from the main pages and every playable skill page, so a new skill is listed without editing a file.",
       ],
     },
     {
@@ -1084,7 +1103,7 @@ window.GRASPR = {
       desc: [
         "One row per guest id, made on the guest's first request that saves something. last_seen_at is refreshed at most once an hour, and merged_into_user_id and merged_at are filled in when the guest signs in. No IP address is stored.",
         "For the admin funnel: first_rep_at (their first answer), walled_at and wall_why (the first login wall they hit, and which).",
-        "The plan says guests unused for 60 days get cleaned up. That job isn't built yet.",
+        "Guests unseen for 60 days who never signed in are deleted once a day by lib/guestSweep.js, and every table with a guest_id follows (ON DELETE CASCADE). Guests who signed in are kept, since the funnel counts them.",
       ],
     },
     {
@@ -1190,7 +1209,7 @@ window.GRASPR = {
   // [from, to, what for]. "from uses to". For tables, "from links to to".
   edges: [
     ["app", "paper", "puts every paper screen inside PaperLayout"],
-    ["app", "legacy", "old pages, inside LegacyLayout"],
+    ["app", "legacy", "legal pages, 404, admin"],
     ["app", "home", "/"],
     ["app", "room", "/qa, /dilr, /varc"],
     ["app", "skillpage", "/practice/:skill"],
@@ -1212,7 +1231,6 @@ window.GRASPR = {
     ["habit", "auth", "who is looking"],
     ["oauthcb", "api", "exchangeOAuthCode()"],
     ["paper", "data", "useViewer() for the top bar"],
-    ["paper", "legacy", "your initial links to /profile"],
     ["home", "data", "useSkills()"],
     ["home", "cards", "draws the skill cards"],
     ["room", "data", "useSkills(section)"],
@@ -1256,6 +1274,9 @@ window.GRASPR = {
     ["index", "r_skills", "/api/skills"],
     ["index", "r_drill", "/api/drill"],
     ["index", "r_account", "/api/account"],
+    ["index", "guestsweep", "daily at start"],
+    ["index", "oldroutes", "301s and /sitemap.xml"],
+    ["guestsweep", "t_guests", "deletes stale rows"],
     ["index", "r_daily", "/api/daily"],
     ["index", "r_me", "/api/me"],
     ["index", "r_progress", "/api/progress"],
@@ -1603,10 +1624,8 @@ window.GRASPR = {
   looseEnds: [
     { text: "The old password login, register and forgot-password routes still match emails with capitals as typed. The email-code and Google routes ignore capitals. Worth lining up when the old pages go in M14.", files: ["r_auth", "t_users"] },
     { text: "Daily answers from guests count in everyone's % right and median, like anyone else's. Someone could skew one item's numbers by clearing site data and answering again as a new guest; the guest rate limits make that slow.", files: ["r_daily", "t_dailyans", "guest"] },
-    { text: "The plan says guests unused for 60 days are cleaned up. No job does that yet, so guest rows and their reps pile up.", files: ["t_guests", "owner"] },
     { text: "Free questions are counted per guest id, and the id lives in localStorage. Clearing site data makes a fresh guest with fresh free questions. The only limit per network is the 600-a-minute rate limit.", files: ["guest", "r_skills", "limits"] },
     { text: "Points earned as a guest move to the account as they are, so someone who plays as a guest and then signs in on the same day can go past the 40-a-day cap for answers.", files: ["merge", "points"] },
-    { text: "The initial in the paper top bar opens /profile, an old-app page in the dark layout. The paper app has no way to log out of its own yet.", files: ["paper", "legacy"] },
   ],
 };
 </script>

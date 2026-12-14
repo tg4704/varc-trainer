@@ -74,17 +74,7 @@ export function AuthProvider({ children }) {
     return result;
   }
 
-  async function register(username, email, password, name) {
-    const result = await api.register({ username, email, password, name });
-    if (result.requiresVerification) {
-      return { requiresVerification: true, email: result.email };
-    }
-    api.setToken(result.token);
-    setUser(result.user);
-    return { requiresVerification: false };
-  }
-
-  // Called after OTP verification or password reset succeeds
+  // Called after the Google sign-in code is exchanged for a token
   function loginWithToken(token, user) {
     api.setToken(token);
     rotateGuestId();
@@ -94,13 +84,9 @@ export function AuthProvider({ children }) {
   function logout() {
     api.setToken(null);
     rotateGuestId(); // whoever uses this browser next starts as a new guest
+    // leftovers from the old app, which kept these in this browser
     localStorage.removeItem("varc_active_session");
-    for (let i = localStorage.length - 1; i >= 0; i--) {
-      const key = localStorage.key(i);
-      if (key?.startsWith("graspr:last-home-bento-autoscroll:")) {
-        localStorage.removeItem(key);
-      }
-    }
+    localStorage.removeItem("varc_active_coach_session");
     setUser(null);
   }
 
@@ -109,7 +95,7 @@ export function AuthProvider({ children }) {
   }
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, loginWithCode, register, logout, loginWithToken, updateUser }}>
+    <AuthContext.Provider value={{ user, loading, login, loginWithCode, logout, loginWithToken, updateUser }}>
       {children}
     </AuthContext.Provider>
   );

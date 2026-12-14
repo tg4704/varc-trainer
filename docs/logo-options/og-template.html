@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<!-- The 1200x630 link-preview image (client/public/og-image.png). Render with
+     a headless browser at 1200x630. Add ?mark=a-highlighted-g.svg (or another
+     mark file in this folder) to put the chosen logo beside the wordmark. -->
+<link href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,400..700&family=Figtree:wght@400..700&family=Big+Shoulders+Display:wght@800&display=swap" rel="stylesheet">
+<style>
+  html, body { margin: 0; }
+  body { width: 1200px; height: 630px; overflow: hidden; background: #E6E3DA; color: #1A2131; font-family: "Figtree", sans-serif; }
+  .wrap { position: relative; height: 100%; padding: 64px 80px; box-sizing: border-box; }
+  .brand { display: flex; align-items: center; gap: 14px; font: 450 46px/1 "Imbue", serif; letter-spacing: -0.015em; }
+  .brand img { width: 52px; height: 52px; }
+  h1 { margin: 54px 0 0; max-width: 760px; font: 450 104px/0.92 "Imbue", serif; letter-spacing: -0.015em; }
+  p { margin: 30px 0 0; max-width: 640px; font-size: 27px; line-height: 1.4; color: #474D5C; }
+  .tabs { position: absolute; right: 80px; top: 150px; display: grid; gap: 18px; }
+  .tab { width: 250px; height: 92px; display: grid; place-items: center; border: 2.5px solid #1A2131; border-radius: 12px;
+         box-shadow: 5px 5px 0 rgba(26, 33, 49, .9); font: 800 46px/1 "Big Shoulders Display", sans-serif; }
+  .qa { background-color: #F3F6EE; background-image: linear-gradient(rgba(43,110,74,.18) 1px, transparent 1px), linear-gradient(90deg, rgba(43,110,74,.18) 1px, transparent 1px); background-size: 16px 16px; color: #2B6E4A; transform: rotate(-3deg); }
+  .dilr { background: #E4CB91; color: #23201B; transform: rotate(2deg) translateX(-26px); }
+  .varc { background: #EFE3C6; color: #6A2321; font-family: "Imbue", serif; font-weight: 600; transform: rotate(-1.5deg); }
+  .foot { position: absolute; left: 80px; bottom: 54px; font-size: 22px; color: #5F6472; }
+  .foot b { color: #1A2131; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand"><img id="mark" alt="" hidden>Graspr</div>
+  <h1>Train the small skills<br>CAT is made of.</h1>
+  <p>Short drills for QA, DILR and VARC. Free, and you can start without an account.</p>
+  <div class="tabs" aria-hidden="true">
+    <div class="tab qa">QA</div>
+    <div class="tab dilr">DILR</div>
+    <div class="tab varc">VARC</div>
+  </div>
+  <div class="foot"><b>graspr.in</b></div>
+</div>
+<script>
+  const m = new URLSearchParams(location.search).get("mark");
+  if (m) { const i = document.getElementById("mark"); i.src = m; i.hidden = false; }
+</script>
+</body>
+</html>

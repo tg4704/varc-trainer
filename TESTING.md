@@ -1737,3 +1737,165 @@ A closed Sprint shows how many answered each question and got it right, and
 the table of everyone who sat it with rank, score, right, wrong and time.
 
 - [ ] Pass
+
+# Revamp M14: Cleanup and launch prep (2026-12-14)
+
+The old app's pages, routes and components are gone. Billing is switched
+off. Old addresses redirect. Privacy, Terms and Cookies are rewritten for the
+skill gym (drafts, for your approval before going live). Guests unseen for 60
+days are deleted. A sitemap is built from the skill list.
+
+Run the automated checks first: `npm run test:unit`, then
+`NODE_OPTIONS="-r dotenv/config" npm test` with the server running, then
+`npm run test:e2e`. The e2e smoke test makes a fresh account, so give it a
+minute after the API suite (which uses up the sign-up rate limit) or restart
+the server first.
+
+## 112. Old addresses redirect
+
+1. With the dev client running, open each of these: `/dashboard`,
+   `/coach`, `/coach/practice`, `/setup`, `/results`, `/pricing`,
+   `/my-plan`, `/register`, `/forgot-password`, `/my-questions/3`,
+   `/admin/flags`, `/admin/users/6/dashboard`.
+2. Against the server's own build (`cd client && npm run build`, then
+   `curl -I localhost:3001/dashboard`), check the status code.
+
+Expected: `/dashboard`, `/results` and `/my-questions/...` land on
+`/progress`; `/coach/...` on `/varc`; `/setup`, `/pricing`, `/blog` and
+`/faq` on the home page; `/my-plan` and `/choose-username` on `/profile`;
+`/register`, `/verify-email`, `/forgot-password` and `/reset-password` on
+`/login`; `/refunds` on `/terms`. Admin flags open Problem reports, and the
+old "view their dashboard" address opens that user's page. curl shows
+`301 Moved Permanently` with the new address in `Location`. `/progress`
+itself answers 200.
+
+- [ ] Pass
+
+## 113. The old app's endpoints are gone
+
+1. `curl -i localhost:3001/api/sessions` and the same for
+   `/api/dashboard`, `/api/coach/passages`, `/api/billing/plans` and
+   `/api/my-questions`.
+
+Expected: every one answers 404. Nothing in the app links to them.
+
+- [ ] Pass
+
+## 114. A missing page
+
+1. Open `/no-such-page`.
+
+Expected: a paper page titled "Page not found" with the top bar still there,
+"Go to the home page" and "See your progress". The tab title is "Page not
+found · Graspr".
+
+- [ ] Pass
+
+## 115. Privacy, Terms and Cookies
+
+1. Open `/privacy`, `/terms` and `/cookies` on a laptop and at phone width.
+2. On Privacy, click "Change your cookie choice".
+3. Read them through against what the app does.
+
+Expected: all three use the paper style and read well at both widths, with
+no dark-theme leftovers. The cookie banner comes back. Privacy covers guest
+data (the browser ID, moved on sign-in, deleted after 60 days), what's kept
+with an account, what others can see (username on leaderboards and
+discussion), no AI and no ads, the providers (Railway, Cloudflare, Resend,
+Google, PostHog, Sentry), deletion, DPDP rights and the grievance officer.
+Terms covers 18+, accounts, guests, points with no cash value, discussion
+rules, Mock Doctor, content ownership, no IIM connection, fair use and
+Bangalore courts. **These are drafts: approve or change them before the
+merge.**
+
+- [ ] Pass
+
+## 116. Sign-in notice
+
+1. Signed out, open `/login`.
+
+Expected: under the sign-in options, "By continuing, you confirm you're 18
+or older and agree to the Terms and the Privacy Policy." Both links open in
+a new tab, so a login wall never loses the question you were on.
+
+- [ ] Pass
+
+## 117. What's new strip
+
+1. In `/admin/bulletins`, post a bulletin (or use an existing active one).
+2. Open the home page as a guest and as a signed-in user.
+3. Click the cross on the strip and reload.
+4. Post a newer bulletin and reload.
+
+Expected: the newest active bulletin shows between the hero and the QA band,
+with a "New" tag, its title and its text. The cross hides it, and it stays
+hidden after a reload. A newer bulletin shows again. With no active
+bulletins there's no strip.
+
+- [ ] Pass
+
+## 118. Admin user page
+
+1. Open `/admin/users`, then any user.
+
+Expected: the list shows Answers, Right and Points instead of the old plan,
+sessions and attempts. A user's page shows questions answered (and how many
+right, across how many skills), streak, points, badges, last answered, a
+line of what they've done (Daily Threes, Sprints, mocks, posts, feedback,
+reports) and their most practised skills with level. Promote and demote
+still work. There's no plan card, usage limits or "view their dashboard".
+
+- [ ] Pass
+
+## 119. Admin menu
+
+1. Open `/admin` and look at the sidebar.
+
+Expected: a small "Graspr admin" bar with "Back to the app". The old-app
+group is now "Source text" (RC questions, Passages, Import, Deleted). There
+are no Drills flags, Payments or AI Prompts links, and `/admin/payments` and
+`/admin/prompts` go back to the overview.
+
+- [ ] Pass
+
+## 120. Sitemap, robots and link previews
+
+1. `curl localhost:3001/sitemap.xml` and `curl localhost:3001/robots.txt`
+   (after a client build).
+2. Look at `client/public/og-image.png`, and view the page source of `/`.
+
+Expected: the sitemap lists the home page, the three sections, the formula
+sheet, Sprint, the leaderboard, the sample Mock Doctor report, login and the
+legal pages, then one `/practice/<skill>` per playable skill (64 addresses
+today), and none of the old ones. robots.txt keeps crawlers off admin,
+profile, progress, drills, dailies, sprints and mocks, but allows
+`/mocks/sample`. The preview image is the paper design ("Train the small
+skills CAT is made of." with the QA, DILR and VARC tabs). The page title and
+the og/twitter tags say the same thing; nothing mentions AI feedback.
+
+- [ ] Pass
+
+## 121. Guests are deleted after 60 days
+
+Covered by `tests/api/guestSweep.test.js`. To see it by hand:
+
+1. As a guest, answer a question. Note the `graspr_guest_id` in local
+   storage.
+2. In psql: `UPDATE guests SET last_seen_at = NOW() - INTERVAL '61 days'
+   WHERE id = '<that id>';`
+3. Restart the server (`touch server/index.js`).
+
+Expected: the server log says it deleted 1 guest, and the guest's answers
+are gone. A guest who signed in (merged) is kept, because the admin funnel
+counts them.
+
+- [ ] Pass
+
+## 122. Profile wording
+
+1. Open `/profile`.
+
+Expected: the Username section says it's shown "on the leaderboards and in
+the discussion under each daily" (no "later").
+
+- [ ] Pass

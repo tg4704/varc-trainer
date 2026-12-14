@@ -7,11 +7,8 @@ import {
   Upload,
   CircleDollarSign,
   ScrollText,
-  Flag,
-  MessageSquareText,
   Megaphone,
   Trash2,
-  CreditCard,
   MessagesSquare,
   Filter,
   Inbox,
@@ -22,8 +19,10 @@ import {
 } from "lucide-react";
 import { cn } from "../../lib/utils.js";
 
-// Grouped: the skill gym first (M13), the rest after. The "Old app" pages
-// go in M14 (MVP_PLAN.md §3.21); until then they still work.
+// Grouped: the skill gym first, then running costs, then the source text
+// (MVP_PLAN.md §3.21): the old RC questions, which Spot the trap is built
+// from, and the passage bank. Payments and AI Prompts are hidden while
+// billing is off; their pages are kept for when it comes back.
 const NAV = [
   {
     heading: null,
@@ -53,14 +52,11 @@ const NAV = [
     ],
   },
   {
-    heading: "Old app",
+    heading: "Source text",
     items: [
-      { to: "/admin/questions", label: "Drills", icon: FileText },
-      { to: "/admin/passages", label: "Coach", icon: BookOpen },
+      { to: "/admin/questions", label: "RC questions", icon: FileText },
+      { to: "/admin/passages", label: "Passages", icon: BookOpen },
       { to: "/admin/import", label: "Import", icon: Upload },
-      { to: "/admin/flags", label: "Drills flags", icon: Flag },
-      { to: "/admin/payments", label: "Payments", icon: CreditCard },
-      { to: "/admin/prompts", label: "AI Prompts", icon: MessageSquareText },
       { to: "/admin/deleted", label: "Deleted", icon: Trash2 },
     ],
   },

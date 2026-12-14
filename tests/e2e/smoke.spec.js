@@ -28,7 +28,7 @@ test.describe("smoke", () => {
     await expect(page.locator('input[type="password"]').first()).toBeVisible();
   });
 
-  test("a seeded JWT reaches an authenticated route (dashboard renders, not redirected to /login)", async ({ page }) => {
+  test("a seeded JWT reaches a signed-in page (profile shows the account, not the login wall)", async ({ page }) => {
     test.skip(!hasDb(), "needs DATABASE_URL");
     // hasDb() already confirmed above — requireDb()'s internal skip path
     // (t.skip(...)) is unreachable here, so a no-op stub is all this needs.
@@ -38,8 +38,9 @@ test.describe("smoke", () => {
       // the token and reload into the real authenticated boot path.
       await page.goto("/login");
       await page.evaluate((token) => localStorage.setItem("varc_token", token), user.token);
-      await page.goto("/dashboard");
+      await page.goto("/profile");
       await expect(page).not.toHaveURL(/\/login/);
+      await expect(page.getByText(user.username).first()).toBeVisible();
     } finally {
       await deleteUser(user);
     }

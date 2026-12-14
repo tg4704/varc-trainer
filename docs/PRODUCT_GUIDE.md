@@ -5,8 +5,8 @@ percent change into a multiplier, spotting the clue that pins a puzzle down, fin
 paragraph turns on), and Graspr gives each move its own short drill. You do a few minutes a day,
 and the moves get fast enough that you stop thinking about them in the exam.
 
-This guide covers what's built so far on the `revamp` branch. It grows with each milestone. What's
-still coming is listed at the end.
+This guide covers the whole app as built on the `revamp` branch (milestones M1 to M14). What's
+left before it goes live on graspr.in is listed at the end.
 
 ## Getting around
 
@@ -293,7 +293,8 @@ refresh every minute.
 
 Signed in, open it from the menu (or `/profile`):
 
-- **Username:** the only thing other people see. 3 to 30 letters, numbers or underscores.
+- **Username:** the only thing other people see, on the leaderboards and in the discussion. 3 to
+  30 letters, numbers or underscores.
 - **Leaderboards:** a switch. Off takes you off all three boards straight away; you still earn
   points and keep your streak.
 - **Your data:** download everything Graspr holds about you as a JSON file, log out, or delete
@@ -417,12 +418,34 @@ Admins (usernames in `ADMIN_USERNAMES`) get an Admin item in the menu, top right
 - **Sprints** (`/admin/sprints`): the coming Sunday's 12 questions, any of which can be swapped
   for another from the same skill until the Sprint opens, and every past Sprint with its
   questions and everyone who sat it.
-- **Discussion** and **Bulletins** are as before. The "Old app" group keeps the pages for the
-  current graspr.in until it's replaced.
+- **Users** (`/admin/users`): everyone, with how many questions they've answered, how many right
+  and their points. A user's page shows their streak, points, badges, when they last answered,
+  what they've done (Daily Threes, Sprints, mocks, posts, feedback, reports) and the skills they've
+  practised most. You can promote or demote admins and edit their username, email and name.
+- **Bulletins** (`/admin/bulletins`): the newest active bulletin is the "what's new" strip on the
+  home page, between the hero and the QA band, for guests and signed-in users alike. Each visitor
+  can hide it with the cross, and a newer bulletin shows again.
+- **Discussion** is as before.
+- **Source text** holds the RC questions and passages that Spot the trap and the VARC skills are
+  built from, plus Import and Deleted. Payments and AI Prompts are hidden while billing and AI are
+  off; their code is kept.
+
+## Old links and the legal pages
+
+Addresses from the old Graspr still work: each one sends you to the closest new page with a
+permanent redirect. The old dashboard and results go to Progress, the Coach goes to VARC, the old
+sign-up and password pages go to Log in, and pricing goes home.
+
+Privacy, Terms and Cookies are at `/privacy`, `/terms` and `/cookies`, linked from the login page.
+They describe this app: guest data and when it's deleted, what others can see, points with no
+cash value, the discussion rules and Mock Doctor. Guests who never sign in and don't come back for
+60 days are deleted automatically, with everything they did.
 
 ## Coming next
 
-These are planned and not built yet:
+Everything in the plan is built. Three things wait on you before graspr.in switches over:
 
-- **Going live (M14)**: the old app's pages retired, a new logo, Privacy and Terms updated for the
-  new app, and the switch-over on graspr.in. Payments stay off.
+- **Approve Privacy and Terms** (the drafts at `/privacy` and `/terms`).
+- **Pick a logo** from the three in `docs/logo-options/`. It becomes the favicon, the phone icon,
+  the link-preview image and the mark beside "Graspr" in the top bar.
+- **The go-ahead to merge** `revamp` into `main`, which deploys to graspr.in. Payments stay off.

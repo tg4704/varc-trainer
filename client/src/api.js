@@ -203,115 +203,14 @@ export function exchangeOAuthCode(code) {
   });
 }
 
-// ── Auth ──────────────────────────────────────────────
-export function register(payload) {
-  return request("/api/auth/register", { method: "POST", body: JSON.stringify(payload) });
-}
 export function login(payload) {
   return request("/api/auth/login", { method: "POST", body: JSON.stringify(payload) });
 }
 export function fetchMe() {
   return request("/api/auth/me");
 }
-export function changePassword(payload) {
-  return request("/api/auth/password", { method: "PATCH", body: JSON.stringify(payload) });
-}
-export function checkUsernameAvailable(username) {
-  return request(`/api/auth/username-available?u=${encodeURIComponent(username)}`);
-}
 export function changeUsername(username) {
   return request("/api/auth/username", { method: "PATCH", body: JSON.stringify({ username }) });
-}
-export function acceptTerms() {
-  return request("/api/auth/accept-terms", { method: "POST" });
-}
-export function changeName(name) {
-  return request("/api/auth/name", { method: "PATCH", body: JSON.stringify({ name }) });
-}
-export function changeAvatar(avatarId) {
-  return request("/api/auth/avatar", { method: "PATCH", body: JSON.stringify({ avatarId }) });
-}
-export function updateStudentProfile({ favoriteTopic, bio }) {
-  return request("/api/auth/profile", { method: "PATCH", body: JSON.stringify({ favoriteTopic, bio }) });
-}
-export function verifyEmail(payload) {
-  return request("/api/auth/verify-email", { method: "POST", body: JSON.stringify(payload) });
-}
-export function resendOtp(payload) {
-  return request("/api/auth/resend-otp", { method: "POST", body: JSON.stringify(payload) });
-}
-export function forgotPassword(payload) {
-  return request("/api/auth/forgot-password", { method: "POST", body: JSON.stringify(payload) });
-}
-export function resetPassword(payload) {
-  return request("/api/auth/reset-password", { method: "POST", body: JSON.stringify(payload) });
-}
-
-// ── Sessions ──────────────────────────────────────────
-export function createSession(config) {
-  return request("/api/sessions", { method: "POST", body: JSON.stringify(config) });
-}
-export function getSession(sessionId) {
-  return request(`/api/sessions/${sessionId}`);
-}
-export function getActiveSession() {
-  return request("/api/sessions/active");
-}
-export function completeSession(sessionId) {
-  return request(`/api/sessions/${sessionId}/complete`, { method: "POST" });
-}
-export function deleteSession(sessionId) {
-  return request(`/api/sessions/${sessionId}`, { method: "DELETE" });
-}
-export function getSessionReview(sessionId) {
-  return request(`/api/sessions/${sessionId}/review`);
-}
-export function getSessionQuestions(sessionId) {
-  return request(`/api/sessions/${sessionId}/questions`);
-}
-export function batchEvaluateSession(sessionId) {
-  return request(`/api/sessions/${sessionId}/batch-evaluate`, { method: "POST" });
-}
-
-// ── Questions & attempts ─────────────────────────────
-export function getNextQuestion(sessionId) {
-  return request(`/api/questions/next?sessionId=${sessionId}`);
-}
-export function submitBasicAttempt(payload) {
-  if (!payload.skipped) track("question_answered", { mode: payload.mode, deferred: false });
-  return request("/api/attempts/basic", { method: "POST", body: JSON.stringify(payload) });
-}
-export function submitEvaluateAttempt(payload) {
-  if (!payload.skipped) track("question_answered", { mode: payload.mode, deferred: Boolean(payload.deferred) });
-  return request("/api/attempts/evaluate", { method: "POST", body: JSON.stringify(payload) });
-}
-// Re-run AI evaluation for an already-saved attempt whose first evaluation failed.
-export function retryEvaluateAttempt(attemptId) {
-  return request(`/api/attempts/${attemptId}/retry-evaluation`, { method: "POST" });
-}
-
-// ── Dashboard ─────────────────────────────────────────
-export function getDashboard() {
-  return request("/api/dashboard");
-}
-export function getDashboardTrend(range = "30d") {
-  return request(`/api/dashboard/trend?range=${encodeURIComponent(range)}`);
-}
-export function getDashboardHeatmap() {
-  return request("/api/dashboard/heatmap");
-}
-
-// ── Question flagging (user) ──────────────────────────
-export function flagQuestion(questionId, reason, note) {
-  return request(`/api/questions/${questionId}/flag`, {
-    method: "POST",
-    body: JSON.stringify({ reason, note }),
-  });
-}
-
-// ── Account ───────────────────────────────────────────
-export function resetAccount() {
-  return request("/api/account/reset", { method: "DELETE" });
 }
 export function deleteAccount() {
   return request("/api/account", { method: "DELETE" });
@@ -331,43 +230,6 @@ export async function exportAccountData() {
   URL.revokeObjectURL(url);
 }
 
-// ── My Questions (Phase 10) ───────────────────────────
-export const myQuestions = {
-  list: () => request("/api/my-questions"),
-  get: (id) => request(`/api/my-questions/${id}`),
-  create: (body) =>
-    request("/api/my-questions", { method: "POST", body: JSON.stringify(body) }),
-  update: (id, body) =>
-    request(`/api/my-questions/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
-  remove: (id) => request(`/api/my-questions/${id}`, { method: "DELETE" }),
-  generateDraft: (body) =>
-    request("/api/my-questions/generate-draft", {
-      method: "POST",
-      body: JSON.stringify(body),
-    }),
-};
-
-// ── Coach (② - restructure) ────────────────────────────
-export const coach = {
-  listPassages: (topic = "") =>
-    request(`/api/coach/passages${topic ? `?topic=${encodeURIComponent(topic)}` : ""}`),
-  createSession: (passageId) =>
-    request("/api/coach/sessions", { method: "POST", body: JSON.stringify({ passageId }) }),
-  getSession: (id) => request(`/api/coach/sessions/${id}`),
-  submitReadingMap: (sessionId, body) =>
-    request(`/api/coach/sessions/${sessionId}/reading-map`, { method: "POST", body: JSON.stringify(body) }),
-  submitAttempt: (body) =>
-    request("/api/coach/attempts", { method: "POST", body: JSON.stringify(body) }),
-  exchange: (body) =>
-    request("/api/coach/exchange", { method: "POST", body: JSON.stringify(body) }),
-  completeSession: (id) =>
-    request(`/api/coach/sessions/${id}/complete`, { method: "POST" }),
-  history: () => request("/api/coach/history"),
-  stats: () => request("/api/coach/stats"),
-  deleteSession: (id) =>
-    request(`/api/coach/sessions/${id}`, { method: "DELETE" }),
-};
-
 // ── Admin (Phase 9) ───────────────────────────────────
 // All admin endpoints require role='admin' on the user.
 export const admin = {
@@ -378,7 +240,7 @@ export const admin = {
     return request(`/api/admin/users?${qs}`);
   },
   getUser: (id) => request(`/api/admin/users/${id}`),
-  getUserDashboard: (id) => request(`/api/admin/users/${id}/dashboard`),
+  userGym: (id) => request(`/api/admin/users/${id}/gym`),
   patchUser: (id, body) =>
     request(`/api/admin/users/${id}`, { method: "PATCH", body: JSON.stringify(body) }),
   setUserTier: (id, tier, months = 1) =>
@@ -508,39 +370,3 @@ export const bulletins = {
 };
 
 
-// ── Billing (Razorpay) ─────────────────────────────────
-export const billing = {
-  // Public tier list for the pricing page.
-  plans: () => request("/api/billing/plans"),
-  // The signed-in user's current plan + expiry + today's usage.
-  me: () => request("/api/billing/me"),
-  // Captured purchase history, for the My Plan page's receipts list.
-  payments: () => request("/api/billing/payments"),
-  // Priced summary (amount, months, end date) for the pre-checkout review screen.
-  // seasonYear only applies to period "cat" — picks which CAT season to buy
-  // (e.g. 2026 or 2027). Omitted → the server's default (nearest on sale).
-  quote: (tier, period = "monthly", seasonYear = null) =>
-    request(
-      `/api/billing/quote?tier=${encodeURIComponent(tier)}&period=${encodeURIComponent(period)}` +
-      (seasonYear ? `&seasonYear=${encodeURIComponent(seasonYear)}` : "")
-    ),
-  // Start a purchase → returns Razorpay order details (or devMode order).
-  // period: "monthly" | "cat" (one-time, till the season's end date).
-  createOrder: (tier, period = "monthly", seasonYear = null) =>
-    request("/api/billing/create-order", { method: "POST", body: JSON.stringify({ tier, period, seasonYear }) }),
-  // Confirm a completed Checkout (order/payment/signature from Razorpay's handler).
-  verify: (payload) =>
-    request("/api/billing/verify", { method: "POST", body: JSON.stringify(payload) }),
-  // Start a recurring monthly autopay subscription → Razorpay subscription_id.
-  createSubscription: (tier) =>
-    request("/api/billing/create-subscription", { method: "POST", body: JSON.stringify({ tier }) }),
-  // Confirm the mandate (payment_id/subscription_id/signature from the handler).
-  verifySubscription: (payload) =>
-    request("/api/billing/verify-subscription", { method: "POST", body: JSON.stringify(payload) }),
-  // Cancel the caller's active subscription at period end (no refund).
-  cancelSubscription: () =>
-    request("/api/billing/cancel-subscription", { method: "POST" }),
-  // Dev-only: grant a tier without paying (disabled in production).
-  devActivate: (tier, period = "monthly", seasonYear = null) =>
-    request("/api/billing/dev-activate", { method: "POST", body: JSON.stringify({ tier, period, seasonYear }) }),
-};

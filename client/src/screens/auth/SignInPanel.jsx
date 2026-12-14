@@ -7,7 +7,7 @@
 // the email code carries X-Guest-Id like every request, and Google gets the
 // guest id (and where to come back to) in its signed state.
 import { useEffect, useId, useRef, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+
 import { useAuth } from "../../auth.jsx";
 import * as api from "../../api.js";
 import { getGuestId } from "../../guest.js";
@@ -18,7 +18,6 @@ const RESEND_SEC = 60;
 
 export default function SignInPanel({ onSignedIn, then = "/", initialError = null }) {
   const { login, loginWithCode } = useAuth();
-  const navigate = useNavigate();
   const id = useId();
   const [mode, setMode] = useState("email"); // email | code | password
   const [email, setEmail] = useState("");
@@ -26,12 +25,13 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState(initialError);
+  const [note, setNote] = useState(null);
   const [busy, setBusy] = useState(false);
   const [resendIn, setResendIn] = useState(0);
   const boxes = useRef([]);
   const tried = useRef("");
 
-  const go = (m) => { setMode(m); setError(null); };
+  const go = (m) => { setMode(m); setError(null); setNote(null); };
   const google = `${API}/api/auth/google?guest=${encodeURIComponent(getGuestId())}&then=${encodeURIComponent(then)}`;
 
   // the "send a new code" countdown
@@ -41,12 +41,12 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
     return () => clearTimeout(t);
   }, [resendIn]);
 
-  async function sendCode(e) {
+  async function sendCode(e, to = email) {
     e?.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      await api.emailStart(email.trim());
+      await api.emailStart(to.trim());
       setDigits(["", "", "", "", "", ""]);
       tried.current = "";
       setMode("code");
@@ -92,7 +92,12 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
     try {
       const result = await login(identifier.trim(), password);
       if (result.requiresVerification) {
-        navigate(`/verify-email?email=${encodeURIComponent(result.email)}`);
+        // an old account whose email was never confirmed: the email code
+        // confirms it and signs them in, so send one
+        setEmail(result.email);
+        setBusy(false);
+        await sendCode(null, result.email);
+        setNote("Your email isn't confirmed yet, so we've sent you a sign-in code instead.");
         return;
       }
       onSignedIn?.({ ...result, method: "password" });
@@ -135,6 +140,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
 
       {mode === "email" && (
         <form onSubmit={sendCode}>
+          {note && <p className="p-wform__msg">{note}</p>}
           <label className="p-field" htmlFor={`${id}-email`}>Email</label>
           <input
             id={`${id}-email`}
@@ -158,6 +164,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
 
       {mode === "code" && (
         <form onSubmit={verifyCode}>
+          {note && <p className="p-wform__msg">{note}</p>}
           <p className="p-wform__msg">We sent a 6-digit code to <b>{email}</b>. It works for 10 minutes.</p>
           <div className="p-code" role="group" aria-label="6-digit code">
             {digits.map((d, i) => (
@@ -216,7 +223,17 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
             {busy ? "Logging in…" : "Log in"}
           </Button>
           <p className="p-wall__alt">
-            <Link className="p-linkbtn" to="/forgot-password">Forgot your password?</Link>
+            <button
+              className="p-linkbtn"
+              type="button"
+              onClick={() => {
+                if (identifier.includes("@")) setEmail(identifier.trim());
+                go("email");
+                setNote("No need for a password: a code sent to your email signs you in to the same account.");
+              }}
+            >
+              Forgot your password?
+            </button>
           </p>
           <p className="p-wall__alt" style={{ marginTop: 4 }}>
             <button className="p-linkbtn" type="button" onClick={() => go("email")}>Get a code by email instead</button>

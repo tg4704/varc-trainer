@@ -55,15 +55,15 @@ test("Deleted-user token → 401 on every authenticated route, not silently trea
   const me = await api.get("/api/auth/me", { token: staleToken });
   assert.equal(me.status, 401, "a deleted user's still-valid-signature token must be rejected");
 
-  const sessions = await api.get("/api/sessions", { token: staleToken });
-  assert.equal(sessions.status, 401);
+  const exported = await api.get("/api/account/export", { token: staleToken });
+  assert.equal(exported.status, 401);
 });
 
 test("Body over the 100kb limit → 413, not 500", { skip }, async () => {
   const oversized = "x".repeat(150 * 1024);
-  const res = await api.post("/api/sessions", {
+  const res = await api.post("/api/feedback", {
     token: user.token,
-    body: { numQuestions: 5, timerMode: "untimed", padding: oversized },
+    body: { rating: 5, body: "x", padding: oversized },
   });
   assert.equal(res.status, 413);
 });
@@ -78,7 +78,7 @@ test("Security headers present on a real response (helmet)", async () => {
 });
 
 test("CORS: a disallowed Origin is not echoed back / allowed", async () => {
-  const res = await fetch(`${api.BASE_URL}/api/billing/plans`, {
+  const res = await fetch(`${api.BASE_URL}/api/skills`, {
     headers: { Origin: "https://evil-attacker.example" },
   });
   const acao = res.headers.get("access-control-allow-origin");

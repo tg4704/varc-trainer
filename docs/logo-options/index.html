@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graspr logo options</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,400..700&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  :root { --paper: #E6E3DA; --paper-hi: #F3F1EB; --ink: #1A2131; --ink-2: #474D5C; --hl: #DCEF5E; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 16px/1.55 "Figtree", system-ui, sans-serif; }
+  main { max-width: 1120px; margin: 0 auto; padding: 48px 28px 80px; }
+  h1 { margin: 0; font: 450 64px/1 "Imbue", serif; }
+  .lede { max-width: 44em; margin: 14px 0 36px; color: var(--ink-2); font-size: 17px; }
+  .opts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px; }
+  .opt { background: var(--paper-hi); border: 1.5px solid var(--ink); border-radius: 14px; padding: 22px; }
+  .opt h2 { margin: 0 0 4px; font: 600 30px/1.1 "Imbue", serif; }
+  .opt p { margin: 0 0 18px; color: var(--ink-2); font-size: 15px; }
+  .big { display: grid; place-items: center; height: 200px; margin-bottom: 18px; background: var(--paper); border-radius: 10px; }
+  .big img { width: 150px; height: 150px; }
+  .sizes { display: flex; align-items: end; gap: 16px; margin-bottom: 18px; }
+  .sizes span { display: grid; justify-items: center; gap: 4px; font-size: 12px; color: var(--ink-2); }
+  .lock { display: flex; align-items: center; gap: 10px; padding: 14px 16px; border-radius: 10px; }
+  .lock img { width: 40px; height: 40px; }
+  .lock b { font: 450 38px/1 "Imbue", serif; letter-spacing: -0.015em; }
+  .lock.on-paper { background: var(--paper); }
+  .lock.on-ink { margin-top: 10px; background: var(--ink); color: var(--paper-hi); }
+  .tab { margin-top: 18px; display: flex; align-items: center; gap: 8px; padding: 8px 12px; background: #fff; border: 1px solid #c9c6bd; border-radius: 8px 8px 0 0; width: fit-content; font-size: 13px; }
+  .tab img { width: 16px; height: 16px; }
+  @media (max-width: 900px) { .opts { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Logo options</h1>
+  <p class="lede">
+    Three marks for Graspr, all drawn from things already in the app. Each is shown large, at the sizes a favicon and
+    phone icon need, next to the wordmark on paper and on ink, and as a browser tab. Whichever you pick becomes the
+    favicon, the phone icon and the link-preview image, and sits next to "Graspr" in the top bar.
+  </p>
+  <div class="opts">
+    <section class="opt">
+      <h2>A. The highlighted G</h2>
+      <p>A G drawn in ink on a square of highlighter yellow, the colour of the main button on every screen.</p>
+      <div class="big"><img src="a-highlighted-g.svg" alt=""></div>
+      <div class="sizes">
+        <span><img src="a-highlighted-g.svg" width="64" height="64" alt="">64</span>
+        <span><img src="a-highlighted-g.svg" width="32" height="32" alt="">32</span>
+        <span><img src="a-highlighted-g.svg" width="16" height="16" alt="">16</span>
+      </div>
+      <div class="lock on-paper"><img src="a-highlighted-g.svg" alt=""><b>Graspr</b></div>
+      <div class="lock on-ink"><img src="a-highlighted-g.svg" alt=""><b>Graspr</b></div>
+      <div class="tab"><img src="a-highlighted-g.svg" alt="">Graspr · Train the small skills</div>
+    </section>
+    <section class="opt">
+      <h2>B. Three tabs</h2>
+      <p>The QA, DILR and VARC tabs from the top bar, on a sheet with a tick: the three sections, one place to practise.</p>
+      <div class="big"><img src="b-three-tabs.svg" alt=""></div>
+      <div class="sizes">
+        <span><img src="b-three-tabs.svg" width="64" height="64" alt="">64</span>
+        <span><img src="b-three-tabs.svg" width="32" height="32" alt="">32</span>
+        <span><img src="b-three-tabs.svg" width="16" height="16" alt="">16</span>
+      </div>
+      <div class="lock on-paper"><img src="b-three-tabs.svg" alt=""><b>Graspr</b></div>
+      <div class="lock on-ink"><img src="b-three-tabs.svg" alt=""><b>Graspr</b></div>
+      <div class="tab"><img src="b-three-tabs.svg" alt="">Graspr · Train the small skills</div>
+    </section>
+    <section class="opt">
+      <h2>C. The ticked card</h2>
+      <p>An index card with a highlighter swipe and a pen tick, like a drill you just got right.</p>
+      <div class="big"><img src="c-ticked-card.svg" alt=""></div>
+      <div class="sizes">
+        <span><img src="c-ticked-card.svg" width="64" height="64" alt="">64</span>
+        <span><img src="c-ticked-card.svg" width="32" height="32" alt="">32</span>
+        <span><img src="c-ticked-card.svg" width="16" height="16" alt="">16</span>
+      </div>
+      <div class="lock on-paper"><img src="c-ticked-card.svg" alt=""><b>Graspr</b></div>
+      <div class="lock on-ink"><img src="c-ticked-card.svg" alt=""><b>Graspr</b></div>
+      <div class="tab"><img src="c-ticked-card.svg" alt="">Graspr · Train the small skills</div>
+    </section>
+  </div>
+</main>
+</body>
+</html>

@@ -1,19 +1,14 @@
 User-agent: *
 Allow: /
-Disallow: /dashboard
-Disallow: /profile
-Disallow: /my-plan
-Disallow: /setup
-Disallow: /practice
-Disallow: /results
-Disallow: /session-review
-Disallow: /coach
+Allow: /mocks/sample
 Disallow: /admin
-Disallow: /choose-username
-Disallow: /verify-email
-Disallow: /forgot-password
-Disallow: /reset-password
+Disallow: /api/
+Disallow: /profile
+Disallow: /progress
+Disallow: /drill/
+Disallow: /daily/
+Disallow: /sprint/
+Disallow: /mocks
 Disallow: /oauth-callback
-Disallow: /my-questions
 
 Sitemap: https://www.graspr.in/sitemap.xml

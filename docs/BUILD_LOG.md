@@ -17,20 +17,25 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** M14 Cleanup and launch prep (MVP_PLAN §3.21): delete the old app's pages, routes and
-components, hide billing, draft Privacy and Terms for your approval, SEO for the new pages, three
-logo options, redirects from old addresses, and a full test pass. M13 is committed and pushed.
+**Now:** Waiting on you. M14 is built and pushed (M14COMMIT). Three things need you before
+graspr.in switches over:
 
-**Next:** Stop and ask you before merging `revamp` into main. Nothing goes to graspr.in without
-your go-ahead.
+1. **Approve Privacy and Terms**: drafts at `/privacy` and `/terms` (`client/src/pages/`).
+2. **Pick a logo**: open `docs/logo-options/index.html` (A highlighted G, B three tabs, C ticked
+   card).
+3. **Say go** to merge `revamp` into `main`, which deploys graspr.in.
+
+**Next, once you answer:** put the chosen mark in the favicon, phone icon, top bar and preview
+image; make any changes to the legal text; run the test pass again; merge and watch the deploy.
+Then R1, the review round. Nothing goes to graspr.in without your go-ahead.
 
 Folded into the milestones above:
 
 - ~~The 4 sign-in security fixes~~ (done in M5).
 - The profile chip menu with Progress, Mock Doctor, Leaderboard, Profile and Log out (M9).
 - ~~Rewriting the trick copy in plain sentences~~ (done in M6).
-- 3 logo options (M14).
-- Privacy and Terms drafts for your approval (M14).
+- ~~3 logo options~~ (done in M14, waiting on your pick).
+- ~~Privacy and Terms drafts for your approval~~ (done in M14, waiting on your approval).
 
 ## Your answers from 12 Dec
 
@@ -110,6 +115,19 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 14 Dec | M13 | The admin funnel counts from our own tables, not PostHog | PostHog only sees people who accepted analytics cookies |
 | 14 Dec | M13 | Admins get an Admin item in the new menu | The new app had no way into /admin |
 | 14 Dec | M13 | Feedback and reports are limited to 20 in 10 minutes per person (per network for guests) | Keeps a script from filling the inbox |
+| 14 Dec | M14 | `/coach` redirects to `/varc`, not `/practice` as the plan said | The VARC room is the nearest thing to the old Coach; `/practice` alone is only a redirect now |
+| 14 Dec | M14 | The old sign-up, verify, forgot and reset pages all go to `/login` | The email code covers all of them, including a forgotten password |
+| 14 Dec | M14 | TopNav, SiteFooter, AuthShell, Avatar and Tooltip deleted rather than restyled | Nothing used them once the old pages went; the paper app has its own |
+| 14 Dec | M14 | The admin keeps its dark look, with a small bar of its own | Restyling it isn't in the MVP and only admins see it |
+| 14 Dec | M14 | Payments and AI Prompts hidden, code kept | Billing and AI are off for now, not for good |
+| 14 Dec | M14 | Drills flags redirect to Problem reports | Problem reports covers every question now |
+| 14 Dec | M14 | "View their dashboard" became a summary on the admin user page | A second copy of Progress for admins wasn't worth it; the summary answers support questions |
+| 14 Dec | M14 | Guest cleanup keeps guests who signed in | Their data already moved to the account; the funnel counts the row |
+| 14 Dec | M14 | `/api/bulletins` is public and the strip shows to guests | Bulletins are announcements; hiding one is per browser |
+| 14 Dec | M14 | The sitemap lists every playable skill page, built from the skill list | Each is a page a search could land on, and new skills appear without an edit |
+| 14 Dec | M14 | The old fonts stay loaded | The admin pages still use them |
+| 14 Dec | M14 | Privacy names Cloudflare and Sentry and drops OpenRouter | They're in use and the old policy missed them; the new app makes no AI calls |
+| 14 Dec | M14 | The link-preview image has no logo yet | It gets the mark you pick |
 
 ## Log
 
@@ -436,3 +454,43 @@ why the key holds):
   into native controls); they're drawn by hand now.
 - Dev data: a few feedback rows and reports from user 6 and test guest 6f1c2d3e; the 20 Dec Sprint
   set is saved early by a swap test. None of it reaches production.
+
+#### M14 Cleanup and launch prep (M14COMMIT)
+
+- **The old app is gone from the code.** Server routes `sessions`, `questions`, `attempts`,
+  `evaluate`, `dashboard`, `myQuestions` and `coach` deleted, and the inline `/api/dashboard`
+  block in `index.js`. 28 old client pages deleted, with every component, hook and helper only
+  they used, and 31 unused functions in `api.js`. No database tables were dropped. Old endpoints
+  answer 404.
+- **Billing is unmounted**, code kept. Admin Payments and AI Prompts are out of the menu.
+- **Old addresses redirect** to the closest new page: the server answers them with a 301
+  (`server/lib/oldRoutes.js`), and the client router has the same list (`OLD_ROUTES` in
+  `App.jsx`). A unit test keeps the two lists the same.
+- **Sign-in leftovers**: "Forgot your password?" switches to the email code with a note, and an
+  old password account whose email was never confirmed gets a code sent automatically.
+- **Admin**: a small "Graspr admin" bar with "Back to the app". A user's page shows a skill-gym
+  summary (`GET /api/admin/users/:id/gym`: streak, points, badges, answers and right, top skills,
+  dailies, Sprints, mocks, posts, feedback, reports) instead of the plan card and the old
+  dashboard. The users list shows answers, right and points. The old-app group is now "Source
+  text".
+- **Privacy, Terms and Cookies rewritten** for the skill gym, in the paper style, as drafts for
+  your approval. The 404 is paper too. Profile's username note no longer says the discussion is
+  coming "later".
+- **Guests deleted after 60 days** without a visit (`server/lib/guestSweep.js`, at start and
+  daily). The plan promised it and the Privacy draft says so.
+- **What's new strip**: the newest active bulletin shows on the home page between the hero and
+  the QA band, with a cross that hides it on that browser.
+- **SEO**: `/sitemap.xml` built from the skill list (64 addresses), a new robots.txt, the page
+  title and og/twitter tags in `index.html` describe the skill gym, and a new paper-style
+  `og-image.png` (template in `docs/logo-options/og-template.html`).
+- **Three logo options** in `docs/logo-options/` (SVGs, a comparison page and `options.png`).
+- Tests: 496 unit tests, 87 API tests and 3 e2e tests pass. The API count fell from 107 because
+  the old sessions and billing tests (20) were deleted with their routes. New: `oldRoutes.test.js`
+  (3), `sitemap.test.js` (1), `tests/api/guestSweep.test.js` (1). `security.test.js` and the e2e
+  smoke test now use new endpoints and `/profile`.
+- Checked in the browser: the old addresses in the client, the 404, Privacy at phone width, the
+  login page's terms line, the what's new strip and hiding it, the admin user page and list.
+- On the way: the dev servers had been stopped by the app while the session was paused, and were
+  restarted. The e2e smoke test can fail straight after the API suite because the suite uses up
+  the sign-up rate limit; it passes a minute later (noted in TESTING.md).
+

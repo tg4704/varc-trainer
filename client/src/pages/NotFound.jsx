@@ -1,28 +1,19 @@
-// Catch-all 404 - without this, unknown URLs render an empty <main> under
-// the nav (React Router matches nothing and shows nothing).
-import { Link } from "react-router-dom";
-import Icon from "../components/Icon.jsx";
+// Catch-all 404, inside the paper layout so the top bar is still there.
 import PageMeta from "../components/PageMeta.jsx";
+import { Button } from "../paper/ui.jsx";
 
 export default function NotFound() {
   return (
-    <div className="mx-auto flex max-w-[600px] flex-col items-center px-7 py-28 text-center">
+    <div className="p-pg p-legal">
       <PageMeta title="Page not found · Graspr" />
-      <span
-        className="mb-6 flex h-14 w-14 items-center justify-center rounded-[16px]"
-        style={{ background: "rgba(248,113,113,0.10)", border: "1px solid rgba(248,113,113,0.28)" }}
-      >
-        <Icon name="target" size={22} style={{ color: "var(--red)" }} />
-      </span>
-      <h1 className="display text-[34px] leading-tight">
-        Page <span className="italic" style={{ color: "var(--red)" }}>not found.</span>
-      </h1>
-      <p className="mt-3 max-w-sm text-[15px] leading-relaxed muted">
-        That link doesn't go anywhere - it may have moved, or the URL has a typo.
-      </p>
-      <Link to="/" className="btn btn-glass fx-ring mt-8">
-        Back home
-      </Link>
+      <header className="p-pg__head">
+        <h1 className="p-pg__t">Page not found</h1>
+        <p className="p-pg__sub">That link doesn't go anywhere. It may have moved, or the address has a typo.</p>
+      </header>
+      <div className="p-legal__cta">
+        <Button to="/">Go to the home page</Button>
+        <Button variant="line" to="/progress">See your progress</Button>
+      </div>
     </div>
   );
 }
