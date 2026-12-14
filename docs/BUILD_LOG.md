@@ -17,7 +17,7 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** Waiting on you. M14 is built and pushed (M14COMMIT). Three things need you before
+**Now:** Waiting on you. M14 is built and pushed (a15f34d). Three things need you before
 graspr.in switches over:
 
 1. **Approve Privacy and Terms**: drafts at `/privacy` and `/terms` (`client/src/pages/`).
@@ -455,7 +455,7 @@ why the key holds):
 - Dev data: a few feedback rows and reports from user 6 and test guest 6f1c2d3e; the 20 Dec Sprint
   set is saved early by a swap test. None of it reaches production.
 
-#### M14 Cleanup and launch prep (M14COMMIT)
+#### M14 Cleanup and launch prep (a15f34d)
 
 - **The old app is gone from the code.** Server routes `sessions`, `questions`, `attempts`,
   `evaluate`, `dashboard`, `myQuestions` and `coach` deleted, and the inline `/api/dashboard`
