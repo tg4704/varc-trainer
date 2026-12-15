@@ -105,7 +105,7 @@ function Me({ data, unit, from }) {
   if (me?.hidden) {
     return (
       <div className="p-board__me">
-        <p>You're hidden from the leaderboards. You can show yourself again in <Link to="/profile">Profile</Link>.</p>
+        <p>You're hidden from the leaderboards. You can show yourself again from your profile. <Link className="p-minibtn" to="/profile">Open Profile</Link></p>
       </div>
     );
   }

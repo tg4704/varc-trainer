@@ -600,7 +600,7 @@ function Results({ data }) {
               {me.rank ? <>{ordinal(me.rank)} of {me.of}. </> : null}
               {me.correct} right, {me.wrong} wrong, {me.skipped} left blank, in {fmtTime(me.timeMs)}.
             </p>
-            {me.hidden && <p className="p-spr__r">You're hidden from leaderboards, so you aren't on the list below. You can change that in <Link to="/profile">Profile</Link>.</p>}
+            {me.hidden && <p className="p-spr__r">You're hidden from leaderboards, so you aren't on the list below. You can change that from your profile. <Link className="p-minibtn" to="/profile">Open Profile</Link></p>}
           </div>
           {me.points > 0 && <Stamp tone="green" small="points">+{me.points}</Stamp>}
         </div>
@@ -708,7 +708,7 @@ function Review({ it, mine }) {
         {it.explanation && <p><Working parts={it.explanation} /></p>}
         {it.prompt.src && (
           <p className="p-qsrc__link">
-            <a href={it.prompt.src.url} target="_blank" rel="noopener noreferrer">See the original in the solved paper on Cracku</a>
+            <a className="p-minibtn" href={it.prompt.src.url} target="_blank" rel="noopener noreferrer">See the original in the solved paper on Cracku</a>
           </p>
         )}
       </div>

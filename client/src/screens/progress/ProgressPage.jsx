@@ -128,7 +128,7 @@ function Leaks({ leaks }) {
                 <span className="p-leak__n" aria-hidden="true">{i + 1}</span>
                 <span className={cx("p-leak__sw", PAPER[l.section], `p-sw--${l.section}`)}>{SECTION_LABEL[l.section]}</span>
                 <span className="p-leak__body">
-                  <Link className="p-leak__name" to={`/practice/${l.id}`}>{l.name}</Link>
+                  <span className="p-leak__name">{l.name}</span>
                   <span className="p-leak__why">{leakWhy(l)}</span>
                 </span>
                 <Button size="sm" variant="line" to={`/drill/${l.id}`} aria-label={`Practise ${l.name}`}>Practise</Button>
@@ -188,7 +188,7 @@ function SkillMap({ data }) {
           return (
             <div key={sec.key} className={cx("p-map__sec", `p-map__sec--${sec.key}`)}>
               <h3 className="p-map__h">
-                <Link to={`/${sec.key}`}>{sec.label}</Link>
+                <span>{sec.label}</span>
                 <span>{mine.filter((s) => s.status === "ready").length} of {mine.length} exam-ready</span>
               </h3>
               {groups.map((g) => {

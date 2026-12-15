@@ -4,6 +4,7 @@
 // with two of its skill cards, then how a skill works. The daily and the
 // streak live in the top bar, not here.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { bulletins } from "../../api.js";
 import PageMeta from "../../components/PageMeta.jsx";
 import { useToday } from "../../paper/PaperLayout.jsx";
@@ -163,7 +164,7 @@ export default function Home() {
             <p>
               There's also a daily set: one question from each section, the same for everyone. It sits behind the Today
               button at the top. Finish all three on a day and your streak goes up.{" "}
-              <button className="p-linklike" type="button" data-open-daily onClick={openToday}>Open today's set</button>
+              <Button size="sm" variant="line" data-open-daily onClick={openToday}>Open today's set</Button>
             </p>
           </div>
         </Band>
@@ -173,9 +174,9 @@ export default function Home() {
         <button className="p-foot__big p-f-h" type="button" onClick={() => scrollTo("rooms")}><span>Pick a skill</span></button>
         <div className="p-foot__row">
           <span>Graspr, for CAT aspirants</span>
-          <a href="/privacy">Privacy</a>
-          <a href="/terms">Terms</a>
-          <a href="/cookies">Cookies</a>
+          <Link className="p-minibtn" to="/privacy">Privacy</Link>
+          <Link className="p-minibtn" to="/terms">Terms</Link>
+          <Link className="p-minibtn" to="/cookies">Cookies</Link>
         </div>
       </footer>
     </>

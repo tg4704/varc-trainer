@@ -2,9 +2,8 @@
 // QA and VARC have filter chips; DILR skills are shown in order because
 // each one builds on the last.
 import { useState } from "react";
-import { Link } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
-import { Art, cx } from "../../paper/ui.jsx";
+import { Art, Button, cx } from "../../paper/ui.jsx";
 import { useSkills } from "../data.js";
 import { TitleBlock, PuzzleCard, CatalogueCard, Note, startPath } from "./cards.jsx";
 
@@ -86,7 +85,7 @@ export default function Room({ section }) {
                 {f === "all" ? "All" : f}
               </button>
             ))}
-            {r.sheet && <Link className="p-room__sheet" to={r.sheet.to}>{r.sheet.label}</Link>}
+            {r.sheet && <Button size="sm" variant="line" className="p-room__sheet" to={r.sheet.to}>{r.sheet.label}</Button>}
           </div>
         )}
 

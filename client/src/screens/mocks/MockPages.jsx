@@ -125,7 +125,7 @@ function MyMocks({ data }) {
         <p className="p-pg__empty">
           No mocks yet. After your next one, log the questions it cost you: the section, the topic, and why each one went.
           It takes about 3 minutes, and the report shows where the marks went and which skills to practise.{" "}
-          <Link to="/mocks/sample">See a sample report</Link>.
+          <Link className="p-minibtn" to="/mocks/sample">See a sample report</Link>
         </p>
       </section>
     );
@@ -179,7 +179,7 @@ function Trend({ trend }) {
         {trend.rows.map((r) => (
           <li key={r.id} className="p-mktrend__row">
             <span className="p-mktrend__label">
-              <Link to={`/mocks/${r.id}`}>{r.name}</Link>
+              <span>{r.name}</span>
               <small>{fmtShort(r.takenOn)}{r.percentile != null && `, ${r.percentile} percentile`}</small>
             </span>
             <span
@@ -394,7 +394,7 @@ function Recommend({ list }) {
             <li key={s.skillId} className="p-leak">
               <span className={cx("p-leak__sw", PAPER[s.section], `p-sw--${s.section}`)}>{SECTION_LABEL[s.section]}</span>
               <span className="p-leak__body">
-                <Link className="p-leak__name" to={`/practice/${s.skillId}`}>{s.name}</Link>
+                <span className="p-leak__name">{s.name}</span>
                 <span className="p-leak__why">For {andList(why)}.</span>
               </span>
               <Button size="sm" variant="line" to={`/drill/${s.skillId}`} aria-label={`Practise ${s.name} now`}>Practise now</Button>

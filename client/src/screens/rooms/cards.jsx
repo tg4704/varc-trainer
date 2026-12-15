@@ -2,7 +2,6 @@
 // QA = an engineering-drawing title block, DILR = a puzzle cut out of a
 // puzzle book, VARC = a library catalogue card. Plus the sticky note that
 // says where you left off.
-import { Link } from "react-router-dom";
 import { Button, Icon, Stamp, cx } from "../../paper/ui.jsx";
 import { Tick, TenBoxes } from "../../paper/marks.jsx";
 import { fmtDay, fmtPar } from "../data.js";
@@ -17,8 +16,8 @@ const SOON = "Questions coming soon";
 // goes straight into a drill.
 export const startPath = (s) => (s.method ? `/practice/${s.id}` : `/drill/${s.id}`);
 
-// The skill's name, linked to its skill page when it has one.
-const SkillName = ({ s }) => (s.method ? <Link className="p-namelink" to={`/practice/${s.id}`}>{s.name}</Link> : s.name);
+// The skill's name, as plain text: Start opens the skill page.
+const SkillName = ({ s }) => s.name;
 
 export function TitleBlock({ s }) {
   const st = s.stats || {};

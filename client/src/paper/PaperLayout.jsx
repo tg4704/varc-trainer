@@ -332,13 +332,25 @@ function MeMenu({ viewer }) {
 }
 
 // ── CAT countdown: weeks, then days, then months ────────────────
-// CAT is usually on the last Sunday of November. The 2027 date isn't out
-// yet, so this counts to 28 November 2027.
-const CAT_DATE = Date.UTC(2027, 10, 28);
+// CAT is held on the last Sunday of November. This counts to the next one:
+// this year's until its day is over, then next year's.
+export function lastSundayOfNovember(year) {
+  const d = new Date(Date.UTC(year, 10, 30));
+  d.setUTCDate(30 - d.getUTCDay());
+  return d;
+}
+export function nextCatDate(now = new Date()) {
+  const y = now.getUTCFullYear();
+  const thisYear = lastSundayOfNovember(y);
+  return now.getTime() < thisYear.getTime() + 864e5 ? thisYear : lastSundayOfNovember(y + 1);
+}
 const UNITS = ["weeks", "days", "months"];
 function Countdown() {
   const [idx, setIdx] = useState(0);
-  const days = Math.max(0, Math.ceil((CAT_DATE - Date.now()) / 864e5));
+  const cat = nextCatDate();
+  const year = cat.getUTCFullYear();
+  const longDate = cat.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+  const days = Math.max(0, Math.ceil((cat.getTime() - Date.now()) / 864e5));
   const u = UNITS[idx];
   const n = u === "days" ? days : u === "weeks" ? Math.round(days / 7) : Math.round(days / 30.44);
   const word = n === 1 ? u.slice(0, -1) : u;
@@ -347,8 +359,8 @@ function Countdown() {
       className="p-count"
       type="button"
       onClick={() => setIdx((i) => (i + 1) % 3)}
-      title="Counting down to 28 November 2027. CAT is usually on the last Sunday of November and the 2027 date isn't out yet. Click to change units."
-      aria-label={`${n} ${word} to CAT 2027. Click to show it in ${UNITS[(idx + 1) % 3]}.`}
+      title={`Counting down to CAT ${year} on ${longDate}, the last Sunday of November. Click to change units.`}
+      aria-label={`${n} ${word} to CAT ${year}. Click to show it in ${UNITS[(idx + 1) % 3]}.`}
     >
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
         <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
@@ -479,10 +491,10 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
               </span>
             </span>
             {d.done ? (
-              <Link className={cx("p-lrow__done", !d.correct && "is-no")} to="/daily/today" aria-label={`Done in ${fmtTime(d.timeMs)}. See today's set`}>
+              <span className={cx("p-lrow__done", !d.correct && "is-no")}>
                 {d.correct ? <Tick fresh={fresh === d.slot} label="Right" /> : <Cross fresh={fresh === d.slot} label="Wrong" />}
-                {fmtTime(d.timeMs)}
-              </Link>
+                <span aria-label={`Done in ${fmtTime(d.timeMs)}`}>{fmtTime(d.timeMs)}</span>
+              </span>
             ) : (
               <Button size="sm" to={items ? `/daily/${d.slot + 1}` : undefined} disabled={!items || undefined}>Start</Button>
             )}

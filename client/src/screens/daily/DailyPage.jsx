@@ -238,7 +238,7 @@ function DailyItem({ n }) {
                   )}
                   {!guest && q.prompt.src && (
                     <p className="p-qsrc__link">
-                      <a href={q.prompt.src.url} target="_blank" rel="noopener noreferrer">See the original in the solved paper on Cracku</a>
+                      <a className="p-minibtn" href={q.prompt.src.url} target="_blank" rel="noopener noreferrer">See the original in the solved paper on Cracku</a>
                     </p>
                   )}
                   {guest && !ok && (
@@ -470,7 +470,7 @@ function ReviewQuestion({ q }) {
       {q.explanation && <p><Working parts={q.explanation} /></p>}
       {prompt.src && (
         <p className="p-qsrc__link">
-          <a href={prompt.src.url} target="_blank" rel="noopener noreferrer">See the original in the solved paper on Cracku</a>
+          <a className="p-minibtn" href={prompt.src.url} target="_blank" rel="noopener noreferrer">See the original in the solved paper on Cracku</a>
         </p>
       )}
     </div>

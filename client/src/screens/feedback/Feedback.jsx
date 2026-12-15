@@ -189,7 +189,7 @@ function FeedbackForm({ route, onClose }) {
         onChange={(e) => setContact(e.target.value)}
       />
 
-      <p className="p-fb__where">This page ({route}) goes with it, so we know what you were looking at.</p>
+      <p className="p-fb__where">We'll know which page you sent this from.</p>
       {err && <p className="p-err" role="alert">{err}</p>}
       <div className="p-fb__act">
         <Button type="submit" size="sm" disabled={busy || body.length > max}>{busy ? "Sending…" : "Send"}</Button>

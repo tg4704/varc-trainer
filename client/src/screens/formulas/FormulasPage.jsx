@@ -2,7 +2,6 @@
 // one page with what gives it away and what to do, then the formulas worth
 // knowing by heart and the usual traps. Open to everyone.
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button } from "../../paper/ui.jsx";
 import * as api from "../../api.js";
@@ -56,10 +55,11 @@ export default function FormulasPage() {
               <ul className="p-fs__tricks">
                 {data.tricks.map((t) => (
                   <li key={t.skillId}>
-                    <Link className="p-fs__name" to={`/practice/${t.skillId}`}>{t.name}</Link>
+                    <h3 className="p-fs__name">{t.name}</h3>
                     <p><span className="p-fs__k">Spot it</span>{t.see}</p>
                     <p><span className="p-fs__k">Do this</span>{t.rule}</p>
                     <p className="p-fs__pyq">Came up in {joinRefs(t.pyqs)}.</p>
+                    <Button size="sm" variant="line" to={`/practice/${t.skillId}`}>Practise this trick</Button>
                   </li>
                 ))}
               </ul>
