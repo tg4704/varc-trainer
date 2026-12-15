@@ -3,8 +3,8 @@
 // each one builds on the last.
 import { useState } from "react";
 import PageMeta from "../../components/PageMeta.jsx";
-import { Art, Button, cx } from "../../paper/ui.jsx";
-import { useSkills } from "../data.js";
+import { Art, Button, Icon, cx } from "../../paper/ui.jsx";
+import { useSkills, useViewer } from "../data.js";
 import { TitleBlock, PuzzleCard, CatalogueCard, Note, startPath } from "./cards.jsx";
 
 const ROOMS = {
@@ -61,8 +61,19 @@ export default function Room({ section }) {
   const skills = data?.skills || [];
   const [filter, setFilter] = useState("all");
   const headingId = `room-${section}`;
+  const viewer = useViewer();
+  const guest = viewer.kind === "guest" && !viewer.loading;
   const shown = skills.filter((s) => filter === "all" || s.group === filter);
   const here = data?.resume?.[section]?.skillId;
+  // a guest gets the first 3 skills of the section; the rest wait for a login
+  const open = (s) => !guest || s.guestOpen;
+  const card = (s, i) =>
+    section === "qa" ? <TitleBlock key={s.id} s={s} />
+    : section === "dilr" ? <PuzzleCard key={s.id} s={s} n={i + 1} of={skills.length} here={s.id === here} />
+    : <CatalogueCard key={s.id} s={s} />;
+  const list = section === "dilr" ? skills : shown;
+  const openCards = list.filter(open);
+  const lockedCards = list.filter((s) => !open(s));
   return (
     <section className={cx("p-room", `p-room--${section}`, r.paper)} aria-labelledby={headingId}>
       <PageMeta title={`${r.title} skills · Graspr`} description={r.meta} />
@@ -97,10 +108,22 @@ export default function Room({ section }) {
         )}
 
         <div className="p-grid" aria-busy={!data}>
-          {section === "qa" && shown.map((s) => <TitleBlock key={s.id} s={s} />)}
-          {section === "dilr" && skills.map((s, i) => <PuzzleCard key={s.id} s={s} n={i + 1} of={skills.length} here={s.id === here} />)}
-          {section === "varc" && shown.map((s) => <CatalogueCard key={s.id} s={s} />)}
+          {openCards.map((s) => card(s, skills.indexOf(s)))}
         </div>
+
+        {lockedCards.length > 0 && (
+          <div className="p-locked">
+            <div className="p-grid p-locked__cards" aria-hidden="true" inert="">
+              {lockedCards.slice(0, 6).map((s) => card(s, skills.indexOf(s)))}
+            </div>
+            <div className="p-locked__note" role="region" aria-label="More skills">
+              <Icon name="lock" />
+              <p className="p-locked__h">{lockedCards.length} more {r.title} skills</p>
+              <p className="p-locked__p">Log in to access them for free. Your progress here comes with you.</p>
+              <Button to={`/login?then=${encodeURIComponent(`/${section}`)}`}>Log in to see them all</Button>
+            </div>
+          </div>
+        )}
       </div>
     </section>
   );

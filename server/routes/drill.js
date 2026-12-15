@@ -17,7 +17,7 @@ const { validateBody, z } = require("../lib/validate");
 const repToken = require("../lib/repToken");
 const { newSeed } = require("../lib/rng");
 const { generateItem } = require("../skills/itemCache");
-const { getSkill, generatorFor, parFor, isRapid, guestLimit } = require("../skills/registry");
+const { getSkill, generatorFor, parFor, isRapid, guestLimit, guestOpen } = require("../skills/registry");
 const { check, answerText } = require("../skills/formats");
 const { pickItem } = require("../skills/bank");
 const { readyToLevelUp, isMastered, MAX_LEVEL } = require("../skills/levels");
@@ -81,6 +81,12 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
     const us = levelled ? await skillRow(owner, skill.id) : null;
     const unlocked = us?.unlocked_level || 1;
     const level = levelled ? Math.min(req.body.level || unlocked, unlocked) : null;
+
+    // past a guest's first 3 skills in a section: log in first (R0)
+    if (owner.kind === "guest" && !guestOpen(skill)) {
+      funnel.noteWall(owner, "locked");
+      return res.json({ gated: true, locked: true });
+    }
 
     const usage = await guestUsage(owner, skill, level);
     if (usage && usage.left <= 0) {

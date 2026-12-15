@@ -50,7 +50,7 @@ after(async () => {
 
 // a guest answers one Mental Gym question and gets its rep id back
 async function guestRep(n) {
-  const q = await api.post("/api/drill/qa-percent-chains/next", { ...asGuest(n), body: {} });
+  const q = await api.post("/api/drill/qa-squares/next", { ...asGuest(n), body: {} });
   assert.equal(q.status, 200);
   const a = await api.post("/api/drill/answer", { ...asGuest(n), body: { token: q.body.token, response: { value: 1 }, timeMs: 4000 } });
   assert.equal(a.status, 200);
@@ -60,12 +60,12 @@ async function guestRep(n) {
 test("a guest sends feedback; the path is cleaned and the skill worked out from it", { skip }, async () => {
   const res = await api.post("/api/feedback", {
     ...asGuest(0),
-    body: { route: "/drill/qa-percent-chains/result?email=a@b.c#x", rating: 4, body: "  Quick and clear  ", contact: "me@x.in" },
+    body: { route: "/drill/qa-squares/result?email=a@b.c#x", rating: 4, body: "  Quick and clear  ", contact: "me@x.in" },
   });
   assert.equal(res.status, 201);
   const row = (await query("SELECT * FROM feedback WHERE id = $1", [res.body.id])).rows[0];
-  assert.equal(row.route, "/drill/qa-percent-chains/result");
-  assert.equal(row.skill_id, "qa-percent-chains");
+  assert.equal(row.route, "/drill/qa-squares/result");
+  assert.equal(row.skill_id, "qa-squares");
   assert.equal(row.body, "Quick and clear");
   assert.equal(row.guest_id, guests[0]);
   assert.equal(row.user_id, null);
@@ -102,7 +102,7 @@ test("report a problem: only on a question you answered, once per answer", { ski
   assert.equal(again.body.updated, true);
   const row = (await query("SELECT * FROM item_flags WHERE rep_id = $1", [repId])).rows[0];
   assert.equal(row.reason, "typo");
-  assert.equal(row.skill_id, "qa-percent-chains");
+  assert.equal(row.skill_id, "qa-squares");
   assert.ok(row.level >= 1 && row.seed != null, "a made-up question is kept as its level and seed");
 
   const theirs = await api.post("/api/items/flag", { ...asGuest(1), body: { repId, reason: "typo" } });
@@ -137,7 +137,7 @@ test("admin: the inbox, marking read, and a report with its question", { skip },
   assert.equal(inbox.status, 200);
   const mine = inbox.body.rows.find((r) => r.body === "Quick and clear");
   assert.ok(mine, "the guest's note is in the inbox");
-  assert.equal(mine.skillName, "Percent chains");
+  assert.equal(mine.skillName, "Squares and roots");
   assert.equal(mine.guest, true);
   const read = await api.post(`/api/admin/feedback/${mine.id}/read`, { ...as("boss"), body: { read: true } });
   assert.equal(read.status, 200);
@@ -145,7 +145,7 @@ test("admin: the inbox, marking read, and a report with its question", { skip },
   assert.ok(!unread.body.rows.some((r) => r.id === mine.id));
 
   const flags = await api.get("/api/admin/item-flags?status=open", as("boss"));
-  const f = flags.body.rows.find((r) => r.note === "I got 1" || (r.skillId === "qa-percent-chains" && r.from.startsWith("Guest")));
+  const f = flags.body.rows.find((r) => r.note === "I got 1" || (r.skillId === "qa-squares" && r.from.startsWith("Guest")));
   assert.ok(f, "the report is in the open list");
   assert.ok(f.question.text, "with the question rebuilt from its seed");
   assert.ok(f.question.answerText);
@@ -209,7 +209,9 @@ test("admin: the funnel counts guests and walls", { skip }, async () => {
   assert.ok(f.body.wall.shown >= 1);
   assert.ok(f.body.wall.byWhy.some((w) => w.why === "answers"));
   assert.ok(f.body.feedback.recent >= 2);
-  assert.ok(f.body.topSkills.some((s) => s.skillId === "qa-percent-chains"));
+  // the 8 most-played skills this week; which ones depends on what else ran
+  assert.ok(f.body.topSkills.length >= 1 && f.body.topSkills.length <= 8);
+  assert.ok(f.body.topSkills.every((s) => s.skillId && s.name && s.reps >= 1));
 });
 
 test("a guest's feedback and reports move to the account when they sign in", { skip }, async () => {

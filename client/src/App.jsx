@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect } from "react";
+import TutorialRound from "./tour/TutorialRound.jsx";
 import { Routes, Route, Navigate, Outlet, Link, useLocation, useParams } from "react-router-dom";
 import ErrorBoundary from "./components/ErrorBoundary.jsx";
 import CookieConsent from "./components/CookieConsent.jsx";
@@ -147,6 +148,7 @@ function AppShell() {
         <Route path="/practice/:skillId" element={<SkillPage />} />
         <Route path="/drill/:skillId" element={<DrillPage />} />
         <Route path="/drill/:skillId/result" element={<ResultPage />} />
+        <Route path="/tour/practice" element={<TutorialRound />} />
         <Route path="/login" element={<PaperLogin />} />
         <Route path="/oauth-callback" element={<OAuthCallback />} />
         <Route path="/sprint" element={<SprintLobby />} />

@@ -2,6 +2,7 @@
 // section tabs in the centre, then the CAT countdown, the Today button and
 // the profile chip (or "Log in"). The Today button opens today's set and the
 // Weekly Sprint ticket. On phones the tabs move to a bottom bar.
+import Tour from "../tour/Tour.jsx";
 import LogoMark from "./LogoMark.jsx";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
@@ -54,6 +55,7 @@ export default function PaperLayout() {
       </main>
       <BottomBar />
       <FeedbackTab />
+      <Tour />
     </TodayContext.Provider>
   );
 }
@@ -229,6 +231,8 @@ function TopBar({ open, setOpen }) {
 // phones that's their only way to the login page from the bar.
 // 1240 → "1,240", 12400 → "12.4k", so it fits the chip
 const fmtPts = (n) => (n >= 10000 ? `${Math.round(n / 100) / 10}k` : n.toLocaleString("en-IN"));
+// narrow phones get the short form from 1,000 up, so the top bar fits at 360px
+const fmtPtsShort = (n) => (n >= 1000 ? `${Math.floor(n / 100) / 10}k` : String(n));
 
 const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
@@ -281,7 +285,8 @@ function MeMenu({ viewer, points }) {
         {user_ && showPts ? (
           <>
             <span className="p-me__pts" aria-hidden="true">
-              <b>{fmtPts(points)}</b>
+              <b className="p-me__full">{fmtPts(points)}</b>
+              <b className="p-me__short">{fmtPtsShort(points)}</b>
               <span>pts</span>
             </span>
             <span className="p-me__face" aria-hidden="true">{viewer.name.charAt(0).toUpperCase()}</span>

@@ -1907,3 +1907,43 @@ the discussion under each daily" (no "later").
    the yellow square still stands out clearly.
 4. Paste a graspr.in link into WhatsApp or Slack after go-live: the preview shows the logo
    beside "Graspr" above "Train the small skills CAT is made of."
+
+## Test 124: guests see 3 skills per section
+
+1. Log out (or use a private window) and open http://localhost:5173/dilr.
+2. Three skills are open: Translate the clue, Find the anchor, Grid deduction. Below them, a
+   note says "6 more DILR skills" with "Log in to see them all", over blurred cards you can't
+   click.
+3. Do the same on /qa and /varc: three open each.
+4. Type http://localhost:5173/drill/dilr-arrange in the address bar. You land on the login page,
+   which says "Log in to open this skill".
+5. Log in: every skill is open.
+
+- [ ] Pass
+
+## Test 125: the walkthrough
+
+1. Log in with an account that hasn't seen the tour, or run
+   `localStorage.removeItem('graspr_tour_seen_<your user id>')` in the console. Open the home page.
+2. "Welcome to Graspr" shows in the middle. "Show me round" starts it; "Skip the tour" ends it.
+3. Next walks through the QA, DILR and VARC tabs and the Today button, each lit up with the rest
+   dimmed. Then it moves to /qa and explains a skill card: par, level, Last 10 and Start.
+4. At Start, press "Try a practice round". Five questions, one at a time, with the working after
+   each. At the end, "Carry on with the tour" goes on to DILR and VARC, and the last steps open
+   the Today panel.
+5. Check that the practice round didn't count: the QA skill cards and your points are the same
+   as before.
+6. Esc closes the tour at any step. The arrow keys move it.
+7. Open /profile directly with a fresh account: the tour doesn't start there, only on the home
+   page.
+
+- [ ] Pass
+
+## Test 126: the ? button and the top bar on phones
+
+1. On /, /qa, /dilr and /varc, the "?" at the bottom left plays that page's part of the tour.
+   On other pages there's no "?".
+2. At 375px and 360px wide, the "?" sits in the bottom bar left of Home, and the top bar fits
+   with no sideways scroll. With 1,000 points or more, the chip shows "1.2k" at 360px.
+
+- [ ] Pass

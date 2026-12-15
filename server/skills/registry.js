@@ -131,4 +131,12 @@ function parFor(skill, level) {
 const drillSize = (skill, level) => (isRapid(skill, level) ? 10 : 5);
 const guestLimit = (skill, level) => (isRapid(skill, level) ? 10 : 4);
 
-module.exports = { SKILLS, SECTIONS, getSkill, generatorFor, isRapid, parFor, drillSize, guestLimit };
+// A guest can open the first GUEST_OPEN skills of each section; the rest
+// show blurred with "Log in to access them for free" (R0, 15 Dec).
+const GUEST_OPEN = 3;
+const guestOpenIds = new Set(
+  SECTIONS.flatMap((sec) => SKILLS.filter((s) => s.section === sec.key).slice(0, GUEST_OPEN).map((s) => s.id))
+);
+const guestOpen = (skill) => guestOpenIds.has(skill.id);
+
+module.exports = { SKILLS, SECTIONS, getSkill, generatorFor, isRapid, parFor, drillSize, guestLimit, guestOpen, guestOpenIds, GUEST_OPEN };

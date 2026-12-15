@@ -103,6 +103,10 @@ function Round({ info, section, guest }) {
   }, [skill.id]);
 
   const show = useCallback((next) => {
+    if (next.locked) {
+      navigate(`/login?why=locked&skill=${encodeURIComponent(skill.id)}&then=${encodeURIComponent(`/practice/${skill.id}`)}`, { replace: true });
+      return;
+    }
     if (next.gated) {
       finish(true);
       return;

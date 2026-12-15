@@ -4,7 +4,7 @@
 // request it rides on: a failure here is logged and forgotten.
 const db = require("../db");
 
-const WALLS = new Set(["limit", "answers", "sprint", "mocks", "discuss"]);
+const WALLS = new Set(["limit", "answers", "sprint", "mocks", "discuss", "locked"]);
 
 function noteFirstRep(owner) {
   if (!owner || owner.kind !== "guest") return;

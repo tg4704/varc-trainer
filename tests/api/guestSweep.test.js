@@ -22,7 +22,7 @@ after(async () => {
 });
 
 async function answerOne(id) {
-  const q = await api.post("/api/drill/qa-percent-chains/next", { ...asGuest(id), body: {} });
+  const q = await api.post("/api/drill/qa-squares/next", { ...asGuest(id), body: {} });
   assert.equal(q.status, 200);
   const a = await api.post("/api/drill/answer", { ...asGuest(id), body: { token: q.body.token, response: { value: 1 }, timeMs: 4000 } });
   assert.equal(a.status, 200);

@@ -43,6 +43,17 @@ const WALLS = {
     ),
     backLabel: "your results",
   },
+  locked: {
+    h: "Log in to open this skill",
+    p: "Guests can try the first 3 skills in each section. Logging in opens all of them, and it's free.",
+    peek: (s) =>
+      s && (
+        <>
+          <p className="p-peek__n"><span>{s.name}</span></p>
+          <p className="p-peek__q is-blur">{s.desc}</p>
+        </>
+      ),
+  },
   sprint: {
     h: "Log in to enter the Sprint",
     p: "Scores go on a leaderboard, so it needs to know who you are. It's free.",
@@ -93,7 +104,7 @@ export default function Login() {
   const then = safePath(location.state?.from) || safePath(searchParams.get("then")) || wall.then || "/";
 
   // the skill the wall is about, read off where signing in goes back to
-  const skillId = /^\/drill\/([a-z0-9-]+)/.exec(then)?.[1] || null;
+  const skillId = /^\/(?:drill|practice)\/([a-z0-9-]+)/.exec(then)?.[1] || null;
   const { data } = useSkill(skillId);
   const skill = data && { name: data.skill.name, desc: data.skill.desc, par: data.stats.par };
   const section = skillId ? sectionOf(skillId) : null;

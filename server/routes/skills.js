@@ -4,7 +4,7 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db");
 const { identify, ownerWhere } = require("../lib/owner");
-const { SKILLS, SECTIONS, getSkill, generatorFor, isRapid, drillSize, guestLimit } = require("../skills/registry");
+const { SKILLS, SECTIONS, getSkill, generatorFor, isRapid, drillSize, guestLimit, guestOpen } = require("../skills/registry");
 const { statsFor, statsForOne, resumeNotes } = require("../skills/progress");
 const { SEEDED_SKILLS } = require("../skills/bank");
 const { techniqueFor, hasTechnique } = require("../skills/techniques");
@@ -25,6 +25,7 @@ const publicSkill = (s) => ({
   kind: s.kind,
   noLevels: !!s.noLevels,
   method: hasMethod(s.id),
+  guestOpen: guestOpen(s),
 });
 
 // How many reps a guest has used on a skill, against their limit (D6).

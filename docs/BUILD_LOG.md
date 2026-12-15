@@ -517,3 +517,42 @@ why the key holds):
 
 - You approved the Privacy Policy, Terms of Service and Cookie Policy as written (dated
   14 December 2026). No text changed.
+
+#### R0, first batch (07efaa8, e94e61e and this commit)
+
+Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and 14.
+
+- **No text links (3).** Skill names are plain text (Start opens the skill). The formula sheet,
+  "Open today's set", the Cracku originals, the legal links on the login page and the rest are
+  buttons now. The times in the Today panel are plain text.
+- **CAT date (7).** Worked out as the last Sunday of November each year (29 Nov 2026,
+  28 Nov 2027). The countdown's tooltip names the date.
+- **Feedback box (13)** no longer shows the page path. It still sends it.
+- **Overscroll (14).** Pulling past the top of the home page shows paper, not a coloured band.
+- **Fonts (6).** Imbue stays for big headlines only. Small headings (the feedback box, the
+  skill-page sections) use Figtree. Big numbers use Big Shoulders Display, bold.
+- **Graph paper (8).** Text on QA and Sprint graph paper gets a paper halo and heavier weight,
+  and the grid lines are fainter.
+- **Points chip (9).** The round button in the top bar shows your points; hover or open it and
+  your initial shows. On phones it shows the number alone, and below 400px wide, 1,240 shows as
+  1.2k so the bar fits at 360px. (The first version made the bar 13px too wide on a 375px phone;
+  fixed here.)
+- **Guests see less (1).** Logged out, each section opens its first 3 skills (QA: squares,
+  cubes, fractions; DILR: translate the clue, find the anchor, grid deduction; VARC: main point,
+  what this paragraph does, strip the filler). The rest show blurred under "N more X skills. Log
+  in to access them for free." Opening a locked skill's address as a guest goes to the login
+  page, which explains why. The server refuses too (`/api/drill/:id/next` returns
+  `{ gated: true, locked: true }`), and it counts in the funnel as a "locked" wall.
+- **The walkthrough (2).** `client/src/tour/`. The first time a logged-in user lands on the home
+  page, a tour starts: a dimmed page with a spotlight and a card, with Back, Next and Skip (Esc
+  skips, the arrow keys move). It covers the QA, DILR and VARC tabs, the Today button, a QA
+  skill card (par, level, Last 10, Start), where to start in DILR and VARC, and ends by opening
+  the Today panel. At the Start step, "Try a practice round" plays 5 QA questions that need a
+  little thought at `/tour/practice`. They're checked in the browser and never saved (no reps,
+  points or streak), then the tour carries on. The "?" button at the bottom left replays the
+  part for the page you're on (home, QA, DILR or VARC); on phones it sits at the left end of the
+  bottom bar. It doesn't start by itself on any other page, so a link to a skill or your profile
+  opens what you asked for. "Seen" is remembered per user in this browser.
+- Tests: unit 497 (a new one checks the 3 open skills per section), API 88 (a new one checks a
+  guest is locked out of a later skill; the tests that played later skills as a guest now play
+  them signed in), e2e 3. Manual tests 124 to 126.
