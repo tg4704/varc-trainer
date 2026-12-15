@@ -144,7 +144,9 @@ app.use("/api/daily", guestIpLimiter, require("./routes/daily"));
 app.use("/api/me", guestIpLimiter, require("./routes/me"));
 app.use("/api/progress", guestIpLimiter, require("./routes/progress"));
 app.use("/api/leaderboard", guestIpLimiter, require("./routes/leaderboard"));
-app.use("/api/discuss", guestIpLimiter, require("./routes/discuss"));
+// Discussions are off for now (R1, 15 Dec): too much to moderate this early. The code stays in
+// routes/discuss.js and the posts stay in the database, so it can come back.
+// app.use("/api/discuss", guestIpLimiter, require("./routes/discuss"));
 app.use("/api/sprint", guestIpLimiter, require("./routes/sprint"));
 app.use("/api/mocks", guestIpLimiter, require("./routes/mocks"));
 app.use("/api/feedback", guestIpLimiter, require("./routes/feedback").feedback);

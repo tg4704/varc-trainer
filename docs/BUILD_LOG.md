@@ -18,8 +18,8 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 ## Now / Next
 
 **Now:** R1's first batch (your second 15 Dec list, MVP_PLAN.md §14) is done: the admin rate
-limit, a Discussions page with Sprint threads and locks, the comments-style thread, the two-tab
-Today pop-up with Earlier sets, and the Mock Doctor changes. Still waiting on your go-ahead to
+limit, the two-tab Today pop-up with Earlier sets, and the Mock Doctor changes. Discussions were
+then switched off at your request (too much to moderate this early); the code is kept. Still waiting on your go-ahead to
 merge `revamp` into `main`, which deploys graspr.in; the Railway subscription lapsed on 15 Dec,
 so graspr.in serves nothing until it's renewed.
 
@@ -734,4 +734,20 @@ on tables), dev.to/aiengine/extract-pdf-tables-in-2026-hybrid-ocr-llm-beats-gpt-
   admin Feedback has a "Missing mock topics" tab.
 - Tests: unit 499, API 90 (new: Sprint threads and the thread list; sets and passages), e2e 3.
   Manual tests 133 to 137.
+
+#### R1, discussions switched off (items 7 and 8)
+
+- You decided discussions are too much to moderate this early. Removed from the profile menu,
+  both sides of the Today pop-up, the day page (the block at the bottom, and "See what others
+  said" after the third question is now "See today's answers"), the Sprint hand-in and results
+  pages, the Profile username note, Earlier sets, and the admin sidebar.
+- `/api/discuss` is no longer mounted (`server/index.js`). `/discuss/*` redirects home and
+  `/daily/<day>/discuss` to that day. The code (`routes/discuss.js`, `DiscussPage.jsx`,
+  `AdminDiscussion.jsx`), the tables and the posts are kept, so it can come back; the data export
+  still includes anyone's old posts. `tests/api/discuss.test.js` is skipped while it's off.
+- "Tell us" under the Mock Doctor rows is a text link (`.p-inlink`).
+- Not changed yet: Privacy and Terms still mention discussion posts and the discussion rules
+  (waiting on your call).
+- Tests: unit 499, API 81 pass with 9 skipped, e2e 3. Manual tests 134 and 135 no longer apply;
+  136 and 137 updated.
 

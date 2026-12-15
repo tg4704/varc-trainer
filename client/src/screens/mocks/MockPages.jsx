@@ -757,7 +757,7 @@ function TopicAsk({ sections }) {
   if (!open) {
     return (
       <p className="p-mkask__q">
-        Can't find your topic? <button type="button" className="p-minibtn" onClick={() => { setOpen(true); setState(null); }}>Tell us</button>
+        Can't find your topic? <button type="button" className="p-inlink p-mkask__link" onClick={() => { setOpen(true); setState(null); }}>Tell us</button>
       </p>
     );
   }

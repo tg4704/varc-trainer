@@ -243,7 +243,6 @@ const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
   { to: "/leaderboard", label: "Leaderboard", note: "This week, all time and streaks" },
   { to: "/mocks", label: "Mock Doctor", note: "Log a mock and see where the marks went" },
-  { to: "/discuss", label: "Discussions", note: "Talk through each day's set and each Sprint" },
 ];
 
 function MeMenu({ viewer, points }) {
@@ -567,9 +566,6 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
         </ol>
         <Bank viewer={viewer} summary={summary} keepFocus={keepFocus} />
         <div className="p-leaf__links">
-          <Button size="sm" variant="line" to={today?.date ? `/discuss/daily/${today.date}` : "/discuss"}>
-            {viewer.kind === "user" && items && n < 3 && <Icon name="lock" />}Discussion
-          </Button>
           <Button size="sm" variant="line" to="/daily/today">Today's results</Button>
           <Button size="sm" variant="line" to="/daily/past">Earlier sets</Button>
         </div>
@@ -652,18 +648,14 @@ const shortDate = (date) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
 
 // The Sprint side of the panel: the same page shape as Today's, with the
-// Sprint's date, what to do now, and the way to its results and discussion.
+// Sprint's date, what to do now, and the way to its results.
 function SprintLeaf({ viewer }) {
   const { sprint } = useHabit();
-  const phase = sprintPhase(sprint);
   const on = sprint?.open;
   const last = sprint?.last;
   const date = on?.date || sprint?.next?.date;
   const d = date ? new Date(`${date}T00:00:00Z`) : null;
   const fmt = (o) => (d ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(d) : "");
-  // the thread to point at: this Sunday's once it's out, else the last one
-  const thread = on ? on.date : last?.date;
-  const threadLocked = on && (phase === "open" || phase === "running");
   return (
     <div className="p-leaf p-leaf--sprint">
       <div className="p-leaf__date">
@@ -675,11 +667,6 @@ function SprintLeaf({ viewer }) {
       </div>
       <Ticket viewer={viewer} flat />
       <div className="p-leaf__links">
-        {thread && (
-          <Button size="sm" variant="line" to={`/discuss/sprint/${thread}`}>
-            {viewer.kind === "user" && threadLocked && <Icon name="lock" />}Discussion
-          </Button>
-        )}
         {last && <Button size="sm" variant="line" to={`/sprint/${last.id}`}>Last Sprint's results</Button>}
         <Button size="sm" variant="line" to="/sprint#spr-past">Earlier Sprints</Button>
       </div>

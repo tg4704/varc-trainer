@@ -14,7 +14,9 @@ const { api } = require("../support/apiClient");
 const { hasDb, query, mintToken } = require("../support/fixtures");
 const { closeDb } = require("../support/db");
 
-const skip = !hasDb() || !process.env.JWT_SECRET;
+// Discussions are switched off for now (R1, 15 Dec), so this whole file is skipped.
+const OFF = true;
+const skip = OFF || !hasDb() || !process.env.JWT_SECRET;
 // a random day in 2001, so runs never share a thread
 const DAY = `2001-${String(1 + crypto.randomInt(12)).padStart(2, "0")}-${String(1 + crypto.randomInt(28)).padStart(2, "0")}`;
 let madeDay = false;
@@ -55,7 +57,7 @@ const as = (name) => ({ token: users[name].token });
 const post = (name, body) => api.post(`/api/discuss/${DAY}`, { ...as(name), body });
 const thread = (name) => api.get(`/api/discuss/${DAY}`, as(name));
 
-test("guests can't read a thread, and the count says why", async () => {
+test("guests can't read a thread, and the count says why", { skip }, async () => {
   const res = await api.get("/api/discuss/2026-12-12");
   assert.ok([401, 404].includes(res.status));
   const bad = await api.get("/api/discuss/not-a-date");

@@ -2391,7 +2391,8 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-mkrow__qty { text-align: center; }
 .p-mkrow__qty.is-one { font-size: 15px; font-weight: 600; color: var(--ink-3); }
 .p-mkask__q { margin: 14px 0 0; padding-left: 34px; font-size: 14.5px; color: var(--ink-2); }
-.p-mkask__q .p-minibtn { margin-left: 6px; }
+.p-mkask__link { padding: 0; border: 0; background: none; font: inherit; font-weight: 650; cursor: pointer; }
+.p-mkask__link:focus-visible { outline: 2.5px solid var(--pen); outline-offset: 2px; border-radius: 2px; }
 .p-mkask { margin: 14px 0 0 34px; padding: 14px 16px; border-radius: 10px; background: #fff; border: 1px solid #D5D9DE; max-width: 560px; }
 .p-mkask__t { margin: 0 0 10px; font-size: 14.5px; line-height: 1.45; color: var(--ink-2); }
 .p-mkask__row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }

@@ -1,6 +1,5 @@
 // /daily/past: the earlier Daily Three sets, newest first, with how you did
-// on each. Each row opens that day's set, where its answers and its
-// discussion are.
+// on each. Each row opens that day's set and its answers.
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
@@ -26,7 +25,7 @@ export default function DailyPast() {
       <BackButton to="/" lead="Back to">Home</BackButton>
       <header className="p-pg__head" style={{ marginTop: 18 }}>
         <h1 className="p-pg__t">Earlier sets</h1>
-        <p className="p-pg__sub">Every Daily Three so far. Open a day to see its questions, the answers and its discussion.</p>
+        <p className="p-pg__sub">Every Daily Three so far. Open a day to see its questions and the answers.</p>
       </header>
       {error ? (
         <div className="p-pg__guest">

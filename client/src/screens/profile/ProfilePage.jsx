@@ -138,7 +138,7 @@ function EditName({ onClose }) {
     <dialog ref={ref} className="p-dlg" aria-labelledby="u-h" onClose={onClose} onCancel={onClose}>
       <form onSubmit={save}>
         <h2 className="p-dlg__h" id="u-h">Change your username</h2>
-        <p className="p-dlg__p">It's the only thing other people see, on the leaderboards and in the discussion under each daily.</p>
+        <p className="p-dlg__p">It's the only thing other people see, on the leaderboards.</p>
         <label className="sr-only" htmlFor="username">Username</label>
         <input
           id="username"

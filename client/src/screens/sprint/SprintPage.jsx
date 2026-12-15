@@ -14,7 +14,6 @@ import { SECTION_LABEL, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Multi, Buckets, Tap, Sequence, Pick, answerAsText } from "../drill/sets.jsx";
 import { PAPER, habit, refreshSprint } from "../habit.js";
-import { DiscussLink } from "../daily/DiscussPage.jsx";
 
 const SECTIONS = ["qa", "dilr", "varc"];
 
@@ -322,7 +321,6 @@ function Handed({ view }) {
         <Button to="/">Back home</Button>
         <Button variant="line" to="/sprint">The Sprint page</Button>
       </p>
-      {view.date && <DiscussLink date={view.date} kind="sprint" />}
     </div>
   );
 }
@@ -622,8 +620,6 @@ function Results({ data }) {
           <Button size="sm" to={`/login?why=answers&then=${encodeURIComponent(`/sprint/${sprint.id}`)}`}>Log in or sign up</Button>
         </div>
       )}
-
-      {user && <DiscussLink date={sprint.date} kind="sprint" />}
 
       <section className="p-spr__qs" aria-labelledby="spr-qs">
         <h2 className="p-pg__h2" id="spr-qs">The questions</h2>

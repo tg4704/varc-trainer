@@ -25,7 +25,6 @@ import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import { MockFormPage, MockReportPage, MockSamplePage, MocksHome } from "./screens/mocks/MockPages.jsx";
 import { SprintLobby, SprintRoom } from "./screens/sprint/SprintPage.jsx";
-import DiscussPage, { DiscussionsHub, SprintDiscussPage } from "./screens/daily/DiscussPage.jsx";
 import DailyPast from "./screens/daily/DailyPast.jsx";
 import ProgressPage, { ProgressBadges } from "./screens/progress/ProgressPage.jsx";
 import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
@@ -62,7 +61,6 @@ const AdminTrash          = lazyWithReload(() => import("./pages/admin/AdminTras
 const AdminImport         = lazyWithReload(() => import("./pages/admin/AdminImport.jsx"));
 const AdminCosts          = lazyWithReload(() => import("./pages/admin/AdminCosts.jsx"));
 const AdminBulletins      = lazyWithReload(() => import("./pages/admin/AdminBulletins.jsx"));
-const AdminDiscussion     = lazyWithReload(() => import("./pages/admin/AdminDiscussion.jsx"));
 const AdminLogs           = lazyWithReload(() => import("./pages/admin/AdminLogs.jsx"));
 const AdminFeedback       = lazyWithReload(() => import("./pages/admin/AdminFeedback.jsx"));
 const AdminReports        = lazyWithReload(() => import("./pages/admin/AdminReports.jsx"));
@@ -160,10 +158,9 @@ function AppShell() {
         <Route path="/daily" element={<Navigate to="/daily/today" replace />} />
         <Route path="/daily/past" element={<DailyPast />} />
         <Route path="/daily/:key" element={<DailyPage />} />
-        <Route path="/daily/:key/discuss" element={<DiscussPage />} />
-        <Route path="/discuss" element={<DiscussionsHub />} />
-        <Route path="/discuss/daily/:date" element={<DiscussPage />} />
-        <Route path="/discuss/sprint/:date" element={<SprintDiscussPage />} />
+        {/* discussions are off for now (R1, 15 Dec); their old addresses go to the day or home */}
+        <Route path="/daily/:key/discuss" element={<BackToDay />} />
+        <Route path="/discuss/*" element={<Navigate to="/" replace />} />
         <Route path="/mocks" element={<MocksHome />} />
         <Route path="/mocks/new" element={<MockFormPage />} />
         <Route path="/mocks/sample" element={<MockSamplePage />} />
@@ -209,7 +206,6 @@ function AppShell() {
             <Route path="costs"                element={<Suspense fallback={AdminLoading}><AdminCosts /></Suspense>} />
             <Route path="prompts"              element={<Navigate to="/admin" replace />} />
             <Route path="bulletins"            element={<Suspense fallback={AdminLoading}><AdminBulletins /></Suspense>} />
-            <Route path="discussion"           element={<Suspense fallback={AdminLoading}><AdminDiscussion /></Suspense>} />
             <Route path="logs"                 element={<Suspense fallback={AdminLoading}><AdminLogs /></Suspense>} />
             <Route path="flags"                element={<Navigate to="/admin/reports" replace />} />
             <Route path="feedback"             element={<Suspense fallback={AdminLoading}><AdminFeedback /></Suspense>} />
@@ -233,4 +229,10 @@ export default function App() {
       <AppShell />
     </AuthProvider>
   );
+}
+
+// /daily/:key/discuss, from before discussions were switched off
+function BackToDay() {
+  const { key } = useParams();
+  return <Navigate to={`/daily/${key}`} replace />;
 }

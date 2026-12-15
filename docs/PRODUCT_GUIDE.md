@@ -293,32 +293,19 @@ refresh every minute.
 
 Signed in, open it from the menu (or `/profile`):
 
-- **Username:** the only thing other people see, on the leaderboards and in the discussion. 3 to
+- **Username:** the only thing other people see, on the leaderboards. 3 to
   30 letters, numbers or underscores.
 - **Leaderboards:** a switch. Off takes you off all three boards straight away; you still earn
   points and keep your streak.
 - **Your data:** download everything Graspr holds about you as a JSON file, log out, or delete
   your account. Deleting asks you to type DELETE, and it can't be undone.
 
-## Discussion
+## Discussion (switched off)
 
-Every day's set has its own discussion, for talking through how you solved the questions. Find
-it at the bottom of the day's page (`/daily/today`, or any past day), or from "See what others
-said" once you've finished all three.
-
-- **Who can read it:** you need to be logged in. Today's discussion opens once you've done all
-  three of today's questions, so nobody reads an answer before trying it. Past days' discussions
-  are open to anyone logged in, since the answers for those days are on their pages already.
-- **Posting:** plain text, up to 1,000 characters. You can tag a post with the question it's
-  about (QA, DILR or VARC), or leave it about the whole set. Chips above the list filter by tag.
-- **Replies** go one level deep: a reply sits under the post it answers.
-- **Limit:** 10 posts an hour, replies included.
-- **Reporting:** press Report on a post and pick a reason. When three different people report a
-  post, it's hidden for everyone except its author until an admin looks at it.
-- **Deleting:** you can delete your own posts. If one has replies, it stays as "This post was
-  deleted" so the replies still make sense.
-- **Admins** see a queue of reported posts at Admin, then Discussion, and can delete a post or
-  restore it (which also clears its reports). A post its author deleted can't be restored.
+Discussions were switched off on 15 Dec 2026, because moderating posts is too much this early.
+They'll come back once the app is more mature. Old discussion addresses send you to that day's
+page or home. The posts already written stay in the database and in your data export, and the
+code is kept in `server/routes/discuss.js` and `client/src/screens/daily/DiscussPage.jsx`.
 
 ## The Weekly Sprint
 
@@ -425,7 +412,6 @@ Admins (usernames in `ADMIN_USERNAMES`) get an Admin item in the menu, top right
 - **Bulletins** (`/admin/bulletins`): the newest active bulletin is the "what's new" strip on the
   home page, between the hero and the QA band, for guests and signed-in users alike. Each visitor
   can hide it with the cross, and a newer bulletin shows again.
-- **Discussion** is as before.
 - **Source text** holds the RC questions and passages that Spot the trap and the VARC skills are
   built from, plus Import and Deleted. Payments and AI Prompts are hidden while billing and AI are
   off; their code is kept.

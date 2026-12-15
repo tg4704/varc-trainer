@@ -2037,7 +2037,7 @@ the discussion under each daily" (no "later").
 
 - [ ] Pass
 
-## Test 134: the Discussions page and its locks
+## Test 134: the Discussions page and its locks (skip: discussions are switched off)
 
 1. Logged in, open the menu and pick Discussions (or go to /discuss). Two tabs: Daily Three and
    Weekly Sprints. Each row has the date, what was in it, the post count and when the last post
@@ -2050,7 +2050,7 @@ the discussion under each daily" (no "later").
 
 - [ ] Pass
 
-## Test 135: a thread, comments-style
+## Test 135: a thread, comments-style (skip: discussions are switched off)
 
 1. Open a past day's thread with posts. Each post is the name in bold then the words, with the
    time, the question tag, Reply and Report underneath.
@@ -2069,12 +2069,12 @@ the discussion under each daily" (no "later").
 ## Test 136: the Today pop-up's two sides
 
 1. Click Today in the top bar. Two tabs on top: Today and Weekly Sprint. Today shows the three,
-   the week, points, and three buttons: Discussion (with a lock until you've done all three),
-   Today's results and Earlier sets.
+   the week, points, and two buttons: Today's results and Earlier sets. There's no Discussion
+   button anywhere.
 2. Earlier sets opens /daily/past: every day, newest first, with what was in it and how you did.
    A row opens that day.
-3. Click Weekly Sprint: the same page shape with the Sprint's date and state, and Discussion,
-   Last Sprint's results and Earlier Sprints. Earlier Sprints lands on the list on /sprint.
+3. Click Weekly Sprint: the same page shape with the Sprint's date and state, and Last
+   Sprint's results and Earlier Sprints. Earlier Sprints lands on the list on /sprint.
 4. Make the window short (about 600px tall). The page scrolls inside the pop-up and the buttons
    at the bottom can be reached.
 5. On a Sunday, the "Weekly Sprint is on today" pop-out opens the pop-up on its Sprint side.
@@ -2089,8 +2089,19 @@ the discussion under each daily" (no "later").
    "3 questions logged". Pick a QA topic or a VA topic (jumble, summary, vocab): Lost shows 1 and
    can't be changed. Each RC topic gets the box too.
 3. Save. The report counts 3 for that set: in the total, the section table and the top topics.
-4. Under the rows, click "Tell us" next to "Can't find your topic?". Pick a section, type a topic,
+4. Under the rows, "Tell us" next to "Can't find your topic?" is blue underlined text. Click it. Pick a section, type a topic,
    Send. It thanks you. As an admin, admin Feedback has it under "Missing mock topics".
+
+- [ ] Pass
+
+## Test 138: discussions are switched off
+
+1. Open the profile menu: no Discussions. Open Today: no Discussion button on either side.
+2. Finish a day's three: the card says "See today's answers", not "See what others said". The
+   day page has no discussion block at the bottom, and nor do the Sprint pages.
+3. Go to /discuss: you land on the home page. Go to /daily/2026-12-12/discuss: you land on that
+   day's page.
+4. As an admin, the sidebar has no Discussion.
 
 - [ ] Pass
 

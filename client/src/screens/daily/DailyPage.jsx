@@ -20,7 +20,6 @@ import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.j
 import { Figure } from "../drill/figures.jsx";
 import { Multi, Buckets, Tap, Sequence, answerAsText } from "../drill/sets.jsx";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, statsLine, useHabit } from "../habit.js";
-import { DiscussLink } from "./DiscussPage.jsx";
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -305,7 +304,7 @@ function Finished({ completed, earned = 0, lastRight, guest }) {
       <PointsIntro earned={earned} guest={guest} />
       {guest
         ? <Button size="sm" variant="ink" to={`/login?then=${encodeURIComponent("/daily/today")}`}>Log in to keep it</Button>
-        : <Button size="sm" variant="ink" to="/daily/today/discuss">See what others said</Button>}
+        : <Button size="sm" variant="ink" to="/daily/today">See today's answers</Button>}
     </div>
   );
 }
@@ -390,8 +389,6 @@ function DailyDay({ which }) {
               <DayRow key={it.slot} it={it} isToday={isToday} guest={guest} here={here} fresh={habitState.fresh === it.slot} />
             ))}
           </ol>
-
-          <DiscussLink date={day.date} isToday={isToday} />
 
           {guest && done > 0 && (
             <div className="p-res__act">
