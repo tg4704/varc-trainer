@@ -237,7 +237,7 @@ const fmtPtsShort = (n) => (n >= 1000 ? `${Math.floor(n / 100) / 10}k` : String(
 const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
   { to: "/leaderboard", label: "Leaderboard", note: "This week, all time and streaks" },
-  { to: "/mocks", label: "Mock Doctor", note: "Find what your mocks are telling you" },
+  { to: "/mocks", label: "Mock Doctor", note: "Log a mock and see where the marks went" },
 ];
 
 function MeMenu({ viewer, points }) {

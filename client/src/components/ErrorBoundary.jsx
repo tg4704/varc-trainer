@@ -29,7 +29,6 @@ export default class ErrorBoundary extends Component {
     if (this.state.hasError) {
       return (
         <div className="max-w-lg mx-auto px-4 py-20 text-center">
-          <p className="text-2xl mb-2">😕</p>
           <h2 className="text-lg font-semibold text-foreground mb-1">
             Something went wrong
           </h2>

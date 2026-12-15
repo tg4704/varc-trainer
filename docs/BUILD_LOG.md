@@ -641,3 +641,33 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
   a preview of what will be made, and an admin can change any of them. The Sunday Sprint is made
   the first time it's needed in the same way.
 - Manual test 131.
+
+#### R0, the copy sweep (item 12) and the last text links (item 3)
+
+- Scanned every visible string in the screens, the tour, the shell, the legal pages and the server's
+  skill text and error messages for the humanizer's tells: em and en dashes, curly quotes, emoji,
+  "not just / not only", and the AI word list (delve, crucial, seamless, journey, unlock, elevate,
+  navigate and the rest). Then read all ~350 sentences from the screens one by one.
+- Most of it was already plain, since each milestone went through the humanizer. Changed:
+  - Progress, logged out: "Your progress is real, but it only lives in this browser" is now "So far
+    your progress is saved in this browser only."
+  - Menu note for Mock Doctor: "Find what your mocks are telling you" is now "Log a mock and see
+    where the marks went".
+  - Rooms, guest lock: "Log in to access them for free" is now "Log in to open them. It's free, and
+    your progress here comes with you."
+  - Rough-work grids: "It's rough work, nothing here is checked" (a comma splice) is now "It's rough
+    work, so nothing here gets checked."
+  - Two error lines that ended "check your connection and try again" with the last words as a link
+    now end with a separate Try again button.
+  - The error screen lost its emoji; the username error lost its en dash ("Use 3 to 30 letters,
+    numbers or underscores for your username.").
+- Left alone on purpose: the ✓ → ✓ arrows in the DILR "translate a clue" skill (that notation is
+  what the skill teaches), "not only" and "not just" inside VARC reading passages and option
+  explanations (real prose the questions are about), and words like "journey" inside maths
+  questions about trains.
+- Item 3 leftovers: the shared `.p-linkbtn` class and six other underlined actions (the formula
+  sheet, Clear on the rough sheet, "See the original" on Cracku, the answer reveal on shortcut
+  examples, the profile's danger buttons, `.p-linklike`) are now small pill buttons with no
+  underline. That covers Cancel, Try again, Use a password instead, Send a new code, Report a
+  problem and the rest in one go. Underlines remain only in the footer and inside legal prose.
+- Manual test 132.

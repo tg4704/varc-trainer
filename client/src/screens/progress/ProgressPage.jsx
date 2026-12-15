@@ -62,7 +62,7 @@ export default function ProgressPage() {
       {data?.viewer === "guest" && (
         <div className="p-pg__guest">
           <p>
-            <strong>You're not logged in.</strong> Your progress is real, but it only lives in this browser.
+            <strong>You're not logged in.</strong> So far your progress is saved in this browser only.
             Log in and it moves to your account.
           </p>
           <Button size="sm" to="/login" state={{ from: location.pathname }}>Log in or sign up</Button>

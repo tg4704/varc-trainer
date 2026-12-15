@@ -87,7 +87,7 @@ function GridBoard({ b }) {
   const cycle = (k) => setCells((c) => ({ ...c, [k]: ((c[k] || 0) + 1) % 3 }));
   return (
     <div className="p-board">
-      <p className="p-board__t">Your grid <span>Tap a box once for ✓ and again for ✗. It's rough work, nothing here is checked.</span></p>
+      <p className="p-board__t">Your grid <span>Tap a box once for ✓ and again for ✗. It's rough work, so nothing here gets checked.</span></p>
       <div className="p-board__scroll">
         <table className="p-gridb">
           <thead>
@@ -155,7 +155,7 @@ function SeatBoard({ b }) {
   if (b.kind === "row") {
     return (
       <div className="p-board">
-        <p className="p-board__t">Your seats <span>Write initials in. It's rough work, nothing here is checked.</span></p>
+        <p className="p-board__t">Your seats <span>Write initials in. It's rough work, so nothing here gets checked.</span></p>
         <div className="p-seatb p-seatb--row">
           {names.map((_, i) => (
             <label key={i} className="p-seatb__seat">

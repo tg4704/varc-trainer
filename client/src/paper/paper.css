@@ -911,7 +911,15 @@ html.paper-ui body {
 .p-wform__msg { margin: 0 0 14px; font-size: 15.5px; line-height: 1.5; color: var(--ink-2); }
 .p-code { display: flex; gap: 8px; margin: 0 0 16px; }
 .p-code input { width: 100%; min-width: 0; height: 58px; padding: 0; text-align: center; border: 1.5px solid rgba(58, 62, 68, .55); border-radius: 10px; background: #fff; font-family: var(--qt-f); font-weight: 600; font-size: 26px; color: var(--ink); font-variant-numeric: tabular-nums; }
-.p-linkbtn { border: 0; background: none; padding: 4px 0; font-family: var(--s-f); font-size: 15px; font-weight: 600; color: var(--pen); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+/* Small actions are pill buttons, never underlined text (R0 item 3). */
+.p-linkbtn {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 13px; vertical-align: middle;
+  border: 1.3px solid rgba(26, 33, 49, .32); border-radius: 999px; background: rgba(255, 255, 255, .7);
+  font-family: var(--s-f); font-size: 14.5px; font-weight: 650; color: var(--ink); text-decoration: none; cursor: pointer;
+}
+.p-linkbtn:hover:not(:disabled) { border-color: var(--ink); background: #fff; }
+.p-linkbtn:disabled { opacity: .55; cursor: default; }
+.p-linkbtn:focus-visible { outline: 2.5px solid var(--pen); outline-offset: 2px; }
 .p-wall__alt { margin: 16px 0 0; text-align: center; }
 .p-wall__wait { font-size: 14.5px; color: var(--ink-3); }
 .p-wall__legal { margin: 22px 0 0; padding-top: 16px; border-top: 1px dashed rgba(58, 62, 68, .35); font-size: 13.5px; line-height: 1.5; color: var(--ink-3); }
@@ -1971,8 +1979,7 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 
 /* report a problem: a quiet link under the question, opening a small form */
 .p-rep__open { margin: 14px 0 0; }
-.p-rep__link { font-size: 14px; font-weight: 550; color: var(--ink-3); text-decoration-color: rgba(58, 62, 68, .45); }
-.p-rep__link:hover { color: var(--pen); }
+.p-rep__link { min-height: 30px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); border-color: rgba(26, 33, 49, .22); }
 .p-rep__done { margin: 14px 0 0; font-size: 14.5px; color: var(--qa); }
 .p-rep {
   margin: 16px 0 0; padding: 14px 16px 16px; max-width: 34em;
@@ -2230,3 +2237,13 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
   .p-forum .p-disc__replies .p-disc__body, .p-forum .p-disc__replies .p-disc__acts { padding-left: 0; }
 }
 
+
+/* R0 item 3: the last underlined actions become pill buttons too. */
+.p-linklike, .p-rough__clear, .p-room__sheet, .p-qsrc__link a, .p-trick__ans summary, .p-prof__danger {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 13px;
+  border: 1.3px solid rgba(26, 33, 49, .32); border-radius: 999px; background: rgba(255, 255, 255, .7);
+  font-family: var(--s-f); font-size: 14.5px; font-weight: 650; color: var(--ink); text-decoration: none; cursor: pointer;
+}
+.p-linklike:hover, .p-rough__clear:hover, .p-room__sheet:hover, .p-qsrc__link a:hover, .p-trick__ans summary:hover, .p-prof__danger:hover { border-color: var(--ink); background: #fff; }
+.p-prof__danger { color: var(--stamp); border-color: rgba(182, 58, 42, .45); }
+.p-prof__danger:hover { border-color: var(--stamp); }

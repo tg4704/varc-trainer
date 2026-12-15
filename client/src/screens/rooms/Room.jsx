@@ -102,8 +102,8 @@ export default function Room({ section }) {
 
         {error && !data && (
           <p className="p-room__p" role="alert">
-            The skills didn't load. Check your connection and{" "}
-            <button className="p-linkbtn" type="button" onClick={reload}>try again</button>.
+            The skills didn't load. Check your connection, then{" "}
+            <button className="p-linkbtn" type="button" onClick={reload}>Try again</button>
           </p>
         )}
 
@@ -119,7 +119,7 @@ export default function Room({ section }) {
             <div className="p-locked__note" role="region" aria-label="More skills">
               <Icon name="lock" />
               <p className="p-locked__h">{lockedCards.length} more {r.title} skills</p>
-              <p className="p-locked__p">Log in to access them for free. Your progress here comes with you.</p>
+              <p className="p-locked__p">Log in to open them. It's free, and your progress here comes with you.</p>
               <Button to={`/login?then=${encodeURIComponent(`/${section}`)}`}>Log in to see them all</Button>
             </div>
           </div>

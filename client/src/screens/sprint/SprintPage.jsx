@@ -289,7 +289,8 @@ export function SprintRoom() {
       )}
       {view.kind === "error" && (
         <p className="p-pg__err" role="alert">
-          The Sprint didn't load. Check your connection and <button type="button" className="p-linkbtn" onClick={() => setRetry((n) => n + 1)}>try again</button>.
+          The Sprint didn't load. Check your connection, then{" "}
+          <button type="button" className="p-linkbtn" onClick={() => setRetry((n) => n + 1)}>Try again</button>
         </p>
       )}
       {view.kind === "handed" && <Handed view={view} />}

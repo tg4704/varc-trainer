@@ -591,7 +591,7 @@ router.patch("/username", authenticate, validateBody(usernamePatchSchema), async
   try {
     const { username } = req.body || {};
     if (!username || username.length < 3 || username.length > 30 || !/^[a-z0-9_]+$/i.test(username)) {
-      return res.status(400).json({ error: "Username must be 3–30 characters (letters, numbers, underscores)" });
+      return res.status(400).json({ error: "Use 3 to 30 letters, numbers or underscores for your username." });
     }
     const existing = await db.get(
       "SELECT 1 FROM users WHERE username = $1 AND id != $2",

@@ -2014,3 +2014,17 @@ the discussion under each daily" (no "later").
    them)". Open it: 12 cards, each with Swap. A past Sprint's cards have no Swap.
 
 - [ ] Pass
+
+## Test 132: no underlined links, and the copy fixes
+
+1. Log out and open /login. "Use a password instead" is a pill button, not underlined text.
+2. Open /qa. "The formula sheet" is a pill next to the filter chips. As a guest, the locked skills
+   note says "Log in to open them. It's free, and your progress here comes with you."
+3. Answer a question and open "Report a problem" under it: it's a small pill, and Cancel in the
+   form is one too.
+4. Open /progress as a guest: the note reads "So far your progress is saved in this browser only."
+5. Open the menu: Mock Doctor's note reads "Log a mock and see where the marks went".
+6. Start a DILR grid round: the note above the grid reads "It's rough work, so nothing here gets
+   checked."
+
+- [ ] Pass
