@@ -501,7 +501,7 @@ why the key holds):
   server audit is clear at "high" (26 moderate remain, all below CI's bar).
 ### 15 Dec 2026
 
-#### The logo
+#### The logo (018fe03)
 
 - You picked the **pencil dumbbell** ("the skill gym"): a pencil-yellow pencil with a pink
   eraser, a metal band and a sharpened tip, used as the bar of a dumbbell with ink weight
