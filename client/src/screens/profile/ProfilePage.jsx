@@ -96,7 +96,7 @@ function Card() {
               </li>
             ))}
           </ul>
-          <Button size="sm" variant="line" to="/progress/badges">See all badges</Button>
+          <Button size="sm" variant="line" to="/progress/badges?from=profile">See all badges</Button>
         </div>
       )}
       <p className="p-pcard__email">Signed in as {user.email}. Only you see this.</p>

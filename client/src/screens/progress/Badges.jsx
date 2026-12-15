@@ -2,7 +2,7 @@
 // of badge, a one-row strip for the Progress page, and /progress/badges with
 // all of them. Art is drawn here in SVG, ink lines on a coloured disc; badges
 // still to earn are the same stamp in grey, dashed.
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, cx } from "../../paper/ui.jsx";
 import { fmtDay } from "../data.js";
@@ -139,10 +139,14 @@ export function BadgeRow({ badges }) {
 
 // /progress/badges
 export function BadgesPage({ badges }) {
+  // opened from the profile card (?from=profile): go back there
+  const fromProfile = useSearchParams()[0].get("from") === "profile";
   return (
     <div className="p-pg p-prog">
       <PageMeta title="Badges · Graspr" description="Every badge you've earned and the ones still to earn." />
-      <BackButton to="/progress" lead="Back to">Progress</BackButton>
+      {fromProfile
+        ? <BackButton to="/profile" lead="Back to your">Profile</BackButton>
+        : <BackButton to="/progress" lead="Back to">Progress</BackButton>}
       <header className="p-pg__head">
         <h1 className="p-pg__t">Badges</h1>
         <p className="p-pg__sub">
@@ -177,7 +181,9 @@ export function BadgesPage({ badges }) {
               </ul>
             </>
           )}
-          <p className="p-bgrid__foot"><Link className="p-minibtn" to="/progress">Back to Progress</Link></p>
+          <p className="p-bgrid__foot">{fromProfile
+            ? <Link className="p-minibtn" to="/profile">Back to your Profile</Link>
+            : <Link className="p-minibtn" to="/progress">Back to Progress</Link>}</p>
         </>
       )}
     </div>
