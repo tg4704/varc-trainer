@@ -36,22 +36,55 @@ function fmtAgo(iso) {
 
 const slotLabel = (slot) => SECTION_LABEL[SLOT_SECTION[slot]];
 
-function Shell({ title, sub, busy, count, back, children }) {
+// The discussion has its own plain board, not the graph paper of a drill,
+// so it reads as a place to talk (R0 item 4).
+function Shell({ title, sub, busy, back, aside, children }) {
   return (
-    <section className="p-graph" aria-labelledby="disc-h" style={{ minHeight: "calc(100vh - 68px)" }}>
+    <section className="p-forum" aria-labelledby="disc-h">
       <PageMeta title={`${title} · Graspr`} description="Talk through the Daily Three with the people who did it." />
-      <div className="p-drillbar">
+      <div className="p-forum__in">
         <BackButton to={back || "/daily/today"} lead="Back to the">day's set</BackButton>
-        {count !== undefined && <span className="p-drillbar__n">{count === 1 ? "1 post" : `${count} posts`}</span>}
-      </div>
-      <div className="p-drill p-drill--solo p-res">
-        <div className="p-qsheet p-res__sheet p-disc" aria-busy={busy || undefined}>
-          <h1 className="p-res__h" id="disc-h">{title}</h1>
-          {sub && <p className="p-dday__sub">{sub}</p>}
-          {busy ? <p className="p-qtext p-qtext--wait">Loading the discussion…</p> : children}
+        <header className="p-forum__head">
+          <h1 className="p-forum__h" id="disc-h">{title}</h1>
+          {sub && <p className="p-forum__sub">{sub}</p>}
+        </header>
+        <div className={cx("p-forum__cols", !aside && "is-one")}>
+          <div className="p-disc" aria-busy={busy || undefined}>
+            {busy ? <p className="p-forum__wait">Loading the discussion…</p> : children}
+          </div>
+          {aside && <aside className="p-forum__side">{aside}</aside>}
         </div>
       </div>
     </section>
+  );
+}
+
+// The side panel: what the set was, and how to post.
+function SetPanel({ data, date }) {
+  return (
+    <>
+      <div className="p-fside">
+        <p className="p-fside__h">{data.today ? "Today's set" : `The set for ${fmtDay(date)}`}</p>
+        <ol className="p-fside__items">
+          {data.items.map((it) => (
+            <li key={it.slot}>
+              <span className={`p-disc__tag p-disc__tag--${SLOT_SECTION[it.slot]}`}>{slotLabel(it.slot)}</span>
+              <span>{it.name}</span>
+            </li>
+          ))}
+        </ol>
+        <p className="p-fside__n">{data.count === 1 ? "1 post" : `${data.count} posts`} so far</p>
+        <Button size="sm" variant="line" to={data.today ? "/daily/today" : `/daily/${date}`}>See the questions</Button>
+      </div>
+      <div className="p-fside">
+        <p className="p-fside__h">Posting here</p>
+        <ul className="p-fside__rules">
+          <li>Show your working, or say where you got stuck.</li>
+          <li>Tag a post with the question it's about, so people can find it.</li>
+          <li>Be kind. Three reports hide a post until we've looked at it.</li>
+        </ul>
+      </div>
+    </>
   );
 }
 
@@ -59,6 +92,7 @@ function Thread({ date, here }) {
   const viewer = useViewer();
   const [state, setState] = useState({ data: null, error: null });
   const [only, setOnly] = useState("all");
+  const [sort, setSort] = useState("new");
 
   const load = useCallback(() => {
     return api.getDiscussion(date).then(
@@ -115,21 +149,40 @@ function Thread({ date, here }) {
   const { posts, items, limits, reasons } = data;
   const sub = data.today ? "Today's set." : `The set for ${fmtDay(date)}.`;
   const bySlot = (s) => posts.filter((p) => (s === "set" ? p.slot === null : p.slot === s)).length;
-  const shown = only === "all" ? posts : posts.filter((p) => (only === "set" ? p.slot === null : p.slot === only));
+  const picked = only === "all" ? posts : posts.filter((p) => (only === "set" ? p.slot === null : p.slot === only));
+  const when = (p) => Date.parse(p.createdAt) || 0;
+  const shown = [...picked].sort(
+    sort === "old" ? (a, b) => when(a) - when(b)
+      : sort === "replies" ? (a, b) => b.replies.length - a.replies.length || when(b) - when(a)
+        : (a, b) => when(b) - when(a)
+  );
   const filters = [["all", "All", posts.length], ["set", "The whole set", bySlot("set")], ...items.map((it) => [it.slot, slotLabel(it.slot), bySlot(it.slot)])];
 
   return (
-    <Shell title="Discussion" sub={`${sub} How did you get them? Where did you get stuck?`} count={data.count} back={back}>
-      <Composer date={date} items={items} limits={limits} onPosted={load} />
+    <Shell title="Discussion" sub={`${sub} How did you get them? Where did you get stuck?`} back={back}
+      aside={<SetPanel data={data} date={date} />}>
+      <div className="p-fcard p-fcard--compose">
+        <Composer date={date} items={items} limits={limits} onPosted={load} />
+      </div>
 
       {posts.length > 0 && (
-        <div className="p-disc__filters" role="group" aria-label="Show posts about">
-          {filters.map(([k, label, n]) => (
-            <button key={k} type="button" className="p-chip" aria-pressed={only === k} onClick={() => setOnly(k)}
-              title={typeof k === "number" ? items[k]?.name : undefined}>
-              {label} <span className="p-disc__n">{n}</span>
-            </button>
-          ))}
+        <div className="p-disc__tools">
+          <div className="p-disc__filters" role="group" aria-label="Show posts about">
+            {filters.map(([k, label, n]) => (
+              <button key={k} type="button" className="p-chip" aria-pressed={only === k} onClick={() => setOnly(k)}
+                title={typeof k === "number" ? items[k]?.name : undefined}>
+                {label} <span className="p-disc__n">{n}</span>
+              </button>
+            ))}
+          </div>
+          <label className="p-disc__sort">
+            <span>Sort</span>
+            <select className="p-inp" value={sort} onChange={(e) => setSort(e.target.value)}>
+              <option value="new">Newest first</option>
+              <option value="old">Oldest first</option>
+              <option value="replies">Most replies</option>
+            </select>
+          </label>
         </div>
       )}
 
@@ -245,7 +298,7 @@ function Post({ post, date, items, limits, reasons, onChange, isReply }) {
 
   if (p.state === "deleted") {
     return (
-      <li className="p-disc__post is-gone">
+      <li className={cx("p-disc__post is-gone", !isReply && "p-fcard")}>
         <p className="p-disc__gone">This post was deleted.</p>
         <Replies post={p} date={date} items={items} limits={limits} reasons={reasons} onChange={onChange} />
       </li>
@@ -253,8 +306,9 @@ function Post({ post, date, items, limits, reasons, onChange, isReply }) {
   }
 
   return (
-    <li className={cx("p-disc__post", p.mine && "is-mine", p.state === "hidden" && "is-hidden")}>
+    <li className={cx("p-disc__post", !isReply && "p-fcard", p.mine && "is-mine", p.state === "hidden" && "is-hidden")}>
       <div className="p-disc__meta">
+        <span className="p-disc__av" aria-hidden="true">{(p.author || "?").charAt(0).toUpperCase()}</span>
         <b className="p-disc__who">{p.author}</b>
         {p.mine && <span className="p-board__you">you</span>}
         {!isReply && p.slot !== null && (
@@ -274,7 +328,9 @@ function Post({ post, date, items, limits, reasons, onChange, isReply }) {
 
       <div className="p-disc__acts">
         {!isReply && p.state === "ok" && (
-          <button type="button" className="p-disc__act" aria-expanded={mode === "reply"} onClick={() => setMode(mode === "reply" ? null : "reply")}>Reply</button>
+          <button type="button" className="p-disc__act" aria-expanded={mode === "reply"} onClick={() => setMode(mode === "reply" ? null : "reply")}>
+            Reply{p.replies.length ? <span className="p-disc__actn">{p.replies.length}</span> : null}
+          </button>
         )}
         {!p.mine && p.state === "ok" && (
           p.reported

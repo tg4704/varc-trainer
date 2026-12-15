@@ -1635,10 +1635,11 @@ button.p-puz__clue:focus-visible { outline: 2px solid var(--pen); outline-offset
 .p-disc__post.is-gone > .p-disc__gone { margin-top: 0; }
 .p-disc__acts { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 6px; }
 .p-disc__act {
-  min-height: 32px; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; font-weight: 600;
-  color: var(--ink-2); text-decoration: underline; text-decoration-color: rgba(26, 33, 49, .35); text-underline-offset: 3px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 0 12px; border: 1.2px solid rgba(26, 33, 49, .28); border-radius: 999px;
+  background: transparent; font: inherit; font-size: 13.5px; font-weight: 650; color: var(--ink-2); cursor: pointer;
 }
-.p-disc__act:hover { color: var(--ink); text-decoration-color: var(--ink); }
+.p-disc__act:hover, .p-disc__act[aria-expanded="true"] { color: var(--ink); border-color: var(--ink); background: #fff; }
+.p-disc__actn { min-width: 18px; padding: 0 5px; border-radius: 999px; background: rgba(26, 33, 49, .1); font-size: 12px; text-align: center; font-variant-numeric: tabular-nums; }
 .p-disc__done { font-size: 14px; color: var(--ink-3); }
 .p-disc__box { margin: 10px 0 4px; padding: 12px 14px; border-radius: 10px; background: rgba(255, 255, 255, .6); border: 1.2px solid rgba(26, 33, 49, .3); }
 .p-disc__box p { margin: 0 0 10px; font-size: 15px; }
@@ -2174,4 +2175,58 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-dlg__p { margin: 0 0 16px; color: var(--ink-2); line-height: 1.5; }
 .p-dlg .p-inp { width: 100%; box-sizing: border-box; }
 .p-dlg__btns { display: flex; gap: 8px; margin-top: 10px; }
+
+/* ── The discussion board (R0 item 4): its own surface, cards, a side panel ── */
+.p-forum { min-height: calc(100vh - 68px); background: #EDEFF1; border-top: 1px solid rgba(26, 33, 49, .12); }
+.p-forum__in { max-width: 1120px; margin: 0 auto; padding: 26px 32px 120px; }
+.p-forum__head { margin: 18px 0 22px; }
+.p-forum__h { margin: 0; font-family: var(--s-f); font-weight: 800; font-size: 34px; letter-spacing: -.02em; }
+.p-forum__sub { margin: 6px 0 0; color: var(--ink-2); font-size: 16px; }
+.p-forum__cols { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 24px; align-items: start; }
+.p-forum__cols.is-one { grid-template-columns: minmax(0, 720px); }
+.p-forum__wait { color: var(--ink-3); }
+.p-forum__side { position: sticky; top: 86px; display: flex; flex-direction: column; gap: 16px; }
+.p-fcard { background: #fff; border: 1px solid #D5D9DE; border-radius: 12px; padding: 16px 18px; }
+.p-fcard--compose { margin-bottom: 16px; }
+.p-fcard--compose .p-disc__form { margin: 0; }
+.p-fside { background: #fff; border: 1px solid #D5D9DE; border-radius: 12px; padding: 16px 18px; }
+.p-fside__h { margin: 0 0 10px; font-weight: 750; font-size: 15px; }
+.p-fside__items { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.p-fside__items li { display: flex; align-items: center; gap: 8px; font-size: 14.5px; }
+.p-fside__n { margin: 0 0 12px; font-size: 13.5px; color: var(--ink-3); }
+.p-fside__rules { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--ink-2); }
+.p-fside__rules li + li { margin-top: 6px; }
+.p-forum .p-disc__list { display: flex; flex-direction: column; gap: 12px; }
+.p-forum .p-disc__list > .p-disc__post { padding: 16px 18px; border: 1px solid #D5D9DE; border-bottom: 1px solid #D5D9DE; }
+.p-forum .p-disc__post.is-mine { border-left: 3px solid var(--hl-ink, #9DB027); }
+.p-forum .p-disc__tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 14px; }
+.p-forum .p-disc__filters { margin: 0; padding: 0; border: 0; }
+.p-forum .p-disc__filters .p-chip:not([aria-pressed="true"]) { background: #fff; }
+.p-disc__sort { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; color: var(--ink-3); }
+.p-disc__sort .p-inp {
+  height: 34px; min-height: 34px; width: auto; padding: 0 32px 0 14px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%231A2131' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 12px center;
+}
+.p-forum .p-disc__empty { padding: 18px; border: 1px dashed #C4C9CF; border-radius: 12px; background: rgba(255, 255, 255, .6); }
+.p-disc__av { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--hl); border: 1px solid var(--ink); font-weight: 800; font-size: 13px; color: var(--ink); }
+.p-disc__replies .p-disc__av { width: 22px; height: 22px; font-size: 11px; background: #E5E8EB; }
+.p-forum .p-disc__body { margin-top: 8px; padding-left: 38px; }
+.p-forum .p-disc__acts { margin-top: 10px; padding-left: 38px; gap: 8px; }
+.p-forum .p-disc__hid, .p-forum .p-disc__post > .p-disc__box, .p-forum .p-disc__post > .p-disc__form { margin-left: 38px; }
+.p-forum .p-disc__replies { margin: 14px 0 0 13px; padding-left: 22px; border-left: 2px solid #D5D9DE; }
+.p-forum .p-disc__replies .p-disc__body, .p-forum .p-disc__replies .p-disc__acts { padding-left: 32px; }
+.p-forum .p-disc__lock { background: #fff; border-color: #D5D9DE; }
+@media (max-width: 900px) {
+  .p-forum__cols { grid-template-columns: minmax(0, 1fr); }
+  .p-forum__side { position: static; order: -1; }
+  .p-forum__side .p-fside:last-child { display: none; }
+}
+@media (max-width: 640px) {
+  .p-forum__in { padding: 18px 14px 120px; }
+  .p-forum__h { font-size: 28px; }
+  .p-forum .p-disc__body, .p-forum .p-disc__acts { padding-left: 0; }
+  .p-forum .p-disc__hid, .p-forum .p-disc__post > .p-disc__box, .p-forum .p-disc__post > .p-disc__form { margin-left: 0; }
+  .p-forum .p-disc__replies { margin-left: 4px; padding-left: 12px; }
+  .p-forum .p-disc__replies .p-disc__body, .p-forum .p-disc__replies .p-disc__acts { padding-left: 0; }
+}
 

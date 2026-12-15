@@ -606,3 +606,17 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
 - Found while testing: the first version of the dialog closed itself as it opened, because React
   runs effects twice in development and the cleanup closed it. Fixed before commit.
 - Manual test 129.
+
+#### R0, the discussion page (item 4)
+
+- Its own surface: a plain cool-grey board (#EDEFF1) with white cards, instead of the graph
+  paper of a drill, in the style of a forum thread.
+- Two columns on a computer. Left: "Add to the discussion" in a card, then filter chips and a
+  Sort menu (newest first, oldest first, most replies), then each post as a card. Right, and
+  sticky: the day's three questions with their section tags, the post count, "See the
+  questions", and three short posting rules.
+- Each post has the author's initial in a circle, a tag for the question it's about, and pill
+  buttons for Reply (with the reply count), Report and Delete, which were underlined text links.
+  Your own posts have a yellow edge. Replies sit indented on a thread line with smaller initials.
+- On a phone it's one column; the set panel goes above the thread and the rules are left out.
+- Manual test 130.

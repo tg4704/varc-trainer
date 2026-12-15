@@ -1986,3 +1986,17 @@ the discussion under each daily" (no "later").
 4. Leaderboards and Your data still work below the card.
 
 - [ ] Pass
+
+## Test 130: the discussion page
+
+1. Open /daily/2026-12-12/discuss (or any day with posts) logged in. The page is a plain grey
+   board with white cards, not graph paper.
+2. On the right: that day's three questions with their tags, the post count, "See the questions"
+   and the posting rules. It stays in view as you scroll.
+3. Change Sort to "Oldest first" and "Most replies": the order of posts changes. The chips still
+   filter by question.
+4. Reply, Report and Delete are buttons, and Reply shows how many replies a post has. Post a
+   reply: it appears under the post on the thread line.
+5. At 375px wide it's one column with the set panel at the top.
+
+- [ ] Pass
