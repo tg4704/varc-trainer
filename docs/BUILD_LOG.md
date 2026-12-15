@@ -888,3 +888,31 @@ looks like at a level.
 - Tests: three new cases in `tests/api/admin.test.js` (non-admin 403; questions come with answers
   and checking one saves no reps; bank skill or bad level 400). Every code skill generates at
   levels 1 and 5. Build passes.
+
+## 2026-12-16: Written DILR sets (in progress)
+
+You asked for DILR sets that don't all look alike, real grids to choose from, and min-max
+questions that start partway through a set. Hand-made sets now sit in
+`server/skills/dilr/written/`, one file per skill. They're seeded into `items` (seed key
+`dilrw:<skill>:<key>`, difficulty `L1` to `L5`), so they show on the admin Items page and can be
+switched off. A drill at level n serves an unseen written set at that level; the code generator
+only fills in at a level that has none.
+
+Every set is checked by brute force. Its clues are also written as small functions, the checker
+lists every arrangement that fits, and the answer key has to match. A test fails if any key is
+wrong. That check caught three of my own mistakes while writing these (a wrong count for Eli's
+friends, a papers set with two answers, and a judges question with no answer at all).
+
+- **Grid deduction, 16 sets.** Level 1 asks which grid to draw, with small pictures of each grid
+  as the options (nine grid types from the CAT study: matching, yes/no, schedule, distribution,
+  number table, team against team, rounds, positions, connections). Levels 2 to 5 are real sets:
+  vans and parcels, trains, critics' ratings, javelin rounds, interns on projects, AC sales,
+  police shifts, a football league, volunteers by city, hostel friendships, research papers with
+  an if-then clue, and quiz scores with a mean and median.
+- **Min-max, 14 sets.** Each starts with a partly filled table: room guests, runs, judges'
+  scores, seats, test marks, votes, goals, shelves, hostel and fest tables, league and quiz
+  points, scores with a median and mode, and delivery riders where a new fact settles it.
+- Still to write: Arrangements, Test a case, and Cases and certainty.
+
+Checks: unit tests 540 pass; the API suite passes after two drill tests were rewritten for the
+new level 1 (a grid-choice question, not a set). Client build OK.

@@ -22,17 +22,27 @@
 //             { kind: "grid", rows: [str], cols: [{ name, values: [str] }] }
 //             { kind: "row", seats: n, facing?: "north" | "south" }
 //             { kind: "circle", seats: n }
+//           `state` (written sets, 16 Dec): figures showing where the student
+//           is partway through the set, drawn under the clues, each a table
+//           or seats figure. `clues` can be empty: a "which grid would you
+//           draw" question shows the setup alone.
 //
 // Options can carry pictures too: prompt.optionFigs, one per option, each a
 // `seats` figure. The option's text stays the accessible name and the plain
-// version.
+// version. Grid choices use `sketch` pictures instead.
+//   sketch  { kind, rows: [str], cols: [str], cell: "tick" | "num" | "word" | "wl" | "blank",
+//             corner?: str, extra?: str }
+//           a small empty grid as a student would draw it on the rough sheet:
+//           row and column labels and a sample mark in the cells. `extra`
+//           names one more column drawn at the end (a total, points).
 //   seats   { kind, shape: "row" | "circle", n, at: { label: index }, gaps?: true,
 //             span?: [i, j], facing?: { label: "in" | "out" }, either?: true, note?: str }
 //           a mini seat diagram. Row seats run left to right from index 0; a
 //           circle's seat 0 is at the bottom and indexes run clockwise. Empty
 //           seats are drawn as dashes; `either` adds "either way round".
 
-const KINDS = ["table", "bars", "lines", "pie", "venn", "puzzle", "seats"];
+const KINDS = ["table", "bars", "lines", "pie", "venn", "puzzle", "seats", "sketch"];
+const CELLS = ["tick", "num", "word", "wl", "blank"];
 
 const isStr = (s) => typeof s === "string" && s.length > 0;
 const isNum = (n) => typeof n === "number" && Number.isFinite(n);
@@ -68,7 +78,15 @@ function figureProblem(f) {
       return null;
     case "puzzle":
       if (!isStr(f.setup)) return "setup";
-      if (!Array.isArray(f.clues) || !f.clues.length || !f.clues.every(isStr)) return "clues";
+      if (!Array.isArray(f.clues) || !f.clues.every(isStr)) return "clues";
+      if (f.state !== undefined) {
+        if (!Array.isArray(f.state) || !f.state.length || f.state.length > 4) return "state";
+        for (const st of f.state) {
+          if (!st || !["table", "seats"].includes(st.kind)) return "state kind";
+          const p = figureProblem(st);
+          if (p) return `state ${p}`;
+        }
+      }
       if (f.board !== undefined) {
         const b = f.board;
         if (b.kind === "grid") {
@@ -78,6 +96,13 @@ function figureProblem(f) {
           if (!Number.isInteger(b.seats) || b.seats < 3 || b.seats > 10) return "seat board";
         } else return "board kind";
       }
+      return null;
+    case "sketch":
+      if (!Array.isArray(f.rows) || !f.rows.length || f.rows.length > 8 || !f.rows.every(isStr)) return "sketch rows";
+      if (!Array.isArray(f.cols) || !f.cols.length || f.cols.length > 8 || !f.cols.every(isStr)) return "sketch cols";
+      if (!CELLS.includes(f.cell)) return "sketch cell";
+      if (f.corner !== undefined && !isStr(f.corner)) return "corner";
+      if (f.extra !== undefined && !isStr(f.extra)) return "extra";
       return null;
     case "seats":
       if (f.shape !== "row" && f.shape !== "circle") return "shape";

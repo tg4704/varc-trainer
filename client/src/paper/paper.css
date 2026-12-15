@@ -2423,3 +2423,17 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-try__reveal { margin-top: 16px; }
 .p-try__ans { margin: 10px 0 0; line-height: 1.55; }
 
+
+/* Written DILR sets (16 Dec): grid sketches for "which grid" options, and
+   the "where you are" panel of a set given partway through */
+.p-sketch { display: block; max-width: 100%; overflow-x: auto; }
+.p-sketch table { border-collapse: collapse; font-family: var(--f-ui, inherit); font-size: 12px; color: var(--ink-2); }
+.p-sketch th, .p-sketch td { border: 1px solid rgba(35, 32, 27, .45); padding: 3px 6px; min-width: 22px; height: 20px; text-align: center; font-weight: 500; white-space: nowrap; }
+.p-sketch thead th, .p-sketch tbody th { background: rgba(228, 203, 145, .22); font-weight: 600; }
+.p-sketch .is-extra { border-left-width: 2.5px; }
+.p-picks--pics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.p-picks--pics .p-pick { min-height: 0; height: auto; padding: 10px 12px; border-radius: 10px; text-align: left; }
+@media (max-width: 640px) { .p-picks--pics { grid-template-columns: minmax(0, 1fr); padding-left: 0; } }
+.p-puz__state { margin-top: 14px; padding-top: 12px; border-top: 1px dashed rgba(35, 32, 27, .35); }
+.p-puz__where { margin: 0 0 6px; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+.p-puz__state .p-fig { margin: 6px 0 10px; }

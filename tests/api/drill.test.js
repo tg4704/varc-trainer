@@ -47,28 +47,44 @@ test("a guest past the first 3 skills of a section is sent to log in", { skip },
 });
 const nothingGivenAway = (prompt) => !/"(answer|answers|correct|isCorrect|solution)"/.test(JSON.stringify(prompt));
 
-test("a grid set comes with its clues and two questions, and no answer", async () => {
+test("grid deduction, level 1: pick the grid from pictures, no answer sent", async () => {
   const res = await next("dilr-grid");
   assert.equal(res.status, 200);
-  assert.equal(res.body.format, "multi");
-  assert.equal(res.body.prompt.figure.kind, "puzzle");
-  assert.ok(res.body.prompt.figure.clues.length >= 2);
-  assert.equal(res.body.prompt.questions.length, 2);
+  assert.equal(res.body.format, "mcq");
+  assert.ok(res.body.prompt.options.length >= 3);
+  assert.equal(res.body.prompt.optionFigs.length, res.body.prompt.options.length);
+  assert.ok(res.body.prompt.optionFigs.every((f) => f && ["sketch", "seats"].includes(f.kind)));
   assert.ok(nothingGivenAway(res.body.prompt));
 });
 
-test("a set: a verdict for each question, and no answer for a guest", { skip }, async () => {
+test("a written set comes from the bank, with no answer for a guest", { skip }, async () => {
   const q = await next("dilr-grid");
+  const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { index: 0 }, timeMs: 30000 } });
+  assert.equal(res.status, 200);
+  assert.equal(typeof res.body.correct, "boolean");
+  assert.equal(res.body.answer, undefined, "guests get right or wrong only");
+  const rows = await query(
+    "SELECT i.seed_key FROM reps r JOIN items i ON i.id = r.item_id WHERE r.guest_id = $1 AND r.skill_id = 'dilr-grid' ORDER BY r.id DESC LIMIT 1",
+    [guest]
+  );
+  assert.match(rows.rows[0].seed_key, /^dilrw:dilr-grid:/);
+});
+
+test("a set: a verdict for each question", { skip }, async () => {
+  const q = await next("dilr-minmax");
+  assert.equal(q.status, 200);
+  assert.equal(q.body.format, "multi");
+  assert.ok(nothingGivenAway(q.body.prompt));
+  const n = q.body.prompt.questions.length;
   // half an answer is turned away, and doesn't use up the question
-  const half = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { indices: [0] } } });
+  const half = await api.post("/api/drill/answer", { ...asU, body: { token: q.body.token, response: { indices: [0] } } });
   assert.equal(half.status, 400);
 
-  const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { indices: [0, 0] }, timeMs: 30000 } });
+  const res = await api.post("/api/drill/answer", { ...asU, body: { token: q.body.token, response: { indices: Array(n).fill(0) }, timeMs: 30000 } });
   assert.equal(res.status, 200);
-  assert.equal(res.body.parts.length, 2);
+  assert.equal(res.body.parts.length, n);
   assert.ok(res.body.parts.every((p) => typeof p === "boolean"));
   assert.equal(res.body.correct, res.body.parts.every(Boolean));
-  assert.equal(res.body.answer, undefined, "guests get right or wrong only");
 });
 
 test("sorting statements: one verdict per statement", { skip }, async () => {

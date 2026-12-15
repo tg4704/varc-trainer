@@ -81,6 +81,13 @@ async function compose(date) {
     if (skill.kind === "levelled") {
       ref.level = rng.pick(sprintLevels(skill));
       ref.seed = rng.int(0, 2 ** 32 - 2);
+      // a written DILR skill: one of its sets at that level, unused if it can be
+      const written = skill.written ? (pool.get(skill.id) || []).filter((r) => r.difficulty === `L${ref.level}`) : [];
+      if (written.length) {
+        const fresh = written.filter((r) => !used.has(r.id));
+        ref.itemId = rng.pick(fresh.length ? fresh : written).id;
+        used.add(ref.itemId);
+      }
     } else {
       const rows = pool.get(skill.id);
       const fresh = rows.filter((r) => !used.has(r.id));

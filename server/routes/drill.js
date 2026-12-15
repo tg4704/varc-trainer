@@ -102,7 +102,17 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
 
     let item;
     let payload;
-    if (levelled) {
+    // a written DILR level: the student's unseen sets at that level first
+    if (levelled && skill.written) {
+      const row = await pickItem(db, skill.id, owner, req.body.exclude || [], `L${level}`);
+      if (row) {
+        item = { format: row.format, prompt: row.payload_json, itemId: row.id };
+        payload = { s: skill.id, l: level, r: null, i: row.id, c: "practice" };
+      }
+    }
+    if (item) {
+      // picked above
+    } else if (levelled) {
       const gen = generatorFor(skill.id);
       if (!gen) return res.status(409).json({ error: "This skill's questions aren't written yet", notReady: true });
       const avoid = new Set(req.body.avoid || []);

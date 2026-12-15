@@ -150,3 +150,59 @@ generator is the next DILR skill worth building.
 - The working shows the reasoning in order: what single clues settle, where they stall, the case
   that fails and the clue it breaks, then the rest.
 - Tests: `server/skills/dilr/reason.test.js`.
+
+## 6. Second pass (16 Dec): the scenes, the grids and the moves a stuck student needs
+
+You reviewed the reworked sets and found them still repetitive: every grid set opened with "four
+friends, each with a different X, Y and Z", every arrangement read "A sits next to B, C sits next
+to D", and the higher levels were still a full set to finish, not a skill to practise. This pass
+looked again at the slot-wise set lists published after CAT 2021 to 2025 (Career Launcher, IMS,
+T.I.M.E., Careers360, Collegedunia and others; the lists disagree in places, so only patterns that
+show up in several sources are used here).
+
+### What the scenes actually are
+
+Hardly any recent set is "N friends with N attributes". The scenes named in the analyses include:
+trains moving between five stations, taps filling and draining tanks, police stations and cases,
+AC sales by brand and month, university teams, researchers and the papers they publish, friends,
+strangers and acquaintances in a group, a javelin tournament scored over rounds, mixing pure and
+impure solutions, food delivery orders, restaurants and their ratings, employees' performance
+ratings, mean, median and mode of a group of scores, number breaking (splitting a total into
+parts), candlestick and radar charts, and distribution of items into boxes or teams.
+
+What these share is not the scene but the **grid underneath it**, and choosing that grid is the
+first real decision a student makes.
+
+### The grids a student draws
+
+| Grid | Rows by columns | Fits sets about | Tell-tale words |
+|---|---|---|---|
+| Matching | items by attributes, one value each | who has which job, city, car | "each has a different" |
+| Selection (yes or no) | people by options, many ticks per row | who likes, attends, owns which | "some of", "at least two of" |
+| Schedule | people or tasks by time slots | meetings, shifts, trains at stations | "before", "on the day after", "slot" |
+| Distribution | items by groups, with counts | balls in boxes, people in teams | "each team has", "at least one" |
+| Number table | rows by columns with totals | sales, marks, ratings, votes | "total", "average", "share" |
+| Tournament matrix | teams by teams | round robins, results, points | "played every other team" |
+| Rounds | players by rounds or stages | knockouts, multi-round contests | "in round 2", "eliminated" |
+| Positions | a line, a circle or floors by flats | seating, buildings, parking | "sits", "lives on", "opposite" |
+| Network | a map of nodes and links | routes, flows, transfers | "from A to B", "via", "capacity" |
+
+A wrong grid is the most expensive mistake in a set: a schedule drawn as a matching grid hides
+every "before" clue, and a selection set drawn as one-value-per-row can't hold "likes two of".
+
+### The moves a stuck student needs
+
+Real sets are solved by getting stuck and moving on. The moves worth training as skills, each
+from a position partway through a set rather than from a blank page:
+
+- **Bounds from a total.** A row of four blanks adds to 10, and every blank is at least 2. Then
+  the blanks are 2, 2, 3, 3 in some order, and nothing else. With one blank already 1, the other
+  three add to 9: list the splits allowed by the row's other rules and cut the list.
+- **Cases from a fresh clue.** A circle has three possible arrangements left. A new clue arrives:
+  how many survive, and what's fixed now?
+- **The clue that kills a case.** Two cases are open; which of the remaining clues decides it?
+- **Must, could, cannot,** read off a set of cases, without finishing the set.
+- **Choosing the grid** from the setup alone.
+
+These are what the written sets train from 16 Dec: each one starts from a stated position, in a
+different scene, and asks for one of these moves.

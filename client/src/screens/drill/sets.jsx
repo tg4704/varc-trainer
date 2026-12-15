@@ -25,7 +25,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Button, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
-import { Figure } from "./figures.jsx";
+import { Figure, OptionPic } from "./figures.jsx";
 
 // `label` renames the button: the Sprint saves instead of checking.
 function Actions({ ready, phase, onCheck, hint, label }) {
@@ -65,7 +65,7 @@ export function Multi({ q, res, phase, guest, onSubmit, hint, initial, label }) 
               {sub.text}
               {checked && res?.parts && <PartMark ok={partOk} />}
             </legend>
-            <div className="p-picks" role="group" aria-label={`Options for question ${k + 1}`}>
+            <div className={cx("p-picks", sub.optionFigs && "p-picks--pics")} role="group" aria-label={`Options for question ${k + 1}`}>
               {sub.options.map((o, i) => {
                 const mine = picks[k] === i;
                 const isAnswer = checked && !guest && res?.answer?.indices?.[k] === i;
@@ -78,7 +78,12 @@ export function Multi({ q, res, phase, guest, onSubmit, hint, initial, label }) 
                     disabled={phase !== "answering"}
                     onClick={() => setPicks((p) => p.map((x, j) => (j === k ? i : x)))}
                   >
-                    {o}
+                    {sub.optionFigs ? (
+                      <span className="p-opt__pic">
+                        <OptionPic fig={sub.optionFigs[i]} />
+                        <span className="p-opt__cap">{o}</span>
+                      </span>
+                    ) : o}
                   </button>
                 );
               })}

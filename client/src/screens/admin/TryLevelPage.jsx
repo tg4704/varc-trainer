@@ -92,18 +92,23 @@ export default function TryLevelPage() {
               </button>
             ))}
           </div>
-          <div className="p-try__row" role="group" aria-label="How many">
+          {skill?.written && (
+            <p className="p-qhint">
+              Written sets, not made by code. This level has {skill.writtenCounts[level - 1]} of them, all shown below.
+            </p>
+          )}
+          {!skill?.written && <div className="p-try__row" role="group" aria-label="How many">
             <span className="p-try__lbl">How many</span>
             {COUNTS.map((c) => (
               <button key={c} type="button" className="p-chip" aria-pressed={count === c} onClick={() => set("n", c)}>{c}</button>
             ))}
             <Button size="sm" onClick={make} disabled={busy || !skillId}>{busy ? "Making…" : "Make new ones"}</Button>
-          </div>
+          </div>}
           {error && <p className="p-err" role="alert">{error}</p>}
         </div>
 
         {batch?.items.map((it, i) => (
-          <Card key={`${run}:${it.seed}`} n={i + 1} of={batch.items.length} item={it} batch={batch} />
+          <Card key={`${run}:${it.seed ?? it.key}`} n={i + 1} of={batch.items.length} item={it} batch={batch} />
         ))}
       </div>
     </section>
@@ -112,7 +117,7 @@ export default function TryLevelPage() {
 
 // One question, playable, with its own answer and working.
 function Card({ n, of, item, batch }) {
-  const q = { token: String(item.seed), format: item.format, prompt: item.prompt, rapid: batch.rapid };
+  const q = { token: String(item.seed ?? item.key), format: item.format, prompt: item.prompt, rapid: batch.rapid };
   const [phase, setPhase] = useState("answering");
   const [res, setRes] = useState(null);
   const [picked, setPicked] = useState(null);
@@ -128,7 +133,8 @@ function Card({ n, of, item, batch }) {
     setPhase("checking");
     setErr(null);
     try {
-      setRes(await admin.checkGenerated({ skillId: batch.skillId, level: batch.level, seed: item.seed, response }));
+      const ref = batch.written ? { key: item.key } : { seed: item.seed };
+      setRes(await admin.checkGenerated({ skillId: batch.skillId, level: batch.level, ...ref, response }));
       setPhase("checked");
     } catch (e) {
       setErr(e.message || "That didn't check.");
@@ -146,7 +152,7 @@ function Card({ n, of, item, batch }) {
   return (
     <article className="p-qsheet p-try__card" aria-label={`Question ${n} of ${of}`}>
       <p className="p-try__meta">
-        Question {n} of {of} · level {batch.level} · par {fmtPar(batch.par)} · seed {item.seed}{item.key ? ` · ${item.key}` : ""}
+        Question {n} of {of} · level {batch.level} · par {fmtPar(batch.par)} · {batch.written ? `written set ${item.key}` : `seed ${item.seed}${item.key ? ` · ${item.key}` : ""}`}
       </p>
       <QHead key={`h${q.token}`} prompt={q.prompt} />
       {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={false} />}

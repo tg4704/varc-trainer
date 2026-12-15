@@ -29,7 +29,9 @@ const { codeItems, SEEDED_SKILLS } = require("./seeded");
 
 // Rows under these seed-key prefixes are switched on only while the code
 // (or, for trap:, the questions table) still makes them.
-const MANAGED = ["setsel:", "varc:", "trap:"];
+// From 16 Dec the written DILR sets go in too, under "dilrw:", with their
+// level as the difficulty ("L1" to "L5"); see dilr/written.
+const MANAGED = ["setsel:", "varc:", "trap:", "dilrw:"];
 
 async function seedBankItems(db) {
   const all = [...codeItems(), ...(await trapItems(db))];
@@ -80,7 +82,9 @@ async function seedBankItems(db) {
 // Picks the next item for this owner. `exclude` is the items already handed
 // out in the current drill (the client prefetches, so the server can't tell
 // from reps alone). If the bank is smaller than that, repeats are allowed.
-async function pickItem(db, skillId, owner, exclude = []) {
+// `difficulty`, when given, keeps to items of that difficulty (a written
+// DILR level, "L3").
+async function pickItem(db, skillId, owner, exclude = [], difficulty = null) {
   const ids = exclude.filter(Number.isInteger).slice(0, 50);
   const ow = owner ? ownerWhere(owner, 3, "r") : null;
   const lastRep = ow ? `(SELECT MAX(r.id) FROM reps r WHERE r.item_id = i.id AND ${ow.sql})` : "NULL::bigint";
@@ -89,6 +93,7 @@ async function pickItem(db, skillId, owner, exclude = []) {
       SELECT i.id, i.format, i.payload_json, i.difficulty, ${lastRep} AS last_rep
       FROM items i
       WHERE i.skill_id = $1 AND i.is_active AND NOT (i.id = ANY($2::int[]))
+        ${difficulty ? `AND i.difficulty = $${ow ? 4 : 3}` : ""}
     ) x
     ORDER BY (last_rep IS NULL) DESC,
              CASE WHEN last_rep IS NOT NULL THEN 0
@@ -97,9 +102,10 @@ async function pickItem(db, skillId, owner, exclude = []) {
              random()
     LIMIT 1`;
   const params = ow ? [skillId, ids, ow.param] : [skillId, ids];
+  if (difficulty) params.push(difficulty);
   const row = await db.get(sql, params);
   if (row || !ids.length) return row;
-  return pickItem(db, skillId, owner, []);
+  return pickItem(db, skillId, owner, [], difficulty);
 }
 
 async function countItems(db) {

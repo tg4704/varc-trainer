@@ -104,6 +104,10 @@ const SKILLS = [
 ];
 
 for (const s of SKILLS) s.section = s.id.split("-")[0];
+// Levelled skills with hand-written sets (dilr/written, 16 Dec): served from
+// the items table by level, with the generator only as a fallback.
+const { WRITTEN, writtenPars } = require("./dilr/written");
+for (const s of SKILLS) if (WRITTEN.has(s.id)) s.written = true;
 const BY_ID = new Map(SKILLS.map((s) => [s.id, s]));
 
 const SECTIONS = [
@@ -123,6 +127,8 @@ function isRapid(skill, level) {
 // Par in seconds for this skill at this level.
 function parFor(skill, level) {
   const gen = generatorFor(skill.id);
+  const wp = skill.written ? writtenPars(skill.id) : null;
+  if (skill.kind === "levelled" && wp) return wp[(level || 1) - 1];
   if (skill.kind === "levelled" && gen) return gen.pars[(level || 1) - 1];
   return skill.par;
 }

@@ -22,7 +22,7 @@ import { Tick, Cross } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
 import { track } from "../../analytics.js";
 import { ReportProblem, countRound } from "../feedback/Feedback.jsx";
-import { Figure, SeatPic } from "./figures.jsx";
+import { Figure, OptionPic } from "./figures.jsx";
 import { Multi, Buckets, Pick, Peek, Tap, Sequence } from "./sets.jsx";
 import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 
@@ -420,7 +420,7 @@ export function Mcq({ q, picked, setPicked, res, phase, guest }) {
               <span className="p-opt__k">{i + 1}</span>
               {pics ? (
                 <span className="p-opt__pic">
-                  <SeatPic fig={pics[i]} />
+                  <OptionPic fig={pics[i]} />
                   <span className="p-opt__cap">{text}</span>
                 </span>
               ) : (

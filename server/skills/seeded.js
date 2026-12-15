@@ -6,8 +6,9 @@
 const { items: trickItems } = require("./tricks");
 const { setItems } = require("./dilr/sets/items");
 const { varcItems } = require("./varc/items");
+const { writtenItems } = require("./dilr/written");
 
-const codeItems = () => [...trickItems(), ...setItems(), ...varcItems()];
+const codeItems = () => [...trickItems(), ...setItems(), ...varcItems(), ...writtenItems()];
 // Spot the trap is built from the Drills questions table, not from code.
 const SEEDED_SKILLS = new Set([...codeItems().map((i) => i.skill_id), "varc-trap"]);
 

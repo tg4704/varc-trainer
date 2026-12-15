@@ -111,6 +111,12 @@ async function compose(date, planned = []) {
     if (skill.kind === "levelled") {
       ref.level = dailyLevel(skill, rng);
       ref.seed = rng.int(0, 2 ** 32 - 2);
+      // a written DILR skill: one of its sets at that level, unused if it can be
+      const written = skill.written ? (pool.get(skill.id) || []).filter((r) => r.difficulty === `L${ref.level}`) : [];
+      if (written.length) {
+        const unused = written.filter((r) => !usedItems.has(r.id));
+        ref.itemId = rng.pick(unused.length ? unused : written).id;
+      }
     } else {
       const rows = pool.get(skill.id);
       const unused = rows.filter((r) => !usedItems.has(r.id));
@@ -145,7 +151,7 @@ async function materialize(ref) {
   if (ref.itemId) {
     const row = await db.get("SELECT id, format, payload_json, answer_json, explanation_json FROM items WHERE id = $1", [ref.itemId]);
     if (!row) return null;
-    return { format: row.format, prompt: row.payload_json, answer: row.answer_json, explanation: row.explanation_json, par: parFor(skill, null) };
+    return { format: row.format, prompt: row.payload_json, answer: row.answer_json, explanation: row.explanation_json, par: parFor(skill, ref.level || null) };
   }
   const gen = generatorFor(skill.id);
   if (!gen) return null;

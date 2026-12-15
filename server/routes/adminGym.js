@@ -23,9 +23,10 @@
 //   POST /api/admin/generated/check          { skillId, level, seed, response }
 const express = require("express");
 const db = require("../db");
-const { SKILLS, getSkill, isRapid, generatorFor } = require("../skills/registry");
+const { SKILLS, getSkill, isRapid, generatorFor, parFor } = require("../skills/registry");
 const { check } = require("../skills/formats");
 const { generateItem } = require("../skills/itemCache");
+const { writtenSets } = require("../skills/dilr/written");
 const { answerText } = require("../skills/formats");
 const daily = require("../skills/daily");
 const sprint = require("../skills/sprint");
@@ -336,7 +337,7 @@ router.get("/items/skills", async (req, res, next) => {
     );
     const by = new Map(rows.map((r) => [r.skill_id, r]));
     res.json({
-      skills: SKILLS.filter((s) => s.kind === "bank" && by.has(s.id)).map((s) => ({
+      skills: SKILLS.filter((s) => (s.kind === "bank" || s.written) && by.has(s.id)).map((s) => ({
         id: s.id, name: s.name, section: s.section, active: by.get(s.id).active, off: by.get(s.id).off,
       })),
     });
@@ -727,7 +728,10 @@ const SEED_MAX = 2 ** 32 - 1;
 router.get("/generated/skills", (req, res) => {
   res.json({
     skills: SKILLS.filter((s) => s.kind === "levelled" && generatorFor(s.id)).map((s) => ({
-      id: s.id, name: s.name, section: s.section, group: s.group, pars: generatorFor(s.id).pars,
+      id: s.id, name: s.name, section: s.section, group: s.group,
+      pars: [1, 2, 3, 4, 5].map((l) => parFor(s, l)),
+      written: !!s.written,
+      writtenCounts: s.written ? [1, 2, 3, 4, 5].map((l) => writtenSets(s.id).filter((w) => w.level === l).length) : null,
     })),
   });
 });
@@ -745,6 +749,17 @@ router.post("/generated", (req, res, next) => {
   try {
     const a = genArgs(req.body);
     if (a.error) return res.status(400).json({ error: a.error });
+    // a written skill: every written set at that level, in order
+    const written = a.skill.written ? writtenSets(a.skill.id).filter((w) => w.level === a.level) : [];
+    if (written.length) {
+      return res.json({
+        skillId: a.skill.id, level: a.level, par: parFor(a.skill, a.level), rapid: false, written: true,
+        items: written.map((w) => ({
+          seed: null, key: w.key, format: w.format, prompt: w.prompt, answer: w.answer,
+          answerText: safeAnswerText(w.format, w.prompt, w.answer), explanation: w.explanation || null,
+        })),
+      });
+    }
     const count = Math.min(10, Math.max(1, parseInt(req.body.count, 10) || 1));
     const seen = new Set();
     const items = [];
@@ -758,7 +773,7 @@ router.post("/generated", (req, res, next) => {
         answer: it.answer, answerText: safeAnswerText(it.format, it.prompt, it.answer), explanation: it.explanation || null,
       });
     }
-    res.json({ skillId: a.skill.id, level: a.level, par: a.gen.pars[a.level - 1], rapid: isRapid(a.skill, a.level), items });
+    res.json({ skillId: a.skill.id, level: a.level, par: parFor(a.skill, a.level), rapid: isRapid(a.skill, a.level), items });
   } catch (e) {
     next(e);
   }
@@ -768,9 +783,15 @@ router.post("/generated/check", (req, res, next) => {
   try {
     const a = genArgs(req.body);
     if (a.error) return res.status(400).json({ error: a.error });
-    const seed = Number(req.body.seed);
-    if (!Number.isInteger(seed) || seed < 0 || seed > SEED_MAX) return res.status(400).json({ error: "Bad seed" });
-    const it = generateItem(a.gen, a.level, seed);
+    let it;
+    if (typeof req.body.key === "string" && a.skill.written) {
+      it = writtenSets(a.skill.id).find((w) => w.key === req.body.key && w.level === a.level);
+      if (!it) return res.status(400).json({ error: "No such set" });
+    } else {
+      const seed = Number(req.body.seed);
+      if (!Number.isInteger(seed) || seed < 0 || seed > SEED_MAX) return res.status(400).json({ error: "Bad seed" });
+      it = generateItem(a.gen, a.level, seed);
+    }
     const result = check(it.format, it.answer, req.body.response);
     if (result.error) return res.status(400).json({ error: result.error });
     const body = {

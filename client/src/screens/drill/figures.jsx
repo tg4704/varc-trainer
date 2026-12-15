@@ -25,6 +25,8 @@ export function Figure({ fig, rough = true }) {
       return <Venn fig={fig} rough={rough} />;
     case "seats":
       return <SeatPic fig={fig} />;
+    case "sketch":
+      return <GridSketch fig={fig} />;
     case "dset":
       return <SetsToRead fig={fig} />;
     case "passage":
@@ -50,7 +52,7 @@ function Puzzle({ fig, rough }) {
   return (
     <div className="p-puz">
       <p className="p-puz__setup">{fig.setup}</p>
-      <ol className="p-puz__clues">
+      {fig.clues.length > 0 && <ol className="p-puz__clues">
         {fig.clues.map((c, i) =>
           rough ? (
             <li key={i}>
@@ -72,7 +74,13 @@ function Puzzle({ fig, rough }) {
             </li>
           )
         )}
-      </ol>
+      </ol>}
+      {fig.state && (
+        <div className="p-puz__state">
+          <p className="p-puz__where">Where you are</p>
+          {fig.state.map((st, i) => (st.kind === "seats" ? <SeatPic key={i} fig={st} /> : <DataTable key={i} fig={st} />))}
+        </div>
+      )}
       {rough && fig.clues.length > 1 && <p className="p-puz__tip">Tap a clue to cross it off once you've used it.</p>}
       {rough && fig.board?.kind === "grid" && <GridBoard b={fig.board} />}
       {rough && (fig.board?.kind === "row" || fig.board?.kind === "circle") && <SeatBoard b={fig.board} />}
@@ -200,6 +208,39 @@ function SeatBoard({ b }) {
 function clockPos(i, n, r) {
   const a = Math.PI + (2 * Math.PI * i) / n; // clock angle from 12 o'clock
   return [r * Math.sin(a), -r * Math.cos(a)];
+}
+
+// ── A grid sketch, for "which grid would you draw" options ────────────────
+const SAMPLE = { tick: "✓", num: "3", word: "·", wl: "W", blank: "" };
+export function OptionPic({ fig }) {
+  return fig.kind === "sketch" ? <GridSketch fig={fig} /> : <SeatPic fig={fig} />;
+}
+export function GridSketch({ fig }) {
+  const cols = fig.extra ? [...fig.cols, fig.extra] : fig.cols;
+  return (
+    <span className="p-sketch" aria-hidden="true">
+      <table>
+        <thead>
+          <tr>
+            <th>{fig.corner || ""}</th>
+            {cols.map((c, i) => <th key={i} className={fig.extra && i === cols.length - 1 ? "is-extra" : undefined}>{c}</th>)}
+          </tr>
+        </thead>
+        <tbody>
+          {fig.rows.map((r, i) => (
+            <tr key={i}>
+              <th>{r}</th>
+              {cols.map((c, j) => (
+                <td key={j} className={fig.extra && j === cols.length - 1 ? "is-extra" : undefined}>
+                  {fig.cell === "wl" && fig.rows[i] === c ? "×" : i === 0 && j === 0 ? SAMPLE[fig.cell] : ""}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </span>
+  );
 }
 
 // ── A seat picture, for answer options ────────────────────────────────────
