@@ -17,7 +17,8 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** Building R0, your 15 Dec walk-through list (MVP_PLAN.md §13), item by item. Still
+**Now:** R0, your 15 Dec walk-through list (MVP_PLAN.md §13), is done: all 16 items. Mock
+Doctor's AI fill-in waits on your pick of the options in "R0, Mock Doctor" below. Still
 waiting on your go-ahead to merge `revamp` into `main`, which deploys graspr.in. On
 15 Dec you said the Railway subscription has lapsed, so graspr.in serves nothing until it's
 renewed; a merge would only deploy once Railway is back. M14 is
