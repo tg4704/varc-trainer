@@ -15,6 +15,7 @@ import {
   Library,
   CalendarDays,
   Timer,
+  FlaskConical,
 } from "lucide-react";
 import { cn } from "../../lib/utils.js";
 
@@ -37,6 +38,7 @@ const NAV = [
       { to: "/admin/reports", label: "Problem reports", icon: TriangleAlert },
       { to: "/admin/funnel", label: "Funnel", icon: Filter },
       { to: "/admin/items", label: "Items", icon: Library },
+      { to: "/admin/try", label: "Try a level", icon: FlaskConical },
       { to: "/admin/daily", label: "Daily schedule", icon: CalendarDays },
       { to: "/admin/sprints", label: "Sprints", icon: Timer },
       { to: "/admin/bulletins", label: "Bulletins", icon: Megaphone },

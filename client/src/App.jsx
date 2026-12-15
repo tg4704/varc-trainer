@@ -19,6 +19,7 @@ import Home from "./screens/home/Home.jsx";
 import Room from "./screens/rooms/Room.jsx";
 import DrillPage from "./screens/drill/DrillPage.jsx";
 import SkillPage from "./screens/skill/SkillPage.jsx";
+const TryLevelPage = lazyWithReload(() => import("./screens/admin/TryLevelPage.jsx"));
 import FormulasPage from "./screens/formulas/FormulasPage.jsx";
 import DailyPage from "./screens/daily/DailyPage.jsx";
 import ResultPage from "./screens/drill/ResultPage.jsx";
@@ -173,6 +174,8 @@ function AppShell() {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/terms" element={<Terms />} />
         <Route path="/cookies" element={<Cookies />} />
+        {/* admin only, but on paper so questions look as students see them */}
+        <Route path="/admin/try" element={<AdminRoute><Suspense fallback={null}><TryLevelPage /></Suspense></AdminRoute>} />
         {OLD_ROUTES.map(([from, to]) => (
           <Route key={from} path={from} element={<Navigate to={to} replace />} />
         ))}

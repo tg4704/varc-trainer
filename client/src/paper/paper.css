@@ -2411,3 +2411,15 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-mkask__btns { display: flex; gap: 8px; margin-top: 10px; }
 .p-mkask .p-pg__err { margin: 8px 0 0; }
 @media (max-width: 640px) { .p-mkask__q { padding-left: 0; } .p-mkask { margin-left: 0; } }
+
+/* Admin, Try a level: questions made by code, one card each */
+.p-try__ctl { margin-bottom: 18px; }
+.p-try__row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.p-try__lbl { min-width: 84px; font-weight: 700; font-size: 14px; color: var(--ink-2); }
+.p-try__sel { min-height: 40px; max-width: 100%; padding: 0 10px; border: 1.5px solid var(--ink); border-radius: 8px; background: var(--paper-hi); color: var(--ink); font: inherit; }
+.p-try__par { font-weight: 400; opacity: .75; }
+.p-try__card { margin-bottom: 18px; }
+.p-try__meta { margin: 0 0 12px; font-size: 13px; color: var(--ink-3); }
+.p-try__reveal { margin-top: 16px; }
+.p-try__ans { margin: 10px 0 0; line-height: 1.55; }
+

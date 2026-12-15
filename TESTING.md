@@ -2136,3 +2136,16 @@ the discussion under each daily" (no "later").
 
 - [ ] Pass
 
+
+## Test 141: Try a level (admin)
+
+1. As an admin, open the admin and click "Try a level" in the sidebar. A QA skill shows with 5
+   fresh questions at level 1.
+2. Pick Grid deduction and level 4. The questions show the set, its clues and the grid, as in a
+   drill. "Show the answer" shows the answer and the working.
+3. Pick Squares and roots, level 3, and type the right answer to one: it says Right with the
+   working. "Try it again" clears it. "Make new ones" gives a new batch.
+4. As a student (not an admin), open /admin/try: it says admin access is needed. Your reps and
+   points don't change from anything done on this page.
+
+- [ ] Pass

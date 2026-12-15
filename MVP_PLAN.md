@@ -1737,4 +1737,8 @@ Ticked as they land.
       par or under. A stamp and 10 points, once per skill.
 14. [x] **Mental Gym working vs par:** cubes of 11 to 20 and the base triplets are recall now,
     with a quick rebuild if one slips (the expansions took longer than the par).
+15. [x] **Try a level** (admin, 16 Dec). Admin sidebar, "Try a level" (`/admin/try`): pick any
+    skill whose questions are made by code (QA and DILR), a level from 1 to 5 and how many (1, 5
+    or 10), and the page makes fresh ones shown exactly as students see them. Answer one to check
+    it, or show its answer and working. Nothing is saved: no reps, points or progress.
 

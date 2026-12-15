@@ -867,3 +867,24 @@ sets run out of plain clues early and make you assume a case.
 - Tests: `dilr/reason.test.js` (the reasoner is sound against the solver; every level of grid,
   arrange and cases meets its stall rule) and new ordered-grid worlds in `engine.test.js`.
   Unit 536. Skills guide rebuilt, samples in `docs/samples/`.
+
+## 2026-12-16: Try a level (admin)
+
+Asked for: buttons in the admin to make the questions that code generates, to see what a skill
+looks like at a level.
+
+- **API** (`routes/adminGym.js`, admin only): `GET /api/admin/generated/skills` lists the
+  levelled skills with a generator and their pars. `POST /api/admin/generated { skillId, level,
+  count }` makes up to 10 fresh questions with new seeds and returns each with its seed, answer,
+  answer text and working. `POST /api/admin/generated/check { skillId, level, seed, response }`
+  rebuilds the question from its seed and marks an answer. Nothing writes to the database. A bank
+  skill or a level outside 1 to 5 is a 400.
+- **Page** (`screens/admin/TryLevelPage.jsx`, route `/admin/try`): on the paper design so the
+  questions use the drill's own parts (figures, grids, options, sorting). Skill dropdown grouped by
+  section, level buttons with each level's par, 1, 5 or 10 at a time, "Make new ones". Each card
+  shows its seed and key, can be answered and checked, tried again, or "Show the answer". The
+  choice is kept in the address, so a link opens the same skill and level. Linked from the admin
+  sidebar under Skill gym.
+- Tests: three new cases in `tests/api/admin.test.js` (non-admin 403; questions come with answers
+  and checking one saves no reps; bank skill or bad level 400). Every code skill generates at
+  levels 1 and 5. Build passes.

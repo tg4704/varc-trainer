@@ -362,6 +362,9 @@ export const admin = {
     request(`/api/admin/items?skill=${encodeURIComponent(skill)}&q=${encodeURIComponent(q)}&status=${status}&page=${page}`),
   getItem: (id) => request(`/api/admin/items/${id}`),
   setItemActive: (id, active) => request(`/api/admin/items/${id}/active`, { method: "POST", body: JSON.stringify({ active }) }),
+  generatedSkills: () => request("/api/admin/generated/skills"),
+  generate: (skillId, level, count) => request("/api/admin/generated", { method: "POST", body: JSON.stringify({ skillId, level, count }) }),
+  checkGenerated: (body) => request("/api/admin/generated/check", { method: "POST", body: JSON.stringify(body) }),
   dailySchedule: () => request("/api/admin/daily-schedule"),
   setDailySlot: (date, slot, body) =>
     request(`/api/admin/daily-schedule/${date}/slot/${slot}`, { method: "POST", body: JSON.stringify(body) }),

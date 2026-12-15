@@ -17,9 +17,15 @@
 //   GET  /api/admin/sprints
 //   GET  /api/admin/sprints/:id
 //   POST /api/admin/sprints/:date/swap/:i    a new question in that place
+//   GET  /api/admin/generated/skills         skills whose questions come from code
+//   POST /api/admin/generated                { skillId, level, count } fresh
+//                                            questions with answers, nothing saved
+//   POST /api/admin/generated/check          { skillId, level, seed, response }
 const express = require("express");
 const db = require("../db");
-const { SKILLS, getSkill, isRapid } = require("../skills/registry");
+const { SKILLS, getSkill, isRapid, generatorFor } = require("../skills/registry");
+const { check } = require("../skills/formats");
+const { generateItem } = require("../skills/itemCache");
 const { answerText } = require("../skills/formats");
 const daily = require("../skills/daily");
 const sprint = require("../skills/sprint");
@@ -707,6 +713,71 @@ router.post("/sprints/:date/swap/:i", async (req, res, next) => {
     await db.run("UPDATE sprints SET items_json = $2 WHERE id = $1 AND opens_at > NOW()", [s.id, JSON.stringify(items)]);
     sprint.forget(s.id);
     res.json(await sprintDetail(s.id));
+  } catch (e) {
+    next(e);
+  }
+});
+
+// ── Generated questions (the admin's "try a level") ─────────────────────────
+// Questions made by code, any skill and any level, shown as students see
+// them. Nothing here writes a rep, points or progress.
+const MAX_LEVEL = 5;
+const SEED_MAX = 2 ** 32 - 1;
+
+router.get("/generated/skills", (req, res) => {
+  res.json({
+    skills: SKILLS.filter((s) => s.kind === "levelled" && generatorFor(s.id)).map((s) => ({
+      id: s.id, name: s.name, section: s.section, group: s.group, pars: generatorFor(s.id).pars,
+    })),
+  });
+});
+
+function genArgs(body) {
+  const skill = getSkill(String(body?.skillId || ""));
+  const gen = skill && skill.kind === "levelled" ? generatorFor(skill.id) : null;
+  const level = Number(body?.level);
+  if (!gen) return { error: "That skill's questions don't come from code" };
+  if (!Number.isInteger(level) || level < 1 || level > MAX_LEVEL) return { error: "Level is 1 to 5" };
+  return { skill, gen, level };
+}
+
+router.post("/generated", (req, res, next) => {
+  try {
+    const a = genArgs(req.body);
+    if (a.error) return res.status(400).json({ error: a.error });
+    const count = Math.min(10, Math.max(1, parseInt(req.body.count, 10) || 1));
+    const seen = new Set();
+    const items = [];
+    for (let tries = 0; items.length < count && tries < count * 4; tries++) {
+      const seed = newSeed();
+      const it = generateItem(a.gen, a.level, seed);
+      if (it.key && seen.has(it.key)) continue;
+      seen.add(it.key);
+      items.push({
+        seed, key: it.key || null, format: it.format, prompt: it.prompt,
+        answer: it.answer, answerText: safeAnswerText(it.format, it.prompt, it.answer), explanation: it.explanation || null,
+      });
+    }
+    res.json({ skillId: a.skill.id, level: a.level, par: a.gen.pars[a.level - 1], rapid: isRapid(a.skill, a.level), items });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.post("/generated/check", (req, res, next) => {
+  try {
+    const a = genArgs(req.body);
+    if (a.error) return res.status(400).json({ error: a.error });
+    const seed = Number(req.body.seed);
+    if (!Number.isInteger(seed) || seed < 0 || seed > SEED_MAX) return res.status(400).json({ error: "Bad seed" });
+    const it = generateItem(a.gen, a.level, seed);
+    const result = check(it.format, it.answer, req.body.response);
+    if (result.error) return res.status(400).json({ error: result.error });
+    const body = {
+      correct: result.ok, answer: it.answer, answerText: safeAnswerText(it.format, it.prompt, it.answer), explanation: it.explanation || null,
+    };
+    if (result.parts) body.parts = result.parts;
+    res.json(body);
   } catch (e) {
     next(e);
   }
