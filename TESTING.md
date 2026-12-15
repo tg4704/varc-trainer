@@ -1947,3 +1947,15 @@ the discussion under each daily" (no "later").
    with no sideways scroll. With 1,000 points or more, the chip shows "1.2k" at 360px.
 
 - [ ] Pass
+
+## Test 127: points explained once
+
+1. In the console run `localStorage.removeItem('graspr_points_intro')`.
+2. Play a QA Mental Gym round and get some right. Under the result table a yellow note, "What
+   points are for", explains where points come from and what they buy. The points chip in the
+   top bar has gone up by the round's points without a reload.
+3. Press "Got it". Play another round: the note doesn't come back.
+4. Finish today's three questions. The finish box says how many points the set earned and that
+   points buy a freeze (50) or a repair (100).
+
+- [ ] Pass

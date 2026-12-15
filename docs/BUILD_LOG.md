@@ -556,3 +556,19 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
 - Tests: unit 497 (a new one checks the 3 open skills per section), API 88 (a new one checks a
   guest is locked out of a later skill; the tests that played later skills as a guest now play
   them signed in), e2e 3. Manual tests 124 to 126.
+
+#### R0, points explained when they're earned (item 11)
+
+- Nothing about points shows up front. The first time you earn some (a drill round's result
+  page, or a daily answer), a yellow note, "What points are for", says where points come from
+  (1 a right answer up to 40 a day, 10 for the day's three, 5 a level) and what they buy (a
+  freeze for 50, a repair for 100, and the weekly leaderboard). "Got it" hides it for good in
+  that browser. `client/src/screens/points/PointsIntro.jsx`.
+- After the daily's third answer, the finish box now says what the set earned ("Finishing the
+  set earned you 15 points, 5 of them for getting all three", plus any streak milestone) and what
+  points buy.
+- Found and fixed on the way: the points chip in the top bar didn't move after a drill round
+  until a reload. The result page now refreshes it.
+- A quick look at how Duolingo does it: rewards and features come in through short notes
+  between lessons, as they come up, rather than a tour up front. That's the pattern used here.
+- Manual test 127.

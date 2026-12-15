@@ -7,6 +7,8 @@
 // from the server. Guests see right or wrong only (D5). After the login
 // wall the guest's reps belong to the account, so the answers and the
 // working are fetched then (GET /api/drill/reveal).
+import PointsIntro from "../points/PointsIntro.jsx";
+import { refreshHabit } from "../habit.js";
 import { useEffect, useState } from "react";
 import { Link, useLocation, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
@@ -77,6 +79,11 @@ function Result({ skillId }) {
   }
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useEffect(fetchReveal, [missingKey]);
+  // the round earned points: bring the top bar's points chip up to date
+  const earnedAny = answers.some((a) => a.points > 0);
+  useEffect(() => {
+    if (earnedAny) refreshHabit();
+  }, [earnedAny]);
 
   if (!round || !answers.length) return <NothingYet skillId={skillId} section={section} name={data?.skill?.name} />;
 
@@ -178,6 +185,7 @@ function Result({ skillId }) {
             )}
             {stamp && <div className="p-rtb__stamp">{stamp}</div>}
           </div>
+          <PointsIntro earned={pts} guest={guest} />
 
           <div className="p-res__act">
             {outOfReps ? (

@@ -6,6 +6,7 @@
 //   /daily/2026-12-12              a past day's set
 // Guests see right or wrong and everyone's numbers. The answers and the
 // working need an account (D5).
+import PointsIntro from "../points/PointsIntro.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
@@ -257,7 +258,8 @@ function DailyItem({ n }) {
                       ))}
                     </p>
                   )}
-                  {res.completed && <Finished completed={res.completed} guest={guest} />}
+                  {res.completed && <Finished completed={res.completed} earned={res.points} lastRight={res.correct} guest={guest} />}
+                  {!res.completed && <PointsIntro earned={res.points} guest={guest} />}
                   <ReportProblem key={res.repId} repId={res.repId} />
                   <p className="p-dnext">
                     {nextItem ? (
@@ -280,16 +282,27 @@ function DailyItem({ n }) {
   );
 }
 
-function Finished({ completed, guest }) {
+// What finishing the set earned, from the rules: +10, +5 if all three were
+// right, and any streak milestone on top. The last answer's own point is
+// left out so the line is about the set.
+function Finished({ completed, earned = 0, lastRight, guest }) {
   const { streak, correct, of } = completed;
+  const setPts = 10 + (correct === of ? 5 : 0);
+  const streakPts = Math.max(0, earned - setPts - (lastRight ? 1 : 0));
   const days = streak === 1 ? "Your streak starts today." : `That's ${streak} days in a row.`;
   return (
     <div className="p-dfin">
       <p className="p-dfin__h">All three done. {days}</p>
       <p>
-        {correct === of ? "All three right, so you get 5 extra points." : `You got ${correct} of ${of} right.`}{" "}
+        {correct === of ? "All three right." : `You got ${correct} of ${of} right.`}{" "}
+        Finishing the set earned you {setPts} points{correct === of ? ", 5 of them for getting all three" : ""}
+        {streakPts > 0 ? `, and your ${streak}-day streak added ${streakPts} more` : ""}.
+      </p>
+      <p className="p-dfin__use">
+        Points buy a streak freeze (50) for a day you miss, or a repair (100) if you forget one.{" "}
         {guest ? "Log in to keep your streak and points, and to see the answers." : "Come back tomorrow for the next set."}
       </p>
+      <PointsIntro earned={earned} guest={guest} />
       {guest
         ? <Button size="sm" variant="ink" to={`/login?then=${encodeURIComponent("/daily/today")}`}>Log in to keep it</Button>
         : <Button size="sm" variant="ink" to="/daily/today/discuss">See what others said</Button>}

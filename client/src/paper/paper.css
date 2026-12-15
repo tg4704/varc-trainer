@@ -2093,3 +2093,12 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-tutor__k { margin: 0 0 6px; font-size: 13px; font-weight: 700; color: var(--ink-3); }
 .p-tutor__tip { max-width: 760px; margin: 8px auto 0; padding: 0 20px; color: var(--ink-2); font-size: 14.5px; }
 
+/* the once-only note about points (R0 item 11) */
+.p-ptsintro {
+  margin: 18px 0 4px; padding: 14px 16px 14px; max-width: 34em;
+  background: var(--hl); border: 1.5px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 rgba(26, 33, 49, .9);
+}
+.p-ptsintro p { margin: 0 0 8px; font-size: 15px; line-height: 1.5; }
+.p-ptsintro .p-ptsintro__h { margin-bottom: 4px; font-weight: 750; font-size: 16.5px; }
+.p-dfin__use { color: var(--ink-2); }
+
