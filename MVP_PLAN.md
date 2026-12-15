@@ -1597,3 +1597,4 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   gym"), in pencil yellow with a pink eraser and ink plates, after six rounds of options (all kept
   in `docs/logo-options/`). It is in the top bar, the favicon, the phone icon and the link-preview
   image. The favicon's ink turns light on a dark browser tab.
+- 2026-12-15: **Privacy, Terms and Cookies approved** as written (dated 14 December 2026).

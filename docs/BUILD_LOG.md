@@ -17,14 +17,10 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** Waiting on you. M14 is built and pushed, and the logo is in (the pencil dumbbell,
-pencil yellow). Two things need you before graspr.in switches over:
+**Now:** Waiting on your go-ahead to merge `revamp` into `main`, which deploys graspr.in. M14 is
+built and pushed, the logo is in, and you approved Privacy, Terms and Cookies on 15 Dec.
 
-1. **Approve Privacy and Terms**: drafts at `/privacy` and `/terms` (`client/src/pages/`).
-2. **Say go** to merge `revamp` into `main`, which deploys graspr.in.
-
-**Next, once you answer:** make any changes to the legal text; run the test pass again; merge
-and watch the deploy.
+**Next, once you say go:** run the test pass again, merge, and watch the deploy.
 Then R1, the review round. Nothing goes to graspr.in without your go-ahead.
 
 Folded into the milestones above:
@@ -514,3 +510,7 @@ why the key holds):
   `favicon.ico` (16, 32, 48), `apple-touch-icon.png`, the `brand/` PNGs and `og-image.png` are
   redrawn from it. `docs/logo-options/build-brand.js` re-renders the PNGs.
 - Build clean; unit 496 and e2e 3 pass. Manual test 123.
+#### Legal pages approved
+
+- You approved the Privacy Policy, Terms of Service and Cookie Policy as written (dated
+  14 December 2026). No text changed.
