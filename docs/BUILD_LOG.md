@@ -17,7 +17,9 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** Waiting on your go-ahead to merge `revamp` into `main`, which deploys graspr.in. M14 is
+**Now:** Waiting on your go-ahead to merge `revamp` into `main`, which deploys graspr.in. On
+15 Dec you said the Railway subscription has lapsed, so graspr.in serves nothing until it's
+renewed; a merge would only deploy once Railway is back. M14 is
 built and pushed, the logo is in, and you approved Privacy, Terms and Cookies on 15 Dec.
 
 **Next, once you say go:** run the test pass again, merge, and watch the deploy.
