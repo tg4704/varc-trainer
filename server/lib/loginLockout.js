@@ -6,7 +6,7 @@
 // In-memory - matches rateLimiters.js's note: fine for one Railway instance,
 // move to Redis (Upstash) if the app ever runs on more than one.
 //
-// The lockout is reported with the SAME generic "Invalid credentials"
+// The lockout is reported with the SAME generic "Incorrect email, username or password."
 // message the login route already uses for a wrong password - never reveal
 // that an account is specifically locked, which would itself leak that the
 // account exists and is under attack.

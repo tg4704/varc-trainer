@@ -53,7 +53,7 @@ test("A2 — login: wrong password returns a generic 401, no leak", { skip }, as
     body: { identifier: userA.username, password: "wrong-password-entirely" },
   }));
   assert.equal(res.status, 401);
-  assert.equal(res.body.error, "Invalid credentials");
+  assert.equal(res.body.error, "Incorrect email, username or password.");
 });
 
 test("A2 — login: unknown identifier returns the SAME generic 401 (no enumeration)", async () => {
@@ -61,7 +61,7 @@ test("A2 — login: unknown identifier returns the SAME generic 401 (no enumerat
     body: { identifier: "no_such_user_at_all_qa", password: "whatever123" },
   }));
   assert.equal(res.status, 401);
-  assert.equal(res.body.error, "Invalid credentials");
+  assert.equal(res.body.error, "Incorrect email, username or password.");
 });
 
 test("A5 — forgot-password: known vs unknown email are byte-identical (no enumeration)", { skip }, async () => {

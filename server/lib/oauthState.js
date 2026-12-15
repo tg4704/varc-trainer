@@ -35,9 +35,12 @@ const stateKey = crypto.createHash("sha256").update(`graspr-oauth-state:${SECRET
 const signState = (body) => crypto.createHmac("sha256", stateKey).update(body).digest("base64url");
 
 // Same-site paths only, so nobody can use the round trip to send a user to
-// another site.
+// another site. Browsers read "/\\evil.com" as "//evil.com", and they drop
+// tabs and newlines from a URL, so "/<tab>/evil.com" becomes "//evil.com" too:
+// backslashes and control characters are refused, not just a leading "//".
+// The client has the same rule (client/src/screens/data.js).
 function safePath(p) {
-  return typeof p === "string" && p.length <= 300 && p.startsWith("/") && !p.startsWith("//") && !p.includes("\\")
+  return typeof p === "string" && p.length <= 300 && p.startsWith("/") && !p.startsWith("//") && !/[\\\u0000-\u001f\u007f]/.test(p)
     ? p
     : null;
 }

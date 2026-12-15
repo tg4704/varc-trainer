@@ -68,7 +68,13 @@ export const sectionOf = (id) => (/^(qa|dilr|varc)-/.exec(id || "") || [])[1] ||
 export const SECTION_LABEL = { qa: "QA", dilr: "DILR", varc: "VARC" };
 
 // Only same-site paths, so a ?then= can't send anyone off to another site.
-export const safePath = (p) => (typeof p === "string" && p.startsWith("/") && !p.startsWith("//") ? p : null);
+// Browsers read "/\\evil.com" as "//evil.com" and drop tabs and newlines, so
+// "/<tab>/evil.com" is "//evil.com" too: refuse backslashes and control
+// characters as well as a leading "//". Same rule as server/lib/oauthState.js.
+export const safePath = (p) =>
+  typeof p === "string" && p.length <= 300 && p.startsWith("/") && !p.startsWith("//") && !/[\\\u0000-\u001f\u007f]/.test(p)
+    ? p
+    : null;
 
 // ── Formatting ───────────────────────────────────────────────
 // 3 -> "3s", 2.5 -> "2.5s", 120 -> "2 min", 150 -> "2:30"

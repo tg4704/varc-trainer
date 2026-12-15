@@ -16,7 +16,10 @@ function validateBody(schema) {
     if (!result.success) {
       const first = result.error.issues[0];
       const field = first.path.join(".");
-      return res.status(400).json({ error: field ? `${field}: ${first.message}` : first.message });
+      // A message written as a full sentence (ends in a full stop) is meant
+      // for people and stands alone; zod's own terse ones get the field name.
+      const sentence = /\.$/.test(first.message);
+      return res.status(400).json({ error: field && !sentence ? `${field}: ${first.message}` : first.message });
     }
     req.body = result.data;
     next();

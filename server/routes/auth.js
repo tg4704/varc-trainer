@@ -17,6 +17,16 @@ const {
 const { SECRET } = require("../lib/secret");
 const { uniqueUsername } = require("../lib/usernames");
 const { mergeFromRequest, mergeGuestIntoUser } = require("../skills/merge");
+
+// Passwords. bcrypt at cost 12, always through the async calls: bcryptjs's
+// *Sync versions hold the whole server for about a quarter of a second per
+// call, so a burst of logins would stall everyone else's requests.
+const BCRYPT_COST = 12;
+const MIN_PASSWORD = 8;
+// Compared against when an account has no password hash, so a login for an
+// address with no account costs the same time as one with a wrong password.
+const DUMMY_HASH = bcrypt.hashSync(crypto.randomBytes(16).toString("hex"), BCRYPT_COST);
+const BAD_LOGIN = "Incorrect email, username or password.";
 const { parseCookies } = require("../lib/cookies");
 const {
   STATE_TTL_MS, NONCE_COOKIE, BIND_COOKIE, EXCHANGE_CODE_TTL_SEC,
@@ -154,8 +164,8 @@ router.post("/register", authLimiter, validateBody(registerSchema), async (req, 
     return res.status(400).json({ error: "Username must be at least 3 characters" });
   if (!EMAIL_RE.test(email))
     return res.status(400).json({ error: "Please enter a valid email address" });
-  if (password.length < 6)
-    return res.status(400).json({ error: "Password must be at least 6 characters" });
+  if (password.length < MIN_PASSWORD)
+    return res.status(400).json({ error: "Use at least 8 characters for your password." });
 
   // Username collisions stay an immediate, specific error - usernames are
   // already intentionally public/checkable live via GET /username-available
@@ -180,7 +190,7 @@ router.post("/register", authLimiter, validateBody(registerSchema), async (req, 
     return res.json({ requiresVerification: true, email });
   }
 
-  const hash   = bcrypt.hashSync(password, 12);
+  const hash   = await bcrypt.hash(password, BCRYPT_COST);
   const result = await db.run(
     "INSERT INTO users (username, email, password_hash, name, email_verified, terms_accepted_at) VALUES ($1, $2, $3, $4, 0, NOW()) RETURNING id",
     [username, email, hash, (name || "").trim() || null]
@@ -207,29 +217,25 @@ router.post("/login", authLimiter, validateBody(loginSchema), async (req, res, n
     if (!identifier || !password)
       return res.status(400).json({ error: "Username/email and password are required" });
 
-    // Locked out - same generic message as a wrong password below, so this
-    // never reveals that a lockout (or the account) exists.
+    // Locked out: the same message as a wrong password below, so this never
+    // reveals that a lockout (or the account) exists.
     if (loginLockout.isLocked(identifier, req.ip)) {
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ error: BAD_LOGIN });
     }
 
     const user = await db.get(
       "SELECT * FROM users WHERE username = $1 OR email = $2",
       [identifier, identifier]
     );
-    if (!user) {
+    // No such account, an account with no password (Google or email-code
+    // only), and a wrong password all get the same answer and take about the
+    // same time: a bcrypt compare runs every time, against a dummy hash when
+    // there's no real one. Otherwise the message, or how fast it came back,
+    // would tell anyone whether an address has an account here.
+    const ok = await bcrypt.compare(password, user?.password_hash || DUMMY_HASH);
+    if (!user || !user.password_hash || !ok) {
       loginLockout.recordFailure(identifier, req.ip);
-      return res.status(401).json({ error: "Invalid credentials" });
-    }
-    // Google-only account (no password set)
-    if (!user.password_hash) {
-      return res.status(400).json({
-        error: "This account uses Google sign-in. Please use the 'Continue with Google' button.",
-      });
-    }
-    if (!bcrypt.compareSync(password, user.password_hash)) {
-      loginLockout.recordFailure(identifier, req.ip);
-      return res.status(401).json({ error: "Invalid credentials" });
+      return res.status(401).json({ error: BAD_LOGIN });
     }
     loginLockout.clearFailures(identifier, req.ip);
 
@@ -354,8 +360,8 @@ router.post("/reset-password", authLimiter, validateBody(resetPasswordSchema), a
     const { email, otp, newPassword } = req.body || {};
     if (!email || !otp || !newPassword)
       return res.status(400).json({ error: "Email, code, and new password are required" });
-    if (newPassword.length < 6)
-      return res.status(400).json({ error: "Password must be at least 6 characters" });
+    if (newPassword.length < MIN_PASSWORD)
+      return res.status(400).json({ error: "Use at least 8 characters for your password." });
 
     const user = await db.get("SELECT * FROM users WHERE email = $1", [email]);
     // Same generic response as "no outstanding code" — see NO_ACTIVE_CODE.
@@ -374,7 +380,7 @@ router.post("/reset-password", authLimiter, validateBody(resetPasswordSchema), a
     // until verified" invariant the onboarding checklist relies on.
     await db.run(
       "UPDATE users SET password_hash = $1, email_verified = 1 WHERE id = $2",
-      [bcrypt.hashSync(newPassword, 12), user.id]
+      [await bcrypt.hash(newPassword, BCRYPT_COST), user.id]
     );
     const merged = await mergeFromRequest(req, user.id);
     res.json({ token: signToken(user.id), user: publicUser(user), merged });
@@ -692,8 +698,8 @@ router.patch("/password", authenticate, validateBody(passwordPatchSchema), async
     const { currentPassword, newPassword } = req.body || {};
     if (!currentPassword || !newPassword)
       return res.status(400).json({ error: "Current and new password are required" });
-    if (newPassword.length < 6)
-      return res.status(400).json({ error: "New password must be at least 6 characters" });
+    if (newPassword.length < MIN_PASSWORD)
+      return res.status(400).json({ error: "Use at least 8 characters for your password." });
 
     const user = await db.get("SELECT * FROM users WHERE id = $1", [req.userId]);
     if (!user.password_hash) {
@@ -701,12 +707,12 @@ router.patch("/password", authenticate, validateBody(passwordPatchSchema), async
         error: "This account uses Google sign-in and has no password. Use 'Forgot password' to set one.",
       });
     }
-    if (!bcrypt.compareSync(currentPassword, user.password_hash))
+    if (!(await bcrypt.compare(currentPassword, user.password_hash)))
       return res.status(401).json({ error: "Current password is incorrect" });
 
     await db.run(
       "UPDATE users SET password_hash = $1 WHERE id = $2",
-      [bcrypt.hashSync(newPassword, 12), req.userId]
+      [await bcrypt.hash(newPassword, BCRYPT_COST), req.userId]
     );
     res.json({ ok: true });
   } catch (e) { next(e); }

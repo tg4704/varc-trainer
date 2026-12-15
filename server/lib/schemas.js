@@ -18,7 +18,9 @@ const { VALID_TOPICS, VALID_TYPES, VALID_DIFFICULTIES } = require("./validateQue
 const registerSchema = z.object({
   username: z.string().trim().min(3).max(30),
   email: z.string().trim().email().max(254),
-  password: z.string().min(6).max(72), // bcrypt silently ignores bytes past 72
+  // 8 is the floor for new passwords (raised from 6 in Dec 2026; old ones still
+  // work, since login only checks max). 72 because bcrypt ignores bytes past it.
+  password: z.string().min(8, "Use at least 8 characters for your password.").max(72),
   name: z.string().trim().max(60).optional(),
 });
 
@@ -44,7 +46,7 @@ const forgotPasswordSchema = z.object({
 const resetPasswordSchema = z.object({
   email: z.string().trim().email().max(254),
   otp: z.string().trim().length(6),
-  newPassword: z.string().min(6).max(72),
+  newPassword: z.string().min(8, "Use at least 8 characters for your password.").max(72),
 });
 
 const usernamePatchSchema = z.object({
@@ -66,7 +68,7 @@ const profilePatchSchema = z.object({
 
 const passwordPatchSchema = z.object({
   currentPassword: z.string().min(1).max(72),
-  newPassword: z.string().min(6).max(72),
+  newPassword: z.string().min(8, "Use at least 8 characters for your password.").max(72),
 });
 
 // Email-code sign-in (MVP_PLAN.md §3.16)

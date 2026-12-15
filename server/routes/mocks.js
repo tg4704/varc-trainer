@@ -11,6 +11,7 @@
 // Everything about your own mocks needs an account: it's personal data, and
 // a guest's would be lost with the browser. Logging a mock with at least
 // one lost question earns +10 points, at most twice a week (§3.8).
+const { toIntId } = require("../lib/ids");
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
@@ -166,8 +167,8 @@ router.post("/", identify, async (req, res, next) => {
 });
 
 async function mine(req, res) {
-  const id = Number(req.params.id);
-  const row = Number.isInteger(id) && id > 0 ? await db.get("SELECT * FROM mock_logs WHERE id = $1 AND user_id = $2", [id, req.owner.userId]) : null;
+  const id = toIntId(req.params.id);
+  const row = id ? await db.get("SELECT * FROM mock_logs WHERE id = $1 AND user_id = $2", [id, req.owner.userId]) : null;
   if (!row) res.status(404).json({ error: "There's no mock of yours with that number" });
   return row;
 }

@@ -6,8 +6,8 @@
 
 const { test, before, after } = require("node:test");
 const assert = require("node:assert/strict");
-const { api } = require("../support/apiClient");
-const { createVerifiedUser, deleteUser, forgedToken, hasDb } = require("../support/fixtures");
+const { api, withRateLimitRetry } = require("../support/apiClient");
+const { createVerifiedUser, deleteUser, forgedToken, hasDb, query } = require("../support/fixtures");
 const { closeDb } = require("../support/db");
 
 let user;
@@ -83,6 +83,48 @@ test("CORS: a disallowed Origin is not echoed back / allowed", async () => {
   });
   const acao = res.headers.get("access-control-allow-origin");
   assert.notEqual(acao, "https://evil-attacker.example", "CORS reflected an untrusted origin");
+});
+
+// Dec 2026 security pass. An account with no password (Google or email-code
+// sign-in only) answers a password login exactly like an unknown name or a
+// wrong password, so the login form can't be used to find out who has an
+// account or how they sign in.
+test("login: an account with no password gets the same answer as a wrong one", { skip }, async () => {
+  await query("UPDATE users SET password_hash = NULL WHERE id = $1", [user.id]);
+  const noPw = await withRateLimitRetry(() =>
+    api.post("/api/auth/login", { body: { identifier: user.username, password: "whatever123" } })
+  );
+  const unknown = await withRateLimitRetry(() =>
+    api.post("/api/auth/login", { body: { identifier: `nobody_${Date.now()}`, password: "whatever123" } })
+  );
+  assert.equal(noPw.status, 401);
+  assert.equal(unknown.status, 401);
+  assert.deepEqual(noPw.body, unknown.body);
+  assert.equal(noPw.body.error, "Incorrect email, username or password.");
+  assert.doesNotMatch(JSON.stringify(noPw.body), /google/i);
+});
+
+test("register: a new password needs 8 characters, said plainly", { skip }, async () => {
+  const res = await withRateLimitRetry(() =>
+    api.post("/api/auth/register", {
+      body: { username: `short_${Date.now() % 1e6}`, email: `short_${Date.now()}@example.com`, password: "1234567" },
+    })
+  );
+  assert.equal(res.status, 400);
+  assert.equal(res.body.error, "Use at least 8 characters for your password.");
+});
+
+// An id too big for a Postgres integer used to reach the database and come
+// back as a 500. Routes now say "not found", and anything a route misses is a
+// 400 from the error handler, never a 500.
+test("ids too big for the database are a 404 or 400, never a 500", { skip }, async () => {
+  const big = "99999999999";
+  for (const path of [`/api/sprint/${big}/results`, `/api/mocks/${big}`]) {
+    const res = await api.get(path, { token: user.token });
+    assert.equal(res.status, 404, path);
+  }
+  const next = await api.post("/api/drill/varc-jumble/next", { token: user.token, body: { exclude: [Number(big)] } });
+  assert.equal(next.status, 400);
 });
 
 test("authLimiter: exceeding the auth-route budget returns 429 with a JSON error, not a hang or 500", async (t) => {

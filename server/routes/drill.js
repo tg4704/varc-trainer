@@ -9,6 +9,7 @@
 //
 // Answers are always checked here. The client never gets an answer before it
 // submits, and a guest never gets one at all (D5).
+const { PG_INT_MAX } = require("../lib/ids");
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
@@ -31,7 +32,7 @@ const nextSchema = z.object({
   // keys of the generated items already in this drill, so it doesn't repeat
   avoid: z.array(z.string().max(40)).max(30).optional(),
   // ids of the bank items already handed out in this drill
-  exclude: z.array(z.number().int().positive()).max(50).optional(),
+  exclude: z.array(z.number().int().positive().max(PG_INT_MAX)).max(50).optional(),
 });
 
 const answerSchema = z.object({

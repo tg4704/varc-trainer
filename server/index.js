@@ -221,7 +221,12 @@ app.use((err, req, res, next) => {
   // body-size-limit rejection is a genuine 413, not a server fault) instead
   // of flattening everything to 500 - a 413 response also carries a much
   // more actionable message for the client than a generic server error.
-  const status = err.status || err.statusCode || 500;
+  // Postgres refusing a value for its column type (22P02 "not a number",
+  // 22003 "number out of range") means the request carried a bad id that a
+  // route didn't catch: the caller's mistake, so a 400, never a 500.
+  const badValue = err.code === "22P02" || err.code === "22003";
+  if (badValue) err.message = "That isn't a valid number.";
+  const status = badValue ? 400 : err.status || err.statusCode || 500;
   const isProd = process.env.NODE_ENV === "production";
   let message;
   if (status === 413) {

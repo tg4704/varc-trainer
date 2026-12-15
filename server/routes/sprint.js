@@ -9,6 +9,7 @@
 //
 // Entering needs an account. Nothing about right or wrong is shown until
 // the Sprint closes at midnight, so nobody can pass answers on.
+const { toIntId } = require("../lib/ids");
 const express = require("express");
 const router = express.Router();
 const db = require("../db");
@@ -105,8 +106,8 @@ router.get("/past", identify, async (req, res, next) => {
 });
 
 async function load(req, res) {
-  const id = Number(req.params.id);
-  const s = Number.isInteger(id) && id > 0 ? await sprint.byId(id) : null;
+  const id = toIntId(req.params.id);
+  const s = id ? await sprint.byId(id) : null;
   if (!s) {
     res.status(404).json({ error: "There's no Sprint with that number" });
     return null;

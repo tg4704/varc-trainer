@@ -88,3 +88,12 @@ test("exchange codes: 43 base64url chars, stored only as a hash, bound to a cook
   }
   assert.notEqual(newExchangeCode().code, code);
 });
+
+test("safePath keeps same-site paths and refuses ways out to another site", () => {
+  const { safePath } = require("./oauthState");
+  for (const ok of ["/", "/qa", "/daily/today?x=1#top", "/mocks/3/edit"]) assert.equal(safePath(ok), ok);
+  for (const bad of [
+    "//evil.com", "/\\evil.com", "/\\/evil.com", "/\t/evil.com", "/\n/evil.com", "/\r/evil.com", "/\u0000x",
+    "https://evil.com", "evil.com", "", null, 42, "/" + "a".repeat(300),
+  ]) assert.equal(safePath(bad), null, JSON.stringify(bad));
+});
