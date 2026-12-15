@@ -1593,3 +1593,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   - **zod 4 and openai 6.** CI's dependency audit had failed since M12 on new advisories. zod's
     fix is only in 4.x, and no openai 4.x or 5.x accepts zod 4, so both moved up a major. The
     schemas parse the same and every suite passes; openai is only used by the kept AI code.
+- 2026-12-15: **Logo chosen: the pencil dumbbell** (a pencil as the bar of a dumbbell, "the skill
+  gym"), in pencil yellow with a pink eraser and ink plates, after six rounds of options (all kept
+  in `docs/logo-options/`). It is in the top bar, the favicon, the phone icon and the link-preview
+  image. The favicon's ink turns light on a dark browser tab.

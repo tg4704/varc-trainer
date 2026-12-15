@@ -157,7 +157,9 @@ html.paper-ui body {
   font-family: var(--h-f); font-weight: 600; font-stretch: var(--h-st);
   font-size: calc(34px * max(var(--h-s), .8)); line-height: 1; letter-spacing: -.01em;
   text-decoration: none; color: var(--ink);
+  display: inline-flex; align-items: center; gap: .2em;
 }
+.p-wordmark__mark { width: 1.12em; height: 1.12em; flex: none; margin-left: -.12em; }
 .p-tabs { display: flex; align-items: flex-end; gap: 8px; margin-bottom: -1px; justify-self: center; }
 .p-tab {
   position: relative;

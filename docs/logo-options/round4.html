@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graspr logo options, round 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,400..700&family=Big+Shoulders+Display:wght@600;800;900&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#E6E3DA; --paper-hi:#F3F1EB; --ink:#1A2131; --ink-2:#474D5C; --hl:#DCEF5E; --pen:#2342A0; --stamp:#AE2329; --manila:#E4CB91; --qa:#2B6E4A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 "Figtree", system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:52px 32px 90px; }
+  h1 { margin:0; font:450 64px/1 "Imbue", serif; letter-spacing:-.01em; }
+  .lede { max-width:46em; margin:14px 0 40px; color:var(--ink-2); font-size:17px; }
+  .dir { display:grid; grid-template-columns: 360px 1fr; gap:28px; padding:30px; margin-bottom:26px; background:var(--paper-hi); border:1.5px solid var(--ink); border-radius:16px; }
+  .dir h2 { margin:0 0 6px; font:600 34px/1.05 "Imbue", serif; }
+  .dir p { margin:0 0 18px; color:var(--ink-2); font-size:15px; }
+  .hero { display:grid; place-items:center; aspect-ratio:1; background:var(--paper); border-radius:12px; }
+  .hero svg { width:62%; height:62%; }
+  .right { display:grid; gap:16px; align-content:start; }
+  .row { display:flex; gap:16px; align-items:stretch; }
+  .lock { flex:1; display:flex; align-items:center; gap:14px; padding:20px 22px; border-radius:12px; min-height:96px; }
+  .lock.paper { background:var(--paper); }
+  .lock.ink { background:var(--ink); color:var(--paper-hi); }
+  .lock svg { width:54px; height:54px; flex:none; }
+  .icons { display:flex; gap:18px; align-items:end; padding:18px 22px; background:var(--paper); border-radius:12px; }
+  .icons figure { margin:0; display:grid; justify-items:center; gap:6px; font-size:12px; color:var(--ink-2); }
+  .app { width:84px; height:84px; border-radius:20px; display:grid; place-items:center; box-shadow:0 1px 0 rgba(26,33,49,.25); overflow:hidden; }
+  .app svg { width:70%; height:70%; }
+  .bar { display:flex; align-items:center; gap:14px; padding:12px 18px; background:var(--paper-hi); border:1.5px solid var(--ink); border-radius:12px; font-size:14px; }
+  .bar .tabs { display:flex; gap:6px; margin-left:auto; }
+  .bar .tabs span { padding:4px 10px; border:1.5px solid var(--ink); border-radius:7px 7px 0 0; font-weight:600; font-size:12px; }
+  .bar .tabs span:nth-child(1){ background:var(--qa); color:#fff } .bar .tabs span:nth-child(2){ background:var(--manila) } .bar .tabs span:nth-child(3){ background:#6A2321; color:#fff }
+  .bar svg { width:30px; height:30px; }
+  .tabchip { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; background:#fff; border:1px solid #c9c6bd; border-radius:8px 8px 0 0; font-size:13px; }
+  .tabchip svg { width:16px; height:16px; }
+  /* wordmarks */
+  .wm-imbue { font:700 46px/1 "Imbue", serif; letter-spacing:-.02em; }
+  .wm-shoulders { font:900 44px/1 "Big Shoulders Display", sans-serif; letter-spacing:.02em; text-transform:uppercase; }
+  .wm-hl { position:relative; display:inline-block; font:700 46px/1 "Imbue", serif; letter-spacing:-.02em; padding:0 4px; }
+  .wm-hl::before { content:""; position:absolute; left:-4px; right:-6px; top:44%; height:40%; background:var(--hl); transform:skewX(-8deg) rotate(-1.5deg); border-radius:3px 9px 4px 10px; z-index:0; }
+  .lock.ink .wm-hl::before { opacity:.95 }
+  .wm-hl span { position:relative; z-index:1; }
+  .lock.ink .wm-hl span { color:var(--paper-hi) }
+  .tag { font:500 12px/1.2 "Figtree"; color:var(--ink-2); letter-spacing:.01em; margin-top:4px; } .wm-hl + .tag { margin-top:12px; }
+  .lock.ink .tag { color:#AEB3BF }
+  @media (max-width:900px){ .dir{ grid-template-columns:1fr } .row{ flex-direction:column } }
+</style>
+</head>
+<body><svg width="0" height="0" style="position:absolute"><defs>
+<symbol id="m-Q" viewBox="0 0 64 64"><circle cx="32" cy="18.5" r="10" fill="none" stroke="currentColor" stroke-width="6.5"/>
+<path d="M40.5 12.5 L48.5 7.5" stroke="currentColor" stroke-width="6" stroke-linecap="round"/>
+<path d="M22.5 26 C 12 31, 10 41, 13.5 48.5 C 17 56, 25 59.5, 32 59.5 C 39 59.5, 47 56, 50.5 48.5 C 54 41, 52 31, 41.5 26 C 38.5 28, 35.5 29, 32 29 C 28.5 29, 25.5 28, 22.5 26 Z" fill="currentColor"/>
+<path d="M20 42 C 20.5 37, 23.5 34, 28 33" fill="none" stroke="#DCEF5E" stroke-width="4" stroke-linecap="round"/></symbol>
+<symbol id="m-R" viewBox="0 0 64 64"><g transform="rotate(-35 32 32)">
+<rect x="10" y="28.5" width="40" height="7" fill="#DCEF5E" stroke="currentColor" stroke-width="2.4"/>
+<path d="M50 28.5 L58.5 32 L50 35.5 Z" fill="#E4CB91" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/>
+<path d="M56 31 L59 32 L56 33 Z" fill="currentColor"/>
+<rect x="5" y="28.5" width="5.5" height="7" rx="1.5" fill="#AE2329" stroke="currentColor" stroke-width="2.4"/>
+<rect x="13" y="17" width="7.5" height="30" rx="2.5" fill="currentColor"/>
+<rect x="38" y="17" width="7.5" height="30" rx="2.5" fill="currentColor"/>
+</g></symbol>
+<symbol id="m-S" viewBox="0 0 64 64"><rect x="28" y="4" width="8" height="5" rx="1.5" fill="currentColor"/>
+<rect x="30.5" y="8" width="3" height="5" fill="currentColor"/>
+<path d="M47 13.5 L51 9.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<path d="M32 36 L32 15 A21 21 0 0 1 50.2 46.5 Z" fill="#DCEF5E"/>
+<circle cx="32" cy="36" r="21" fill="none" stroke="currentColor" stroke-width="5"/>
+<path d="M22.5 36 L29.5 43 L42 26.5" fill="none" stroke="#2342A0" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol><symbol id="m-SL" viewBox="0 0 64 64"><rect x="28" y="4" width="8" height="5" rx="1.5" fill="currentColor"/>
+<rect x="30.5" y="8" width="3" height="5" fill="currentColor"/>
+<path d="M47 13.5 L51 9.5" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
+<path d="M32 36 L32 15 A21 21 0 0 1 50.2 46.5 Z" fill="#2342A0"/>
+<circle cx="32" cy="36" r="21" fill="none" stroke="currentColor" stroke-width="5"/>
+<path d="M22.5 36 L29.5 43 L42 26.5" fill="none" stroke="#DCEF5E" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="m-T" viewBox="0 0 64 64"><g transform="rotate(-6 32 32)">
+<path d="M8 8 H56 V44 L44 56 H8 Z" fill="#DCEF5E" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M56 44 L44 56 L45.5 46 Z" fill="#B9CB43" stroke="currentColor" stroke-width="2.6" stroke-linejoin="round"/>
+<path d="M36.5 20.5 C 33 16.5, 21.5 17, 21 25.5 C 20.5 33, 31.5 34, 35 27 M36.5 19 C 36 28, 36.5 37, 34.5 43 C 32.5 49, 23.5 50, 19.5 45" fill="none" stroke="#2342A0" stroke-width="4.6" stroke-linecap="round" stroke-linejoin="round"/>
+</g></symbol>
+</defs></svg><main><h1>Logo options, round 4</h1>
+<p class="lede">New ideas this time, drawn from "the skill gym for CAT" rather than from ticks and squares: gym kit, the exam clock and the study desk.</p>
+<section class="dir"><div><h2>Q. The kettlebell g</h2><p>A kettlebell is shaped like a double-storey g: the handle is the top loop, the bell is the bottom. Gym and Graspr in one letter, with a glint of highlighter.</p><div class="hero"><svg style="color:var(--ink)"><use href="#m-Q"/></svg></div></div>
+<div class="right"><div class="row">
+<div class="lock paper"><svg style="color:var(--ink)"><use href="#m-Q"/></svg><div><div class="wm-imbue">graspr</div><div class="tag">The skill gym for CAT</div></div></div>
+<div class="lock ink"><svg style="color:var(--paper-hi)"><use href="#m-Q"/></svg><div><div class="wm-imbue">graspr</div><div class="tag">The skill gym for CAT</div></div></div></div>
+<div class="icons">
+<figure><div class="app" style="background:var(--hl)"><svg style="color:var(--ink)"><use href="#m-Q"/></svg></div>app icon</figure>
+<figure><div class="app" style="background:var(--ink)"><svg style="color:var(--paper-hi)"><use href="#m-Q"/></svg></div>dark</figure>
+<figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-Q"/></svg>32</figure><figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-Q"/></svg>16</figure>
+<figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-Q"/></svg>Graspr · Today</span>browser tab</figure></div>
+<div class="bar"><svg style="color:var(--ink)"><use href="#m-Q"/></svg><b class="wm-imbue" style="font-size:28px">graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+</div></section>
+<section class="dir"><div><h2>R. The pencil dumbbell</h2><p>A pencil for the bar, with weight plates on it. You train with a pencil here, not a barbell.</p><div class="hero"><svg style="color:var(--ink)"><use href="#m-R"/></svg></div></div>
+<div class="right"><div class="row">
+<div class="lock paper"><svg style="color:var(--ink)"><use href="#m-R"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">The skill gym for CAT</div></div></div>
+<div class="lock ink"><svg style="color:var(--paper-hi)"><use href="#m-R"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">The skill gym for CAT</div></div></div></div>
+<div class="icons">
+<figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="color:var(--ink)"><use href="#m-R"/></svg></div>app icon</figure>
+<figure><div class="app" style="background:var(--ink)"><svg style="color:var(--paper-hi)"><use href="#m-R"/></svg></div>dark</figure>
+<figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-R"/></svg>32</figure><figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-R"/></svg>16</figure>
+<figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-R"/></svg>Graspr · Today</span>browser tab</figure></div>
+<div class="bar"><svg style="color:var(--ink)"><use href="#m-R"/></svg><b class="wm-shoulders" style="font-size:28px">Graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+</div></section>
+<section class="dir"><div><h2>S. The stopwatch</h2><p>CAT is a race against the clock. A stopwatch with the time used so far highlighted and a pen tick for its hands: fast, and right.</p><div class="hero"><svg style="color:var(--ink)"><use href="#m-S"/></svg></div></div>
+<div class="right"><div class="row">
+<div class="lock paper"><svg style="color:var(--ink)"><use href="#m-S"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">Faster on the small things</div></div></div>
+<div class="lock ink"><svg style="color:var(--paper-hi)"><use href="#m-SL"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">Faster on the small things</div></div></div></div>
+<div class="icons">
+<figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="color:var(--ink)"><use href="#m-S"/></svg></div>app icon</figure>
+<figure><div class="app" style="background:var(--ink)"><svg style="color:var(--paper-hi)"><use href="#m-SL"/></svg></div>dark</figure>
+<figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-S"/></svg>32</figure><figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-S"/></svg>16</figure>
+<figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-S"/></svg>Graspr · Today</span>browser tab</figure></div>
+<div class="bar"><svg style="color:var(--ink)"><use href="#m-S"/></svg><b class="wm-shoulders" style="font-size:28px">Graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+</div></section>
+<section class="dir"><div><h2>T. The sticky note</h2><p>A highlighter-yellow sticky note with a g scrawled in pen, the corner curling up. Like the note you stick on your desk the night before the exam.</p><div class="hero"><svg style="color:var(--ink)"><use href="#m-T"/></svg></div></div>
+<div class="right"><div class="row">
+<div class="lock paper"><svg style="color:var(--ink)"><use href="#m-T"/></svg><div><div class="wm-imbue">graspr</div><div class="tag">Train the small skills CAT is made of</div></div></div>
+<div class="lock ink"><svg style="color:var(--ink)"><use href="#m-T"/></svg><div><div class="wm-imbue">graspr</div><div class="tag">Train the small skills CAT is made of</div></div></div></div>
+<div class="icons">
+<figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="color:var(--ink)"><use href="#m-T"/></svg></div>app icon</figure>
+<figure><div class="app" style="background:var(--ink)"><svg style="color:var(--ink)"><use href="#m-T"/></svg></div>dark</figure>
+<figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-T"/></svg>32</figure><figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-T"/></svg>16</figure>
+<figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-T"/></svg>Graspr · Today</span>browser tab</figure></div>
+<div class="bar"><svg style="color:var(--ink)"><use href="#m-T"/></svg><b class="wm-imbue" style="font-size:28px">graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+</div></section>
+</main></body></html>

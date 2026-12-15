@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Graspr logo options, round 2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Imbue:opsz,wght@10..100,400..700&family=Big+Shoulders+Display:wght@600;800;900&family=Figtree:wght@400..700&display=swap" rel="stylesheet">
+<style>
+  :root { --paper:#E6E3DA; --paper-hi:#F3F1EB; --ink:#1A2131; --ink-2:#474D5C; --hl:#DCEF5E; --pen:#2342A0; --stamp:#AE2329; --manila:#E4CB91; --qa:#2B6E4A; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:16px/1.55 "Figtree", system-ui, sans-serif; }
+  main { max-width:1180px; margin:0 auto; padding:52px 32px 90px; }
+  h1 { margin:0; font:450 64px/1 "Imbue", serif; letter-spacing:-.01em; }
+  .lede { max-width:46em; margin:14px 0 40px; color:var(--ink-2); font-size:17px; }
+  .dir { display:grid; grid-template-columns: 360px 1fr; gap:28px; padding:30px; margin-bottom:26px; background:var(--paper-hi); border:1.5px solid var(--ink); border-radius:16px; }
+  .dir h2 { margin:0 0 6px; font:600 34px/1.05 "Imbue", serif; }
+  .dir p { margin:0 0 18px; color:var(--ink-2); font-size:15px; }
+  .hero { display:grid; place-items:center; aspect-ratio:1; background:var(--paper); border-radius:12px; }
+  .hero svg { width:62%; height:62%; }
+  .right { display:grid; gap:16px; align-content:start; }
+  .row { display:flex; gap:16px; align-items:stretch; }
+  .lock { flex:1; display:flex; align-items:center; gap:14px; padding:20px 22px; border-radius:12px; min-height:96px; }
+  .lock.paper { background:var(--paper); }
+  .lock.ink { background:var(--ink); color:var(--paper-hi); }
+  .lock svg { width:54px; height:54px; flex:none; }
+  .icons { display:flex; gap:18px; align-items:end; padding:18px 22px; background:var(--paper); border-radius:12px; }
+  .icons figure { margin:0; display:grid; justify-items:center; gap:6px; font-size:12px; color:var(--ink-2); }
+  .app { width:84px; height:84px; border-radius:20px; display:grid; place-items:center; box-shadow:0 1px 0 rgba(26,33,49,.25); overflow:hidden; }
+  .app svg { width:70%; height:70%; }
+  .bar { display:flex; align-items:center; gap:14px; padding:12px 18px; background:var(--paper-hi); border:1.5px solid var(--ink); border-radius:12px; font-size:14px; }
+  .bar .tabs { display:flex; gap:6px; margin-left:auto; }
+  .bar .tabs span { padding:4px 10px; border:1.5px solid var(--ink); border-radius:7px 7px 0 0; font-weight:600; font-size:12px; }
+  .bar .tabs span:nth-child(1){ background:var(--qa); color:#fff } .bar .tabs span:nth-child(2){ background:var(--manila) } .bar .tabs span:nth-child(3){ background:#6A2321; color:#fff }
+  .bar svg { width:30px; height:30px; }
+  .tabchip { display:inline-flex; align-items:center; gap:8px; padding:8px 12px; background:#fff; border:1px solid #c9c6bd; border-radius:8px 8px 0 0; font-size:13px; }
+  .tabchip svg { width:16px; height:16px; }
+  /* wordmarks */
+  .wm-imbue { font:700 46px/1 "Imbue", serif; letter-spacing:-.02em; }
+  .wm-shoulders { font:900 44px/1 "Big Shoulders Display", sans-serif; letter-spacing:.02em; text-transform:uppercase; }
+  .wm-hl { position:relative; display:inline-block; font:700 46px/1 "Imbue", serif; letter-spacing:-.02em; padding:0 4px; }
+  .wm-hl::before { content:""; position:absolute; left:-4px; right:-6px; top:44%; height:40%; background:var(--hl); transform:skewX(-8deg) rotate(-1.5deg); border-radius:3px 9px 4px 10px; z-index:0; }
+  .lock.ink .wm-hl::before { opacity:.95 }
+  .wm-hl span { position:relative; z-index:1; }
+  .lock.ink .wm-hl span { color:var(--paper-hi) }
+  .tag { font:500 12px/1.2 "Figtree"; color:var(--ink-2); letter-spacing:.01em; margin-top:4px; } .wm-hl + .tag { margin-top:12px; }
+  .lock.ink .tag { color:#AEB3BF }
+  @media (max-width:900px){ .dir{ grid-template-columns:1fr } .row{ flex-direction:column } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <filter id="rough" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="4" result="n"/>
+      <feDisplacementMap in="SourceGraphic" in2="n" scale="1.6"/>
+    </filter>
+    <filter id="inked" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="9" result="n"/>
+      <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -1.3 1.45" result="mask"/>
+      <feComposite in="SourceGraphic" in2="mask" operator="in" result="t"/>
+      <feDisplacementMap in="t" in2="n" scale="1.2"/>
+    </filter>
+    <path id="ring" d="M32 32 m-21.5 0 a21.5 21.5 0 1 1 43 0 a21.5 21.5 0 1 1 -43 0"/>
+  </defs>
+
+  <!-- H. Tick-tail g: the g's stem is the long arm of a pen tick -->
+  <symbol id="m-tick" viewBox="0 0 64 64">
+    <circle cx="27" cy="24" r="11" fill="none" stroke="currentColor" stroke-width="6.5"/>
+    <path d="M14.5 40.5 L26 52 L50.5 9.5" fill="none" stroke="#2342A0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+  <symbol id="m-tick-light" viewBox="0 0 64 64">
+    <circle cx="27" cy="24" r="11" fill="none" stroke="#F3F1EB" stroke-width="6.5"/>
+    <path d="M14.5 40.5 L26 52 L50.5 9.5" fill="none" stroke="#DCEF5E" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  </symbol>
+
+  <!-- I. Streak g: a g drawn in streak-calendar days -->
+  <symbol id="m-grid" viewBox="0 0 64 64">
+    <g>
+      <!-- 5 cols x 7 rows, cell 8, gap 2, origin 7,0 -->
+      <g fill="currentColor" opacity=".12">
+        <rect x="7" y="0" width="8" height="8" rx="2"/><rect x="47" y="0" width="8" height="8" rx="2"/>
+        <rect x="17" y="10" width="8" height="8" rx="2"/><rect x="27" y="10" width="8" height="8" rx="2"/><rect x="37" y="10" width="8" height="8" rx="2"/>
+        <rect x="17" y="20" width="8" height="8" rx="2"/><rect x="27" y="20" width="8" height="8" rx="2"/><rect x="37" y="20" width="8" height="8" rx="2"/>
+        <rect x="7" y="30" width="8" height="8" rx="2"/>
+        <rect x="7" y="40" width="8" height="8" rx="2"/><rect x="17" y="40" width="8" height="8" rx="2"/><rect x="27" y="40" width="8" height="8" rx="2"/><rect x="37" y="40" width="8" height="8" rx="2"/>
+        <rect x="17" y="50" width="8" height="8" rx="2"/><rect x="27" y="50" width="8" height="8" rx="2"/><rect x="37" y="50" width="8" height="8" rx="2"/>
+        <rect x="7" y="60" width="0" height="0"/>
+      </g>
+      <g fill="currentColor">
+        <rect x="17" y="0" width="8" height="8" rx="2"/><rect x="27" y="0" width="8" height="8" rx="2"/><rect x="37" y="0" width="8" height="8" rx="2"/>
+        <rect x="7" y="10" width="8" height="8" rx="2"/><rect x="47" y="10" width="8" height="8" rx="2"/>
+        <rect x="7" y="20" width="8" height="8" rx="2"/><rect x="47" y="20" width="8" height="8" rx="2"/>
+        <rect x="17" y="30" width="8" height="8" rx="2"/><rect x="27" y="30" width="8" height="8" rx="2"/><rect x="37" y="30" width="8" height="8" rx="2"/><rect x="47" y="30" width="8" height="8" rx="2"/>
+        <rect x="47" y="40" width="8" height="8" rx="2"/>
+        <rect x="7" y="50" width="8" height="8" rx="2"/>
+      </g>
+      <rect x="47" y="50" width="8" height="8" rx="2" fill="#DCEF5E" stroke="currentColor" stroke-width="1.6"/>
+    </g>
+  </symbol>
+
+  <!-- J. The exam stamp -->
+  <symbol id="m-stamp" viewBox="0 0 64 64">
+    <g transform="rotate(-10 32 32)" filter="url(#inked)">
+      <circle cx="32" cy="32" r="29" fill="none" stroke="#AE2329" stroke-width="3.2"/>
+      <circle cx="32" cy="32" r="17.5" fill="none" stroke="#AE2329" stroke-width="1.4"/>
+      <text font-family="Big Shoulders Display" font-weight="800" font-size="7.4" letter-spacing="1.15" fill="#AE2329">
+        <textPath href="#ring">GRASPR · SKILL GYM · CAT ·</textPath>
+      </text>
+      <text x="32" y="40.5" text-anchor="middle" font-family="Imbue" font-weight="700" font-size="25" fill="#AE2329">g</text>
+    </g>
+  </symbol>
+
+  <!-- K. Highlighted g (wordmark-led) -->
+  <symbol id="m-hl" viewBox="0 0 64 64">
+    <path d="M9 30.5 C 18 27.5, 41 26.5, 56 28.5 L 55 44 C 40 42.5, 21 43.5, 8.5 46 Z" fill="#DCEF5E" filter="url(#rough)"/>
+    <text x="31.5" y="43" text-anchor="middle" font-family="Imbue" font-weight="700" font-size="50" fill="currentColor">g</text>
+  </symbol>
+
+  <!-- L. Index tab monogram -->
+  <symbol id="m-tab" viewBox="0 0 64 64">
+    <path d="M6 22 L6 14 Q6 10 10 10 L27 10 Q30 10 31.5 12.5 L34.5 17.5 Q35.5 19 37.5 19 L54 19 Q58 19 58 23 L58 52 Q58 56 54 56 L10 56 Q6 56 6 52 Z" fill="#E4CB91" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M6 26 L58 26" stroke="currentColor" stroke-width="2" opacity=".35"/>
+    <text x="32" y="50.5" text-anchor="middle" font-family="Big Shoulders Display" font-weight="900" font-size="31" fill="currentColor">GR</text>
+  </symbol>
+</svg>
+
+<main>
+  <h1>Logo options, round 2</h1>
+  <p class="lede">
+    Five directions, each built as a small identity: the mark, the wordmark beside it, an app icon, the browser tab and the
+    top bar. Each one says something about what Graspr does rather than just spelling a G. Pick one, or two to combine,
+    and I'll refine it and draw the final files.
+  </p>
+
+  <!-- H -->
+  <section class="dir">
+    <div>
+      <h2>H. The tick g</h2>
+      <p>The stem of the g is the long stroke of a pen tick. One letter that says "got it right". Ink and pen blue, the two colours of an answered question.</p>
+      <div class="hero"><svg style="color:var(--ink)"><use href="#m-tick"/></svg></div>
+    </div>
+    <div class="right">
+      <div class="row">
+        <div class="lock paper"><svg style="color:var(--ink)"><use href="#m-tick"/></svg><div><div class="wm-imbue">graspr</div><div class="tag">Train the small skills CAT is made of</div></div></div>
+        <div class="lock ink"><svg><use href="#m-tick-light"/></svg><div><div class="wm-imbue">graspr</div><div class="tag">Train the small skills CAT is made of</div></div></div>
+      </div>
+      <div class="icons">
+        <figure><div class="app" style="background:var(--hl)"><svg style="color:var(--ink)"><use href="#m-tick"/></svg></div>app icon</figure>
+        <figure><div class="app" style="background:var(--ink)"><svg><use href="#m-tick-light"/></svg></div>dark</figure>
+        <figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-tick"/></svg>32</figure>
+        <figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-tick"/></svg>16</figure>
+        <figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-tick"/></svg>Graspr · Today</span>browser tab</figure>
+      </div>
+      <div class="bar"><svg style="color:var(--ink)"><use href="#m-tick"/></svg><b class="wm-imbue" style="font-size:28px">graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+    </div>
+  </section>
+
+  <!-- I -->
+  <section class="dir">
+    <div>
+      <h2>I. The streak g</h2>
+      <p>A g drawn in days on the streak calendar, with today's square still to fill in highlighter. It's the habit in one picture: small squares, one a day.</p>
+      <div class="hero"><svg style="color:var(--ink)"><use href="#m-grid"/></svg></div>
+    </div>
+    <div class="right">
+      <div class="row">
+        <div class="lock paper"><svg style="color:var(--ink)"><use href="#m-grid"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">One small skill a day</div></div></div>
+        <div class="lock ink"><svg style="color:var(--paper-hi)"><use href="#m-grid"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">One small skill a day</div></div></div>
+      </div>
+      <div class="icons">
+        <figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="color:var(--ink)"><use href="#m-grid"/></svg></div>app icon</figure>
+        <figure><div class="app" style="background:var(--ink)"><svg style="color:var(--paper-hi)"><use href="#m-grid"/></svg></div>dark</figure>
+        <figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-grid"/></svg>32</figure>
+        <figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-grid"/></svg>16</figure>
+        <figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-grid"/></svg>Graspr · Today</span>browser tab</figure>
+      </div>
+      <div class="bar"><svg style="color:var(--ink)"><use href="#m-grid"/></svg><b class="wm-shoulders" style="font-size:28px">Graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+    </div>
+  </section>
+
+  <!-- J -->
+  <section class="dir">
+    <div>
+      <h2>J. The exam stamp</h2>
+      <p>A worn red rubber stamp, the kind pressed on a marked paper, with the name round the rim and a g in the middle. It has texture where the others are flat.</p>
+      <div class="hero"><svg><use href="#m-stamp"/></svg></div>
+    </div>
+    <div class="right">
+      <div class="row">
+        <div class="lock paper"><svg><use href="#m-stamp"/></svg><div><div class="wm-imbue">Graspr</div><div class="tag">Train the small skills CAT is made of</div></div></div>
+        <div class="lock ink"><div class="app" style="width:54px;height:54px;border-radius:50%;background:var(--paper-hi)"><svg style="width:92%;height:92%"><use href="#m-stamp"/></svg></div><div><div class="wm-imbue">Graspr</div><div class="tag">Train the small skills CAT is made of</div></div></div>
+      </div>
+      <div class="icons">
+        <figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="width:88%;height:88%"><use href="#m-stamp"/></svg></div>app icon</figure>
+        <figure><div class="app" style="background:var(--manila)"><svg style="width:88%;height:88%"><use href="#m-stamp"/></svg></div>on manila</figure>
+        <figure><svg width="32" height="32"><use href="#m-stamp"/></svg>32</figure>
+        <figure><svg width="16" height="16"><use href="#m-stamp"/></svg>16</figure>
+        <figure style="margin-left:auto"><span class="tabchip"><svg><use href="#m-stamp"/></svg>Graspr · Today</span>browser tab</figure>
+      </div>
+      <div class="bar"><svg><use href="#m-stamp"/></svg><b class="wm-imbue" style="font-size:28px">Graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+    </div>
+  </section>
+
+  <!-- K -->
+  <section class="dir">
+    <div>
+      <h2>K. The highlighted wordmark</h2>
+      <p>Led by the name: "graspr" in the app's serif with a real highlighter swipe through it, as if you'd marked the word that matters. The g alone is the icon.</p>
+      <div class="hero"><svg style="color:var(--ink)"><use href="#m-hl"/></svg></div>
+    </div>
+    <div class="right">
+      <div class="row">
+        <div class="lock paper"><div><div class="wm-hl" style="font-size:58px"><span>graspr</span></div><div class="tag">Train the small skills CAT is made of</div></div></div>
+        <div class="lock ink"><div><div class="wm-hl" style="font-size:58px"><span>graspr</span></div><div class="tag">Train the small skills CAT is made of</div></div></div>
+      </div>
+      <div class="icons">
+        <figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="color:var(--ink)"><use href="#m-hl"/></svg></div>app icon</figure>
+        <figure><div class="app" style="background:var(--ink)"><svg style="color:var(--paper-hi)"><use href="#m-hl"/></svg></div>dark</figure>
+        <figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-hl"/></svg>32</figure>
+        <figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-hl"/></svg>16</figure>
+        <figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-hl"/></svg>Graspr · Today</span>browser tab</figure>
+      </div>
+      <div class="bar"><b class="wm-hl" style="font-size:30px"><span>graspr</span></b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+    </div>
+  </section>
+
+  <!-- L -->
+  <section class="dir">
+    <div>
+      <h2>L. The file tab</h2>
+      <p>A manila folder with GR set in tall poster type, like a labelled file in a study drawer. Bold and blocky, and the most different from the other study apps.</p>
+      <div class="hero"><svg style="color:var(--ink)"><use href="#m-tab"/></svg></div>
+    </div>
+    <div class="right">
+      <div class="row">
+        <div class="lock paper"><svg style="color:var(--ink)"><use href="#m-tab"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">The CAT skill gym</div></div></div>
+        <div class="lock ink"><svg style="color:var(--ink)"><use href="#m-tab"/></svg><div><div class="wm-shoulders">Graspr</div><div class="tag">The CAT skill gym</div></div></div>
+      </div>
+      <div class="icons">
+        <figure><div class="app" style="background:var(--ink)"><svg style="color:var(--ink)"><use href="#m-tab"/></svg></div>app icon</figure>
+        <figure><div class="app" style="background:var(--paper-hi);border:1.5px solid var(--ink)"><svg style="color:var(--ink)"><use href="#m-tab"/></svg></div>light</figure>
+        <figure><svg width="32" height="32" style="color:var(--ink)"><use href="#m-tab"/></svg>32</figure>
+        <figure><svg width="16" height="16" style="color:var(--ink)"><use href="#m-tab"/></svg>16</figure>
+        <figure style="margin-left:auto"><span class="tabchip"><svg style="color:var(--ink)"><use href="#m-tab"/></svg>Graspr · Today</span>browser tab</figure>
+      </div>
+      <div class="bar"><svg style="color:var(--ink)"><use href="#m-tab"/></svg><b class="wm-shoulders" style="font-size:28px">Graspr</b><div class="tabs"><span>QA</span><span>DILR</span><span>VARC</span></div></div>
+    </div>
+  </section>
+</main>
+</body>
+</html>

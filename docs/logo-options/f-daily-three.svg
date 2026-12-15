@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Graspr">
+  <rect x="3" y="3" width="58" height="58" rx="13" fill="#F3F1EB" stroke="#1A2131" stroke-width="3"/>
+  <rect x="29" y="40" width="23" height="9" rx="2" fill="#DCEF5E"/>
+  <g fill="none" stroke="#1A2131" stroke-width="2.6" stroke-linejoin="round">
+    <rect x="12" y="12" width="11" height="11" rx="2.5"/>
+    <rect x="12" y="26.5" width="11" height="11" rx="2.5"/>
+    <rect x="12" y="39" width="11" height="11" rx="2.5"/>
+  </g>
+  <g fill="none" stroke="#1A2131" stroke-width="3" stroke-linecap="round">
+    <path d="M30 17.5 H51 M30 32 H47 M30 44.5 H50"/>
+  </g>
+  <g fill="none" stroke="#2342A0" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M14.5 17.5 L17 20.5 L21.5 14.5 M14.5 32 L17 35 L21.5 29"/>
+  </g>
+</svg>

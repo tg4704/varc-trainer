@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Graspr">
+  <g transform="rotate(-12 32 32)" fill="none" stroke="#AE2329" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="32" cy="32" r="27" stroke-width="4"/>
+    <circle cx="32" cy="32" r="21.5" stroke-width="1.6"/>
+    <path d="M40.2 24.6 A11 11 0 1 0 42.5 32 L34 32" stroke-width="5.5"/>
+  </g>
+</svg>

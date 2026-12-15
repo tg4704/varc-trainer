@@ -17,16 +17,14 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** Waiting on you. M14 is built and pushed (a15f34d). Three things need you before
-graspr.in switches over:
+**Now:** Waiting on you. M14 is built and pushed, and the logo is in (the pencil dumbbell,
+pencil yellow). Two things need you before graspr.in switches over:
 
 1. **Approve Privacy and Terms**: drafts at `/privacy` and `/terms` (`client/src/pages/`).
-2. **Pick a logo**: open `docs/logo-options/index.html` (A highlighted G, B three tabs, C ticked
-   card).
-3. **Say go** to merge `revamp` into `main`, which deploys graspr.in.
+2. **Say go** to merge `revamp` into `main`, which deploys graspr.in.
 
-**Next, once you answer:** put the chosen mark in the favicon, phone icon, top bar and preview
-image; make any changes to the legal text; run the test pass again; merge and watch the deploy.
+**Next, once you answer:** make any changes to the legal text; run the test pass again; merge
+and watch the deploy.
 Then R1, the review round. Nothing goes to graspr.in without your go-ahead.
 
 Folded into the milestones above:
@@ -128,6 +126,8 @@ Earlier calls (M1 to M4) are in MVP_PLAN.md §12 and in the build tracker's "You
 | 14 Dec | M14 | The old fonts stay loaded | The admin pages still use them |
 | 14 Dec | M14 | Privacy names Cloudflare and Sentry and drops OpenRouter | They're in use and the old policy missed them; the new app makes no AI calls |
 | 14 Dec | M14 | The link-preview image has no logo yet | It gets the mark you pick |
+| 15 Dec | M14 | The logo's ink follows the browser's dark tab colour in favicon.svg | An ink-only outline vanishes on a dark tab bar |
+| 15 Dec | M14 | The old brand PNGs (teal gradient) were redrawn, and their build.sh replaced by `docs/logo-options/build-brand.js` | Nothing in the app links to them, but they were the old look |
 | 14 Dec | M14 | zod 3 → 4 and openai 4 → 6 to clear CI's dependency audit | New high advisories had failed the audit job since M12. No openai 4 or 5 release accepts the fixed zod, and nothing mounted loads openai now. All suites pass on the new versions |
 
 ## Log
@@ -499,4 +499,18 @@ why the key holds):
   that accepts zod 4; only `server/ai/provider.js` uses it, and nothing mounted loads that file).
   The schemas behave the same: unit 496, API 87 and e2e 3 pass on the new versions, and the
   server audit is clear at "high" (26 moderate remain, all below CI's bar).
+### 15 Dec 2026
 
+#### The logo
+
+- You picked the **pencil dumbbell** ("the skill gym"): a pencil-yellow pencil with a pink
+  eraser, a metal band and a sharpened tip, used as the bar of a dumbbell with ink weight
+  plates, tilted 35°. It took six rounds; every round is kept in `docs/logo-options/`
+  (`index.html` and `round2.html` to `round6.html`), and the chosen one is R1 in colour C1.
+- Final files: `docs/logo-options/graspr-mark.svg` (the mark) and `graspr-app-icon.svg` (on a
+  pencil-yellow tile).
+- In the app: `client/src/paper/LogoMark.jsx` sits beside "Graspr" in the top bar (checked at
+  desktop and 375px). `client/public/favicon.svg` (ink turns light on a dark browser tab),
+  `favicon.ico` (16, 32, 48), `apple-touch-icon.png`, the `brand/` PNGs and `og-image.png` are
+  redrawn from it. `docs/logo-options/build-brand.js` re-renders the PNGs.
+- Build clean; unit 496 and e2e 3 pass. Manual test 123.

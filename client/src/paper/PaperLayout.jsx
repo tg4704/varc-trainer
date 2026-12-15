@@ -2,6 +2,7 @@
 // section tabs in the centre, then the CAT countdown, the Today button and
 // the profile chip (or "Log in"). The Today button opens today's set and the
 // Weekly Sprint ticket. On phones the tabs move to a bottom bar.
+import LogoMark from "./LogoMark.jsx";
 import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import Sprite from "./Sprite.jsx";
@@ -169,7 +170,7 @@ function TopBar({ open, setOpen }) {
         {/* left: the brand and the exam clock. right: your day and your account.
             The two sides weigh about the same, so the tabs can sit dead centre. */}
         <div className="p-nav__left">
-          <Link className="p-wordmark" to="/">Graspr</Link>
+          <Link className="p-wordmark" to="/"><LogoMark className="p-wordmark__mark" />Graspr</Link>
           <Countdown />
         </div>
         <nav className="p-tabs" aria-label="Sections">

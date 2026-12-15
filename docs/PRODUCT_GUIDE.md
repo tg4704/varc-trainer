@@ -443,9 +443,8 @@ cash value, the discussion rules and Mock Doctor. Guests who never sign in and d
 
 ## Coming next
 
-Everything in the plan is built. Three things wait on you before graspr.in switches over:
+Everything in the plan is built, and the logo (the pencil dumbbell) is in. Two things wait on
+you before graspr.in switches over:
 
 - **Approve Privacy and Terms** (the drafts at `/privacy` and `/terms`).
-- **Pick a logo** from the three in `docs/logo-options/`. It becomes the favicon, the phone icon,
-  the link-preview image and the mark beside "Graspr" in the top bar.
 - **The go-ahead to merge** `revamp` into `main`, which deploys to graspr.in. Payments stay off.
