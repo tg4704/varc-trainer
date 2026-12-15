@@ -215,7 +215,7 @@ function TopBar({ open, setOpen }) {
           {viewer.kind !== "user" && (
             <Button className="p-nav__login" variant="line" size="sm" to="/login" state={{ from: location.pathname }}>Log in</Button>
           )}
-          <MeMenu viewer={viewer} />
+          <MeMenu viewer={viewer} points={summary?.points?.balance} />
         </div>
       </div>
       {open && <TodayPanel viewer={viewer} items={items} n={n} summary={summary} />}
@@ -227,19 +227,23 @@ function TopBar({ open, setOpen }) {
 // Progress, the leaderboard, Mock Doctor, Profile, Admin (admins only),
 // Send feedback and Log out, on every screen size. Guests get it too, with "Log in or sign up" at the top; on
 // phones that's their only way to the login page from the bar.
+// 1240 → "1,240", 12400 → "12.4k", so it fits the chip
+const fmtPts = (n) => (n >= 10000 ? `${Math.round(n / 100) / 10}k` : n.toLocaleString("en-IN"));
+
 const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
   { to: "/leaderboard", label: "Leaderboard", note: "This week, all time and streaks" },
   { to: "/mocks", label: "Mock Doctor", note: "Find what your mocks are telling you" },
 ];
 
-function MeMenu({ viewer }) {
+function MeMenu({ viewer, points }) {
   const [open, setOpen] = useState(false);
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
   const wrap = useRef(null);
   const user_ = viewer.kind === "user";
+  const showPts = user_ && typeof points === "number";
   useEffect(() => { setOpen(false); }, [location.pathname]);
   useEffect(() => {
     if (!open) return;
@@ -265,14 +269,24 @@ function MeMenu({ viewer }) {
   return (
     <div className="p-me-wrap" ref={wrap}>
       <button
-        className={cx("p-me", !user_ && "is-guest")}
+        className={cx("p-me", !user_ && "is-guest", showPts && "has-pts")}
         type="button"
         aria-expanded={open}
         aria-controls="me-menu"
-        aria-label={user_ ? `Your menu (${viewer.name})` : "Menu"}
+        aria-label={user_ ? `Your menu (${viewer.name}${showPts ? `, ${points} points` : ""})` : "Menu"}
         onClick={() => setOpen((o) => !o)}
       >
-        {user_ ? viewer.name.charAt(0).toUpperCase() : (
+        {/* Your points show by default; hovering (or opening the menu) turns
+            it back into your initial. */}
+        {user_ && showPts ? (
+          <>
+            <span className="p-me__pts" aria-hidden="true">
+              <b>{fmtPts(points)}</b>
+              <span>pts</span>
+            </span>
+            <span className="p-me__face" aria-hidden="true">{viewer.name.charAt(0).toUpperCase()}</span>
+          </>
+        ) : user_ ? viewer.name.charAt(0).toUpperCase() : (
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
             <circle cx="12" cy="8.5" r="3.6" />
             <path d="M4.8 20c.9-3.6 3.7-5.6 7.2-5.6s6.3 2 7.2 5.6" />
