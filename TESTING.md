@@ -2102,6 +2102,7 @@ the discussion under each daily" (no "later").
 3. Go to /discuss: you land on the home page. Go to /daily/2026-12-12/discuss: you land on that
    day's page.
 4. As an admin, the sidebar has no Discussion.
+5. Open /terms and /privacy: both are dated 15 December 2026, and neither mentions discussions
+   or posts. Terms has no "Discussion rules" section.
 
 - [ ] Pass
-

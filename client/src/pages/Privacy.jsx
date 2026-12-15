@@ -7,7 +7,7 @@ const Mail = () => <a href="mailto:privacy@graspr.in">privacy@graspr.in</a>;
 
 export default function Privacy() {
   return (
-    <LegalDoc title="Privacy Policy" updated="14 December 2026">
+    <LegalDoc title="Privacy Policy" updated="15 December 2026">
       <PageMeta
         title="Privacy Policy · Graspr"
         description="What Graspr keeps about you, why, who else handles it, and your rights under India's DPDP Act 2023."
@@ -46,7 +46,6 @@ export default function Privacy() {
             <b>Mock Doctor entries:</b> what you type about your mocks, such as the name, date, scores, percentiles, and
             the questions you lost with the reason and the time spent. Only you can see these.
           </li>
-          <li><b>Discussion posts</b> you write, and any reports you make about other posts.</li>
           <li>
             <b>Feedback and problem reports:</b> your note and rating, and the page you were on (we drop anything after
             the "?" in the address). A way to reach you is kept only if you choose to add one.
@@ -57,7 +56,7 @@ export default function Privacy() {
       <Section title="What other people can see">
         <p>
           The leaderboards show your username, points and streak. You can keep yourself off them with the switch on
-          your Profile. Discussion posts show your username. Nothing else about your practice or your mocks is shown
+          your Profile. Nothing else about your practice or your mocks is shown
           to other users.
         </p>
         <p>
@@ -67,7 +66,7 @@ export default function Privacy() {
 
       <Section title="What we don't do">
         <p>
-          Graspr doesn't run ads and doesn't sell your data. It doesn't send your answers, posts or mock entries to
+          Graspr doesn't run ads and doesn't sell your data. It doesn't send your answers or mock entries to
           any AI service. (The old Graspr sent written reasoning to an AI model to get feedback on it. That feature
           has been removed.)
         </p>
@@ -130,8 +129,7 @@ export default function Privacy() {
       <Section title="How long we keep it">
         <p>
           We keep your account data until you delete your account. Delete my account on your Profile removes the account
-          and everything tied to it straight away. That includes your discussion posts and the replies under them.
-          This can't be undone.
+          and everything tied to it straight away. This can't be undone.
         </p>
         <p>
           Guest data is deleted after 60 days without a visit. Sign-in codes expire after 10 minutes.

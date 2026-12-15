@@ -424,7 +424,7 @@ sign-up and password pages go to Log in, and pricing goes home.
 
 Privacy, Terms and Cookies are at `/privacy`, `/terms` and `/cookies`, linked from the login page.
 They describe this app: guest data and when it's deleted, what others can see, points with no
-cash value, the discussion rules and Mock Doctor. Guests who never sign in and don't come back for
+cash value and Mock Doctor. Guests who never sign in and don't come back for
 60 days are deleted automatically, with everything they did.
 
 ## Coming next

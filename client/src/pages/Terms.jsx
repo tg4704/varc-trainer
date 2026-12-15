@@ -6,7 +6,7 @@ const Mail = () => <a href="mailto:privacy@graspr.in">privacy@graspr.in</a>;
 
 export default function Terms() {
   return (
-    <LegalDoc title="Terms of Service" updated="14 December 2026">
+    <LegalDoc title="Terms of Service" updated="15 December 2026">
       <PageMeta title="Terms of Service · Graspr" description="The terms for using Graspr to practise for CAT." />
       <p>
         These terms cover your use of Graspr, which is run by Tarun Gupta, an individual based in Bangalore,
@@ -46,22 +46,6 @@ export default function Terms() {
         <p>
           We may remove leaderboard entries that came from scripts, from several accounts run by one person, or from
           any other way of getting around the rules.
-        </p>
-      </Section>
-
-      <Section title="Discussion rules">
-        <p>The discussion under each daily set is for talking through those questions. Don't post:</p>
-        <ul>
-          <li>abuse, threats, harassment or hate of any kind;</li>
-          <li>spam, ads or links that sell something;</li>
-          <li>anyone's personal details, your own included;</li>
-          <li>questions or solutions copied from paid tests or courses you don't have the right to share;</li>
-          <li>anything illegal.</li>
-        </ul>
-        <p>
-          A post that three people report is hidden until we look at it. We may remove posts and suspend accounts that
-          break these rules. What you write stays yours. By posting it, you let us store it and show it to other
-          Graspr users.
         </p>
       </Section>
 

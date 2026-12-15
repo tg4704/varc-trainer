@@ -1686,4 +1686,6 @@ Ticked as they land.
    the day and Sprint pages, and admin. `/discuss...` goes home and `/daily/<day>/discuss` goes to
    that day. The API isn't mounted; the code and the posts stay for later.
 8. [x] **"Tell us"** under the Mock Doctor rows is a text link now.
+9. [x] **Privacy and Terms** no longer mention discussions (Terms' "Discussion rules" section is
+   gone). Both are dated 15 December 2026.
 

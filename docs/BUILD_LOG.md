@@ -746,8 +746,10 @@ on tables), dev.to/aiengine/extract-pdf-tables-in-2026-hybrid-ocr-llm-beats-gpt-
   `AdminDiscussion.jsx`), the tables and the posts are kept, so it can come back; the data export
   still includes anyone's old posts. `tests/api/discuss.test.js` is skipped while it's off.
 - "Tell us" under the Mock Doctor rows is a text link (`.p-inlink`).
-- Not changed yet: Privacy and Terms still mention discussion posts and the discussion rules
-  (waiting on your call).
+- Privacy and Terms (your yes, 15 Dec): Terms lost its "Discussion rules" section; Privacy no
+  longer lists discussion posts as data we hold, says posts show your username, or mentions posts
+  in what we don't send to AI or what deleting your account removes. Both are dated 15 December
+  2026. Cookies didn't mention discussions and is unchanged.
 - Tests: unit 499, API 81 pass with 9 skipped, e2e 3. Manual tests 134 and 135 no longer apply;
   136 and 137 updated.
 
