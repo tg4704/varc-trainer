@@ -753,3 +753,49 @@ on tables), dev.to/aiengine/extract-pdf-tables-in-2026-hybrid-ocr-llm-beats-gpt-
 - Tests: unit 499, API 81 pass with 9 skipped, e2e 3. Manual tests 134 and 135 no longer apply;
   136 and 137 updated.
 
+### 16 Dec 2026
+
+#### Skills guide
+
+- `docs/skills-guide.html`, made by `scripts/build-skills-guide.js` from the registry, the
+  generators (one real sample per level, level text read from each generator's header) and the
+  bank items (counts by difficulty, a medium sample). Answers hide behind "Show the answer".
+  Run the script again after changing a skill.
+
+#### Security pass (your list, fixes 1 to 6)
+
+Checked your old checklist against the new app first; most of it was already in place (rate
+limits, zod on auth, bcrypt 12, 72-character cap, generic login errors, hashed email codes, no
+secrets in git or the client, helmet, CORS, no stack traces in production). Fixed:
+
+1. **Open redirect.** `safePath` (client `screens/data.js`, server `lib/oauthState.js`) refused
+   `//` but let `/\evil.com` and `/<tab>/evil.com` through, which browsers read as another site.
+   Both now refuse backslashes and control characters too. Unit test with the bad cases.
+2. **Account discovery at login.** An account with no password (Google or email-code only) used
+   to answer "This account uses Google sign-in". Now unknown name, no password and wrong
+   password all answer "Incorrect email, username or password." and all run a bcrypt compare
+   (against a dummy hash when there's no real one), so the timing matches too (both 0.21s).
+3. **Password minimum** 6 to 8, for new passwords only (register, reset, change). Sentence-style
+   validation messages now show without the field name in front.
+4. **Practice inputs.** I said on 15 Dec that `level` wasn't checked; it was (zod, 1 to 5). The
+   real gap: ids too big for a Postgres integer reached the database and came back as 500s.
+   Sprint and mock routes use `toIntId`, drill `exclude` is capped, and the error handler turns
+   Postgres 22P02/22003 into a 400 for anything else.
+5. **Non-blocking bcrypt.** Every `hashSync`/`compareSync` is now the async call.
+6. **Packages.** `npm audit fix` in `client/`: DOMPurify (via PostHog), nanoid, PostCSS,
+   source-map-js and React Router 6.30.6. Left: React Router's advisories that need v7 (a
+   breaking upgrade). They don't reach this app: the open-redirect ones need an outside address,
+   and ours go through `safePath`; the rest need server rendering or `redirect()`, which we
+   don't use.
+
+Tests: 3 new API tests in `tests/api/security.test.js`. Manual test 139.
+
+#### Squares working (your note)
+
+The old working for 11 to 30 (units-digit sums, 625 ± 50x + x²) took longer than the 3 and 4
+second pars. `qa-squares.js` now says: up to 30 is recall, with a step from 10², 15², 20², 25² or
+30² to rebuild one (26² = 625 + 25 + 26). From 31 the last digit picks the route: 5 →
+tens × next|25; 1 or 9 → a step from the round number; 4 or 6 → a step from the 5; else count
+from 50 (to 75) or 100, as a|b with a carry. The skill page card (`techniques.js`) and its tests
+match. Unit 500, API 84 (9 skipped), e2e 3.
+

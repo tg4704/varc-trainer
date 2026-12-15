@@ -32,6 +32,11 @@ function parsePrompt(text) {
 // Evaluate one side of a line of working: "(13 + 3) × 10 + 3²", "17·100 + 64",
 // "92·100 + 04", "√1764". Only digits and arithmetic get through to Function.
 function evalExpr(expr) {
+  // "22|09" is 22, then 09 as the last two digits: 22 × 100 + 9
+  if (expr.includes("|")) {
+    const [a, b] = expr.split("|");
+    return evalExpr(a) * 100 + evalExpr(b);
+  }
   const js = expr
     .trim()
     .replace(/−/g, "-")
@@ -66,18 +71,19 @@ const plainText = (item) => item.explanation.filter((p) => typeof p === "string"
 const fullText = (item) => item.explanation.map((p) => (typeof p === "string" ? p : p.hl)).join("");
 const lastNumber = (s) => Number(/(\d+)\D*$/.exec(s)[1]);
 
-// The trick each item's explanation should name, per the header comment.
+// The route each item's explanation should take, per the header comment.
 function expectedTrick(level, q) {
   if (q.kind === "root") return "ends in";
   const n = q.n;
-  if (level === 1) return n > 10 && n < 20 ? "units digit" : `${n} × ${n}`;
-  if (level === 2) return n === 25 || n === 30 ? `${n}² = ${n * n}` : "625";
-  if (level === 3) return "(50 − x)²";
-  if (n > 100) return "(100 + x)²";
-  if (n % 10 === 5) return "ending in 5";
-  if (n < 50) return "(50 − x)²";
-  if (n > 75) return "(100 − x)²";
-  return "(50 + x)²";
+  if (n <= 10) return "Times tables";
+  if (n <= 30) return [10, 15, 20, 25, 30].includes(n) ? "know by heart" : "by heart, so this is recall";
+  if (n % 10 === 0) return "Square the tens";
+  if (n > 100) return `${n} is 100 + `;
+  const u = n % 10;
+  if (u === 5) return "It ends in 5";
+  if (u === 1 || u === 9) return "One step from";
+  if (u === 4 || u === 6) return "which ends in 5";
+  return n <= 75 ? `${n} is 50 ` : `${n} is 100 − `;
 }
 
 // ── tests ──

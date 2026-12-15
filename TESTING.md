@@ -2106,3 +2106,18 @@ the discussion under each daily" (no "later").
    or posts. Terms has no "Discussion rules" section.
 
 - [ ] Pass
+
+## Test 139: the security fixes and the squares working
+
+1. Log out and open `/login?then=/%5Cexample.com` and sign in. You land on the home page, not
+   another site.
+2. Use "Use a password instead" with a Google-only account and any password: "Incorrect email,
+   username or password." The same as a made-up username.
+3. Open `/api/sprint/99999999999/results` while signed in: a "no Sprint with that number" message,
+   not a server error.
+4. Open the Squares and roots skill page. Levels 1 and 2 say to learn them by heart, with a step
+   from 25² to rebuild one. Level 3 lists the four routes by last digit. Play a level 3 round and
+   check each working fits the route for its last digit.
+
+- [ ] Pass
+

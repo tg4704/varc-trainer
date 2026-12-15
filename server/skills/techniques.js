@@ -15,13 +15,13 @@ const { answerText } = require("./formats");
 
 const CARDS = {
   "qa-squares": {
-    intro: "Every square here comes from a base you know: 10, 25, 50 or 100. Count how far the number is from the nearest base, then fix up the difference.",
+    intro: "Learn the squares up to 30 by heart: in the exam they should be recall, not working. Past 30, the last digit tells you the fastest way. \"22|09\" below means 22, then 09 as the last two digits: 2209.",
     levels: [
-      { title: "1 to 20", how: "For 11 to 19, add the units digit to the number, times 10, then add the units digit squared.", ex: ["sq:17"] },
-      { title: "21 to 30, and square roots", how: "Start from 25² = 625. Add or take off 50 for each step away from 25, then add the step squared. For a root, the last digit leaves two choices, and the digits in front give the tens.", ex: ["sq:27", "rt:676"] },
-      { title: "31 to 49", how: "Count how far it is below 50, call it x. The square is (25 − x) hundred, plus x².", ex: ["sq:44"] },
-      { title: "51 to 99", how: "Up to 75, count up from 50: (25 + x) hundred, plus x². From 76, count down from 100: (100 − 2x) hundred, plus x². Ending in 5: tens times the next number up, then write 25.", ex: ["sq:53", "sq:82"] },
-      { title: "Above 100, and bigger roots", how: "Just above 100 it flips: (100 + 2x) hundred, plus x². Roots up to 9801 use the same two steps as level 2, comparing with the square of the number ending in 5.", ex: ["sq:104", "rt:961"] },
+      { title: "1 to 20", how: "Know them by heart. If one slips, step from a square you know (10² = 100, 15² = 225, 20² = 400): going up one adds both numbers, so 16² = 225 + 15 + 16 = 256. Going down one takes both away.", ex: ["sq:17"] },
+      { title: "21 to 30, and square roots", how: "By heart as well, with 25² = 625 as the anchor: 26² = 625 + 25 + 26 = 676. For a root, the last digit leaves two choices, and the digits in front give the tens.", ex: ["sq:27", "rt:676"] },
+      { title: "31 to 49", how: "The last digit picks the route. 5: tens times the next number, then 25 (35² = 3×4|25). 1 or 9: step from the round number (41² = 1600 + 40 + 41). 4 or 6: step from the 5 (36² = 1225 + 35 + 36). Else count from 50: 47² = (25 − 3)|3² = 22|09.", ex: ["sq:44", "sq:47"] },
+      { title: "51 to 99", how: "The same four routes. Counting from 50 works up to 75: 53² = (25 + 3)|09 = 2809. From 76, count from 100: 97² = (97 − 3)|09 = 9409. When the last part has three digits, carry its hundreds: 62² = 37|144 = 3844.", ex: ["sq:53", "sq:82"] },
+      { title: "Above 100, and bigger roots", how: "Just above 100: add the gap, then square it, so 104² = 108|16 = 10816. Roots up to 9801 use the same two steps as level 2, comparing with the square of the number ending in 5.", ex: ["sq:104", "rt:961"] },
     ],
   },
 

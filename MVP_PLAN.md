@@ -1688,4 +1688,14 @@ Ticked as they land.
 8. [x] **"Tell us"** under the Mock Doctor rows is a text link now.
 9. [x] **Privacy and Terms** no longer mention discussions (Terms' "Discussion rules" section is
    gone). Both are dated 15 December 2026.
+10. [x] **Skills guide** (`docs/skills-guide.html`, built by `node scripts/build-skills-guide.js`):
+    every skill, how its questions are made, and real samples with hidden answers.
+11. [x] **Security pass, fixes 1 to 6** (your yes, 16 Dec): the post-login redirect refuses
+    backslashes and hidden characters; a password login for an account with no password gets the
+    same message and the same timing as a wrong one; new passwords need 8 characters; ids too big
+    for the database are "not found" instead of a server error; password checks no longer block
+    the server; website packages updated (React Router 7 left for later, see the build log).
+12. [x] **Squares working** matches the par: up to 30 by heart (with a step from 10², 15², 20², 25²
+    or 30² to rebuild one), and past 30 the fastest route for the last digit (35² = 3×4|25,
+    41² = 1600 + 40 + 41, 36² = 1225 + 35 + 36, 47² = 22|09).
 
