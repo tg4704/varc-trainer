@@ -509,7 +509,7 @@ why the key holds):
   pencil-yellow tile).
 - In the app: `client/src/paper/LogoMark.jsx` sits beside "Graspr" in the top bar (checked at
   desktop and 375px). `client/public/favicon.svg` (ink turns light on a dark browser tab),
-  `favicon.ico` (16, 32, 48), `apple-touch-icon.png`, the `brand/` PNGs and `og-image.png` are
+  `favicon.ico` (16, 32, 48), both a simplified mark on a pencil-yellow tile since 15 Dec so the tab icon shows on light and dark tab bars, `apple-touch-icon.png`, the `brand/` PNGs and `og-image.png` are
   redrawn from it. `docs/logo-options/build-brand.js` re-renders the PNGs.
 - Build clean; unit 496 and e2e 3 pass. Manual test 123.
 #### Legal pages approved

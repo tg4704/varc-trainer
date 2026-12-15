@@ -1903,7 +1903,7 @@ the discussion under each daily" (no "later").
 
 1. Open http://localhost:5173. The pencil dumbbell sits just left of "Graspr" in the top bar.
 2. At 375px wide (phone), it still fits next to the countdown without wrapping.
-3. The browser tab shows the same pencil dumbbell as its icon. With the browser's dark theme on,
-   its outline turns light instead of vanishing.
+3. The browser tab shows the pencil dumbbell on a pencil-yellow square. With the browser's dark theme on,
+   the yellow square still stands out clearly.
 4. Paste a graspr.in link into WhatsApp or Slack after go-live: the preview shows the logo
    beside "Graspr" above "Train the small skills CAT is made of."
