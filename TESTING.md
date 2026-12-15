@@ -1972,3 +1972,17 @@ the discussion under each daily" (no "later").
 5. At 375px wide the numbers sit two by two and nothing spills off the side.
 
 - [ ] Pass
+
+## Test 129: the Profile card
+
+1. Open /profile. The card shows your username large, the date you joined, your streak, points
+   and badges in big numbers, and your latest badges.
+2. Press "Edit name". A dialog opens with the name selected for typing. Esc closes it with no
+   change. Open it again, type a new name and Save: the dialog closes and the card shows the new
+   name. A name with a space or under 3 letters shows "Use 3 to 30 letters, numbers or
+   underscores." and stays open.
+3. Press "Share". On a phone the share sheet opens; on a computer the line is copied and "Copied."
+   shows. Paste it somewhere to check it.
+4. Leaderboards and Your data still work below the card.
+
+- [ ] Pass

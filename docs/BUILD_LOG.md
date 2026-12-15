@@ -590,3 +590,19 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
   and every one still to earn, in grey. `client/src/screens/progress/Badges.jsx`.
 - The skill map is folded behind a bar with an arrow; it opens in place.
 - Manual test 128.
+
+#### R0, the Profile page (item 16)
+
+- A card at the top: your initial in a yellow circle, your username big in Imbue, "On Graspr
+  since" the date, then your day streak, points and badge count in big numbers, and your latest
+  badges as stamps with "See all badges". Your email sits at the bottom of the card, marked as
+  only visible to you.
+- "Edit name" opens a dialog (a native `<dialog>`: Esc or Cancel closes it, focus goes to the
+  field). Saving closes it and the new name shows straight away.
+- "Share" uses the phone's share sheet where there is one, and otherwise copies a line like "I'm
+  claude_uitest on Graspr: a 4-day streak, 288 points and 11 badges so far, training for CAT one
+  small skill at a time. https://www.graspr.in".
+- Leaderboard settings and "Your data" stay below the card, unchanged.
+- Found while testing: the first version of the dialog closed itself as it opened, because React
+  runs effects twice in development and the cleanup closed it. Fixed before commit.
+- Manual test 129.

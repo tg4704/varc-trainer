@@ -2143,3 +2143,35 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 @media (max-width: 640px) { .p-mapfold__hint { display: none; } }
 @media (prefers-reduced-motion: reduce) { .p-mapfold__arrow { transition: none; } }
 
+/* ── Profile card (R0 item 16) ─────────────────────────────── */
+.p-pcard { position: relative; margin: 8px 0 44px; padding: 28px 30px 22px; background: var(--paper-hi); border: 1.5px solid var(--ink); border-radius: 18px; box-shadow: 5px 5px 0 var(--ink); }
+.p-pcard__top { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.p-pcard__face { flex: none; display: grid; place-items: center; width: 76px; height: 76px; border-radius: 50%; background: var(--hl); border: 1.5px solid var(--ink); font-family: var(--n-f); font-weight: 800; font-size: 42px; }
+.p-pcard__who { min-width: 0; flex: 1 1 220px; }
+.p-pcard__name { margin: 0; font-family: var(--h-f); font-size: clamp(40px, 6vw, 64px); line-height: 1; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.p-pcard__since { margin: 8px 0 0; color: var(--ink-3); font-size: 14.5px; }
+.p-pcard__acts { display: flex; gap: 8px; flex-wrap: wrap; }
+.p-pcard__figs { display: grid; grid-template-columns: repeat(3, 1fr); margin: 24px 0 0; border-top: 1px dashed rgba(26, 33, 49, .3); border-bottom: 1px dashed rgba(26, 33, 49, .3); }
+.p-pcard__figs > div { padding: 16px 4px 14px; }
+.p-pcard__figs > div + div { border-left: 1px dashed rgba(26, 33, 49, .3); padding-left: 18px; }
+.p-pcard__figs dd { margin: 0; display: flex; flex-direction: column; }
+.p-pcard__n { font-family: var(--n-f); font-weight: 800; font-size: clamp(44px, 6vw, 68px); line-height: .9; font-variant-numeric: tabular-nums; }
+.p-pcard__l { margin-top: 6px; font-size: 15px; font-weight: 650; }
+.p-pcard__badges { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-top: 18px; }
+.p-pcard__badges .p-brow { margin: 0; flex: 1 1 300px; min-width: 0; }
+.p-pcard__badges .p-brow li { width: 80px; }
+.p-pcard__email { margin: 16px 0 0; font-size: 13.5px; color: var(--ink-3); }
+@media (max-width: 640px) {
+  .p-pcard { padding: 22px 18px 18px; }
+  .p-pcard__face { width: 56px; height: 56px; font-size: 30px; }
+  .p-pcard__figs > div + div { padding-left: 12px; }
+}
+
+/* a native <dialog>, paper style */
+.p-dlg { width: min(460px, calc(100% - 32px)); padding: 24px 24px 20px; border: 1.5px solid var(--ink); border-radius: 16px; background: var(--paper-hi); color: var(--ink); box-shadow: 6px 6px 0 rgba(26, 33, 49, .9); }
+.p-dlg::backdrop { background: rgba(26, 33, 49, .5); }
+.p-dlg__h { margin: 0 0 6px; font-size: 21px; font-weight: 750; }
+.p-dlg__p { margin: 0 0 16px; color: var(--ink-2); line-height: 1.5; }
+.p-dlg .p-inp { width: 100%; box-sizing: border-box; }
+.p-dlg__btns { display: flex; gap: 8px; margin-top: 10px; }
+
