@@ -6,7 +6,7 @@ const compression = require("compression");
 const path = require("path");
 const fs = require("fs");
 const logger = require("./logger");
-const { apiLimiter, guestIpLimiter } = require("./lib/rateLimiters");
+const { apiLimiter, adminLimiter, guestIpLimiter } = require("./lib/rateLimiters");
 
 // ── Sentry (error monitoring) - init before anything else ────────────────────
 // @sentry/node v8: init() wires automatic instrumentation (uncaught exceptions,
@@ -130,7 +130,7 @@ app.use((req, res, next) => {
 // ── API routes ────────────────────────────────────────────────────────────────
 app.use("/api/auth", require("./routes/auth"));
 app.use("/api/account", require("./routes/account"));
-app.use("/api/admin", require("./routes/admin"));
+app.use("/api/admin", adminLimiter, require("./routes/admin"));
 app.use("/api/bulletins", require("./routes/bulletins"));
 // The old app's routes (sessions, questions, attempts, evaluate, dashboard,
 // my-questions, coach) were deleted in M14 (MVP_PLAN.md §3.21); their tables

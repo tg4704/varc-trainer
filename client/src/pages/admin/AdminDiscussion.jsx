@@ -88,8 +88,8 @@ export default function AdminDiscussion() {
                 <CardContent className="pt-4 space-y-2">
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                     <span className="font-semibold text-foreground">{p.username}</span>
-                    <a className="underline" href={`/daily/${p.date}/discuss`} target="_blank" rel="noreferrer">
-                      Set for {p.date}
+                    <a className="underline" href={p.kind === "sprint" ? `/discuss/sprint/${p.date}` : `/daily/${p.date}/discuss`} target="_blank" rel="noreferrer">
+                      {p.kind === "sprint" ? `Sprint on ${p.date}` : `Set for ${p.date}`}
                     </a>
                     {p.parent_id ? <span>Reply to post {p.parent_id}</span> : p.slot !== null && <span>About the {SLOT[p.slot]} question</span>}
                     <span>{fmtDateTime(p.created_at)}</span>

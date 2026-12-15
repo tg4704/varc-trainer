@@ -31,11 +31,12 @@ const IST_WEEK_START = "date_trunc('week', NOW() AT TIME ZONE 'Asia/Kolkata') AT
 const OPTIONS = {
   series: map.SERIES,
   sections: map.SECTIONS.map((key) => ({ key, label: map.SECTION_LABEL[key] })),
-  topics: map.TOPICS.map(({ key, section, label }) => ({ key, section, label })),
+  topics: map.TOPICS.map(({ key, section, label }) => ({ key, section, label, group: map.isGroup(key) ? (section === "dilr" ? "set" : "passage") : null })),
   outcomes: map.OUTCOMES,
   reasons: map.REASONS.map(({ key, short, label }) => ({ key, short, label })),
   rowsMax: MM.ROWS_MAX,
   nameMax: MM.NAME_MAX,
+  qtyMax: MM.QTY_MAX,
 };
 
 const userOnly = (req, res) => {
@@ -65,7 +66,7 @@ const shapeMock = (row) => ({
   scores: row.scores_json || {},
   createdAt: row.created_at,
 });
-const shapeItem = (r) => ({ section: r.section, topic: r.topic_key, outcome: r.outcome, reason: r.reason, timeSec: r.time_sec });
+const shapeItem = (r) => ({ section: r.section, topic: r.topic_key, outcome: r.outcome, reason: r.reason, timeSec: r.time_sec, qty: r.qty || 1 });
 
 router.get("/options", (req, res) => res.json(OPTIONS));
 
@@ -90,7 +91,7 @@ router.get("/", identify, async (req, res, next) => {
     const trend = MM.trend(mocks);
     const byId = new Map(trend.rows.map((t) => [t.id, t]));
     res.json({
-      mocks: mocks.map(({ items: its, ...m }) => ({ ...m, lost: its.length, topReason: byId.get(m.id)?.topReason || null })),
+      mocks: mocks.map(({ items: its, ...m }) => ({ ...m, lost: MM.total(its), topReason: byId.get(m.id)?.topReason || null })),
       trend,
       options: OPTIONS,
     });
@@ -111,9 +112,9 @@ async function saveItems(q, mockId, items) {
   await q("DELETE FROM mock_log_items WHERE mock_log_id = $1", [mockId]);
   for (const [i, it] of items.entries()) {
     await q(
-      `INSERT INTO mock_log_items (mock_log_id, position, section, topic_key, outcome, reason, time_sec)
-       VALUES ($1, $2, $3, $4, $5, $6, $7)`,
-      [mockId, i, it.section, it.topic, it.outcome, it.reason, it.timeSec]
+      `INSERT INTO mock_log_items (mock_log_id, position, section, topic_key, outcome, reason, time_sec, qty)
+       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+      [mockId, i, it.section, it.topic, it.outcome, it.reason, it.timeSec, it.qty || 1]
     );
   }
 }

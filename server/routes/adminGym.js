@@ -168,7 +168,7 @@ router.get("/funnel", async (req, res, next) => {
 // ── Feedback inbox ───────────────────────────────────────────────────────────
 router.get("/feedback", async (req, res, next) => {
   try {
-    const kind = ["general", "comeback"].includes(req.query.kind) ? req.query.kind : null;
+    const kind = ["general", "comeback", "topic"].includes(req.query.kind) ? req.query.kind : null;
     const status = req.query.status === "all" ? "all" : "unread";
     const where = [];
     const params = [];

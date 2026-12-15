@@ -54,6 +54,11 @@ const REASONS = [
   { key: "guess", short: "Guessed", label: "Guessed" },
 ];
 
+// Topics logged a set or a passage at a time: nobody solves one question of
+// a DILR set, and an RC passage's questions come together. VA questions
+// stand alone, so they're one a row.
+const isGroup = (key) => key.startsWith("dilr-") || key.startsWith("varc-rc-");
+
 const SECTIONS = ["qa", "dilr", "varc"];
 const SECTION_LABEL = { qa: "QA", dilr: "DILR", varc: "VARC" };
 
@@ -71,4 +76,5 @@ module.exports = {
   isSeries: (key) => has(SERIES, key),
   isOutcome: (key) => has(OUTCOMES, key),
   isReason: (key) => has(REASONS, key),
+  isGroup,
 };

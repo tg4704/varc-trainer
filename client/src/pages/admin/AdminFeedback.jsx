@@ -11,6 +11,7 @@ const KINDS = [
   ["", "Everything"],
   ["general", "Feedback tab"],
   ["comeback", "Come back tomorrow"],
+  ["topic", "Missing mock topics"],
 ];
 
 export default function AdminFeedback() {
@@ -74,7 +75,7 @@ export default function AdminFeedback() {
                 <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span className="font-semibold text-foreground">{f.from}</span>
                   <span>{fmtWhen(f.createdAt)}</span>
-                  <span>{f.kind === "comeback" ? "Come back tomorrow" : "Feedback tab"}</span>
+                  <span>{f.kind === "comeback" ? "Come back tomorrow" : f.kind === "topic" ? "Mock Doctor: missing topic" : "Feedback tab"}</span>
                   <a className="underline" href={f.route} target="_blank" rel="noreferrer">{f.route}</a>
                   {f.skillName && <span>Skill: {f.skillName}</span>}
                   {!f.readAt && <span className="font-semibold text-amber-400">Unread</span>}

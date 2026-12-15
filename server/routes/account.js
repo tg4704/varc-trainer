@@ -45,8 +45,9 @@ router.get("/export", authenticate, async (req, res, next) => {
       db.all("SELECT date, kind, created_at FROM streak_events WHERE user_id = $1 ORDER BY date", [userId]),
       db.all("SELECT badge_id, earned_at FROM user_badges WHERE user_id = $1 ORDER BY earned_at", [userId]),
       db.all(
-        `SELECT id, daily_date::text AS date, parent_id, slot, body, created_at, hidden_at, deleted_at, deleted_by
-         FROM discussion_posts WHERE user_id = $1 ORDER BY id`,
+        `SELECT p.id, p.daily_date::text AS date, s.sprint_date::text AS sprint_date, p.parent_id, p.slot, p.body,
+                p.created_at, p.hidden_at, p.deleted_at, p.deleted_by
+         FROM discussion_posts p LEFT JOIN sprints s ON s.id = p.sprint_id WHERE p.user_id = $1 ORDER BY p.id`,
         [userId]
       ),
       db.all("SELECT post_id, reason, created_at FROM post_reports WHERE user_id = $1 ORDER BY id", [userId]),

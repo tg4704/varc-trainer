@@ -1,6 +1,7 @@
 // The Daily Three's API (MVP_PLAN.md §3.6, §3.20).
 //
 //   GET  /api/daily/today         today's three items and how you did on each
+//   GET  /api/daily/past          the last 60 days' sets, with how you did
 //   GET  /api/daily/:date         a past day's set (only if there was one)
 //   POST /api/daily/start         { slot } → the question and its rep token
 //   POST /api/daily/answer        { token, response, timeMs } → right or
@@ -108,6 +109,40 @@ router.get("/today", identify, async (req, res, next) => {
     const daily = await getDaily(date, { create: true });
     if (!daily) return res.status(503).json({ error: "Today's set isn't ready. Try again in a minute." });
     res.json(await describeSet(daily, req.owner, { today: true }));
+  } catch (e) {
+    next(e);
+  }
+});
+
+// Past sets, newest first, with how you did on each (for "Earlier sets").
+router.get("/past", identify, async (req, res, next) => {
+  try {
+    const today = streaks.istToday();
+    await getDaily(today, { create: true });
+    const days = await db.all(
+      `SELECT date::text AS date, items_json FROM daily_challenges WHERE date <= $1::date ORDER BY date DESC LIMIT 60`,
+      [today]
+    );
+    let mine = [];
+    if (req.owner) {
+      const w = ownerWhere(req.owner, 1);
+      mine = await db.all(
+        `SELECT date::text AS date, COUNT(*) AS done, COUNT(*) FILTER (WHERE is_correct) AS right_
+           FROM daily_answers WHERE ${w.sql} AND date >= $2::date GROUP BY date`,
+        [w.param, days.length ? days[days.length - 1].date : today]
+      );
+    }
+    const by = new Map(mine.map((m) => [m.date, m]));
+    res.json({
+      today,
+      days: days.map((d) => ({
+        date: d.date,
+        today: d.date === today,
+        items: (d.items_json || []).map((ref) => ({ slot: ref.slot, section: ref.section, name: getSkill(ref.skillId)?.name || ref.skillId })),
+        done: by.get(d.date)?.done || 0,
+        right: by.get(d.date)?.right_ || 0,
+      })),
+    });
   } catch (e) {
     next(e);
   }

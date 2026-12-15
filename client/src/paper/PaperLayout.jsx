@@ -129,8 +129,13 @@ function TopBar({ open, setOpen }) {
   }, [sprintOpen, openId]);
   useEffect(() => { if (!sprintOpen) hidePop(); }, [sprintOpen, hidePop]);
 
-  // ── the Today panel
-  const toggle = (want) => setOpen(want ?? !open);
+  // ── the Today panel, on its Today side or its Weekly Sprint side
+  const [side, setSide] = useState("today");
+  const toggle = (want, onSide) => {
+    const next = want ?? !open;
+    if (next) setSide(onSide || (sprintPhase(sprint) === "running" ? "sprint" : "today"));
+    setOpen(next);
+  };
   useEffect(() => { if (open) hidePop(); }, [open, hidePop]);
   useEffect(() => {
     if (!open) habit.settle();
@@ -201,7 +206,7 @@ function TopBar({ open, setOpen }) {
             />
             {pop !== "hidden" && (
               <div className={cx("p-sprint-pop", pop === "out" && "is-out")} role="status">
-                <button className="p-sprint-pop__body" type="button" onClick={(e) => { e.stopPropagation(); toggle(true); }}>
+                <button className="p-sprint-pop__body" type="button" onClick={(e) => { e.stopPropagation(); toggle(true, "sprint"); }}>
                   <span className="p-sprint-pop__ic" aria-hidden="true"><Icon name="bolt" /></span>
                   <span>
                     <span className="p-sprint-pop__t">The Weekly Sprint is on today</span>
@@ -220,7 +225,7 @@ function TopBar({ open, setOpen }) {
           <MeMenu viewer={viewer} points={summary?.points?.balance} />
         </div>
       </div>
-      {open && <TodayPanel viewer={viewer} items={items} n={n} summary={summary} />}
+      {open && <TodayPanel viewer={viewer} items={items} n={n} summary={summary} side={side} setSide={setSide} />}
     </header>
   );
 }
@@ -238,6 +243,7 @@ const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
   { to: "/leaderboard", label: "Leaderboard", note: "This week, all time and streaks" },
   { to: "/mocks", label: "Mock Doctor", note: "Log a mock and see where the marks went" },
+  { to: "/discuss", label: "Discussions", note: "Talk through each day's set and each Sprint" },
 ];
 
 function MeMenu({ viewer, points }) {
@@ -443,18 +449,42 @@ function istNow() {
   return p;
 }
 
-function TodayPanel({ viewer, items, n, summary }) {
+function TodayPanel({ viewer, items, n, summary, side, setSide }) {
   const ref = useRef(null);
+  const { sprint } = useHabit();
+  const live = sprintPhase(sprint) === "open";
   useEffect(() => {
-    ref.current?.querySelector("button, a")?.focus({ preventScroll: true });
+    ref.current?.querySelector('[role="tab"][aria-selected="true"]')?.focus({ preventScroll: true });
   }, []);
+  // arrow keys move between the two sides, like any pair of tabs
+  const onTabKey = (e) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return;
+    e.preventDefault();
+    const to = side === "today" ? "sprint" : "today";
+    setSide(to);
+    ref.current?.querySelector(`#leaftab-${to}`)?.focus();
+  };
   // "Enter the Sprint" and the freeze buttons change once pressed, so keep
   // focus in the panel rather than letting it fall back to the page
   const keepFocus = () => ref.current?.focus({ preventScroll: true });
   return (
     <div className="p-leaf-pop" id="today-panel" ref={ref} tabIndex={-1} role="region" aria-label="Today">
-      <Leaf viewer={viewer} items={items} n={n} summary={summary} keepFocus={keepFocus} />
-      <Ticket viewer={viewer} />
+      <div className="p-leaftabs" role="tablist" aria-label="Show">
+        <button type="button" role="tab" id="leaftab-today" aria-selected={side === "today"} aria-controls="leafpane"
+          tabIndex={side === "today" ? 0 : -1} onKeyDown={onTabKey} onClick={() => setSide("today")}>
+          Today
+        </button>
+        <button type="button" role="tab" id="leaftab-sprint" aria-selected={side === "sprint"} aria-controls="leafpane"
+          tabIndex={side === "sprint" ? 0 : -1} onKeyDown={onTabKey} onClick={() => setSide("sprint")}
+          className={cx(live && "is-live")}>
+          <Icon name="bolt" />Weekly Sprint{live && <span className="p-leaftabs__on">On now</span>}
+        </button>
+      </div>
+      <div id="leafpane" role="tabpanel" aria-labelledby={`leaftab-${side}`}>
+        {side === "today"
+          ? <Leaf viewer={viewer} items={items} n={n} summary={summary} keepFocus={keepFocus} />
+          : <SprintLeaf viewer={viewer} />}
+      </div>
     </div>
   );
 }
@@ -462,7 +492,7 @@ function TodayPanel({ viewer, items, n, summary }) {
 const DOW = ["M", "T", "W", "T", "F", "S", "S"];
 
 function Leaf({ viewer, items, n, summary, keepFocus }) {
-  const { fresh } = useHabit();
+  const { fresh, today } = useHabit();
   const t = istNow();
   const s = summary?.streak;
   const streak = s?.current || 0;
@@ -536,10 +566,18 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
           ))}
         </ol>
         <Bank viewer={viewer} summary={summary} keepFocus={keepFocus} />
+        <div className="p-leaf__links">
+          <Button size="sm" variant="line" to={today?.date ? `/discuss/daily/${today.date}` : "/discuss"}>
+            {viewer.kind === "user" && items && n < 3 && <Icon name="lock" />}Discussion
+          </Button>
+          <Button size="sm" variant="line" to="/daily/today">Today's results</Button>
+          <Button size="sm" variant="line" to="/daily/past">Earlier sets</Button>
+        </div>
       </div>
     </div>
   );
 }
+
 
 const WEEK_TITLE = {
   done: "Done",
@@ -613,7 +651,43 @@ function Bank({ viewer, summary, keepFocus }) {
 const shortDate = (date) =>
   new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", day: "numeric", month: "short" }).format(new Date(`${date}T00:00:00Z`));
 
-function Ticket({ viewer }) {
+// The Sprint side of the panel: the same page shape as Today's, with the
+// Sprint's date, what to do now, and the way to its results and discussion.
+function SprintLeaf({ viewer }) {
+  const { sprint } = useHabit();
+  const phase = sprintPhase(sprint);
+  const on = sprint?.open;
+  const last = sprint?.last;
+  const date = on?.date || sprint?.next?.date;
+  const d = date ? new Date(`${date}T00:00:00Z`) : null;
+  const fmt = (o) => (d ? new Intl.DateTimeFormat("en-GB", { timeZone: "UTC", ...o }).format(d) : "");
+  // the thread to point at: this Sunday's once it's out, else the last one
+  const thread = on ? on.date : last?.date;
+  const threadLocked = on && (phase === "open" || phase === "running");
+  return (
+    <div className="p-leaf p-leaf--sprint">
+      <div className="p-leaf__date">
+        <span className="p-leaf__num">{d ? fmt({ day: "numeric" }) : ""}</span>
+        <span>
+          <span className="p-leaf__month">{d ? `${fmt({ month: "long" })} ${fmt({ year: "numeric" })}` : "Weekly Sprint"}</span>
+          <span className="p-leaf__day">{on ? "Sunday, today" : "Next Sunday"}</span>
+        </span>
+      </div>
+      <Ticket viewer={viewer} flat />
+      <div className="p-leaf__links">
+        {thread && (
+          <Button size="sm" variant="line" to={`/discuss/sprint/${thread}`}>
+            {viewer.kind === "user" && threadLocked && <Icon name="lock" />}Discussion
+          </Button>
+        )}
+        {last && <Button size="sm" variant="line" to={`/sprint/${last.id}`}>Last Sprint's results</Button>}
+        <Button size="sm" variant="line" to="/sprint#spr-past">Earlier Sprints</Button>
+      </div>
+    </div>
+  );
+}
+
+function Ticket({ viewer, flat }) {
   const { sprint, fresh } = useHabit();
   const phase = sprintPhase(sprint);
   const id = sprint?.open?.id;
@@ -624,9 +698,12 @@ function Ticket({ viewer }) {
       <>
         <p className="p-ticket__s">{sprint?.next ? `Next one is on Sunday, ${shortDate(sprint.next.date)}` : "Every Sunday"}</p>
         <p className="p-ticket__r">Everyone gets the same 12 questions and 20 minutes to do them. It opens at midnight.</p>
-        <Button variant="line" size="sm" to={last ? `/sprint/${last.id}` : "/sprint"}>
-          {last ? "Last Sprint's results" : "How it works"}
-        </Button>
+        {!flat && (
+          <Button variant="line" size="sm" to={last ? `/sprint/${last.id}` : "/sprint"}>
+            {last ? "Last Sprint's results" : "How it works"}
+          </Button>
+        )}
+        {flat && !last && <Button variant="line" size="sm" to="/sprint">How it works</Button>}
       </>
     );
   } else if (phase === "running") {
@@ -659,7 +736,7 @@ function Ticket({ viewer }) {
     );
   }
   return (
-    <div className={cx("p-ticket", phase === "open" && "is-live")}>
+    <div className={cx("p-ticket", flat && "p-ticket--flat", phase === "open" && "is-live")}>
       <Art name="watch" className="p-ticket__art" />
       <div>
         <p className="p-ticket__k"><Icon name="bolt" />Weekly Sprint</p>

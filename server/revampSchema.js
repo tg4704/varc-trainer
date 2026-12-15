@@ -255,6 +255,24 @@ async function createRevampTables(db) {
   `);
   await db.exec("CREATE INDEX IF NOT EXISTS idx_sprint_entries_user ON sprint_entries(user_id)");
 
+  // R1: a discussion thread belongs to a day's Daily Three or to a Sprint,
+  // never both. A Sprint has 12 questions, so a post's slot runs 0 to 11;
+  // the route checks a daily slot is 0 to 2.
+  await db.exec("ALTER TABLE discussion_posts ADD COLUMN IF NOT EXISTS sprint_id INTEGER REFERENCES sprints(id) ON DELETE CASCADE");
+  await db.exec("ALTER TABLE discussion_posts ALTER COLUMN daily_date DROP NOT NULL");
+  await db.exec("ALTER TABLE discussion_posts DROP CONSTRAINT IF EXISTS discussion_posts_slot_check");
+  await db.exec(`
+    DO $$ BEGIN
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'discussion_posts_slot_range') THEN
+        ALTER TABLE discussion_posts ADD CONSTRAINT discussion_posts_slot_range CHECK (slot BETWEEN 0 AND 11);
+      END IF;
+      IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'discussion_posts_one_thread') THEN
+        ALTER TABLE discussion_posts ADD CONSTRAINT discussion_posts_one_thread CHECK ((daily_date IS NULL) <> (sprint_id IS NULL));
+      END IF;
+    END $$
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_discussion_sprint ON discussion_posts(sprint_id, created_at)");
+
   // §3.13: Mock Doctor. A mock someone took elsewhere (series, name, date,
   // any scores), and one row per question they lost in it.
   await db.exec(`
@@ -283,6 +301,8 @@ async function createRevampTables(db) {
     )
   `);
   await db.exec("CREATE INDEX IF NOT EXISTS idx_mock_log_items_log ON mock_log_items(mock_log_id, position)");
+  // R1: a DILR set or an RC passage is one row, with how many of its questions were lost
+  await db.exec("ALTER TABLE mock_log_items ADD COLUMN IF NOT EXISTS qty SMALLINT NOT NULL DEFAULT 1 CHECK (qty BETWEEN 1 AND 6)");
 
   // §3.15: feedback from the tab on every page (kind 'general') and the
   // one-time "what would make you come back tomorrow?" (kind 'comeback').
@@ -292,7 +312,7 @@ async function createRevampTables(db) {
       id BIGSERIAL PRIMARY KEY,
       user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
       guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
-      kind TEXT NOT NULL DEFAULT 'general' CHECK (kind IN ('general', 'comeback')),
+      kind TEXT NOT NULL DEFAULT 'general' CHECK (kind IN ('general', 'comeback', 'topic')),
       route TEXT NOT NULL DEFAULT '/',
       skill_id TEXT,
       rating SMALLINT CHECK (rating BETWEEN 1 AND 5),
@@ -303,6 +323,9 @@ async function createRevampTables(db) {
       CHECK ((user_id IS NULL) <> (guest_id IS NULL))
     )
   `);
+  // R1: "Can't find your topic?" on Mock Doctor files feedback of its own kind
+  await db.exec("ALTER TABLE feedback DROP CONSTRAINT IF EXISTS feedback_kind_check");
+  await db.exec("ALTER TABLE feedback ADD CONSTRAINT feedback_kind_check CHECK (kind IN ('general', 'comeback', 'topic'))");
   await db.exec("CREATE INDEX IF NOT EXISTS idx_feedback_created ON feedback(created_at DESC)");
 
   // §3.15: "Report a problem" on a question someone answered. Keyed by the

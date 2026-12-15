@@ -1604,16 +1604,19 @@ router.get("/discussion", async (req, res, next) => {
       counts[k] = row.n;
     }
     const rows = await db.all(
-      `SELECT p.id, p.daily_date::text AS date, p.parent_id, p.slot, p.body, p.created_at,
+      `SELECT p.id, COALESCE(p.daily_date, sp.sprint_date)::text AS date,
+              CASE WHEN p.sprint_id IS NULL THEN 'daily' ELSE 'sprint' END AS kind,
+              p.parent_id, p.slot, p.body, p.created_at,
               p.hidden_at, p.deleted_at, p.deleted_by, u.id AS user_id, u.username,
               COALESCE(json_agg(json_build_object('reason', r.reason, 'by', ru.username, 'at', r.created_at)
                          ORDER BY r.created_at) FILTER (WHERE r.id IS NOT NULL), '[]') AS reports
          FROM discussion_posts p
          JOIN users u ON u.id = p.user_id
+         LEFT JOIN sprints sp ON sp.id = p.sprint_id
          LEFT JOIN post_reports r ON r.post_id = p.id
          LEFT JOIN users ru ON ru.id = r.user_id
         WHERE ${DISCUSS_FILTERS[filter]}
-        GROUP BY p.id, u.id
+        GROUP BY p.id, u.id, sp.sprint_date
         ORDER BY p.created_at DESC, p.id DESC
         LIMIT ${per} OFFSET $1`,
       [(page - 1) * per]

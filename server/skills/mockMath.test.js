@@ -31,8 +31,8 @@ test("rows: blanks dropped, unreached defaults to slow, bad rows refused", () =>
     { section: "dilr", topic: "dilr-di", outcome: "unreached" },
   ]);
   assert.deepEqual(r.items, [
-    { section: "qa", topic: "qa-number", outcome: "wrong", reason: "slip", timeSec: 95 },
-    { section: "dilr", topic: "dilr-di", outcome: "unreached", reason: "slow", timeSec: null },
+    { section: "qa", topic: "qa-number", outcome: "wrong", reason: "slip", timeSec: 95, qty: 1 },
+    { section: "dilr", topic: "dilr-di", outcome: "unreached", reason: "slow", timeSec: null, qty: 1 },
   ]);
   assert.match(M.cleanItems([{ section: "qa", topic: "dilr-di", outcome: "wrong", reason: "slip" }]).error, /Row 1: that topic isn't in QA/);
   assert.match(M.cleanItems([{ topic: "qa-number", outcome: "wrong" }]).error, /reason/);
@@ -42,13 +42,14 @@ test("rows: blanks dropped, unreached defaults to slow, bad rows refused", () =>
 
 test("the report: counts by outcome, section and reason, top topics, time", () => {
   const r = M.report(M.SAMPLE.items);
-  assert.equal(r.lost, 15);
-  assert.deepEqual(r.byOutcome, { wrong: 11, skipped: 2, unreached: 2 });
-  assert.deepEqual(r.grid.map((g) => g.lost), [7, 4, 4]);
+  // the sample logs two DILR sets and an RC passage as one row each
+  assert.equal(r.lost, 18);
+  assert.deepEqual(r.byOutcome, { wrong: 12, skipped: 1, unreached: 5 });
+  assert.deepEqual(r.grid.map((g) => g.lost), [7, 7, 4]);
   assert.equal(r.grid[0].byReason.slip, 2);
   assert.equal(r.reasons[0].key, "slow");
-  assert.deepEqual(r.topTopics.map((t) => [t.key, t.n]), [["qa-number", 3], ["dilr-grouping", 2], ["varc-rc-inference", 2]]);
-  assert.equal(r.topTopics[2].reasons[0].key, "trap");
+  assert.deepEqual(r.topTopics.map((t) => [t.key, t.n]), [["dilr-games", 4], ["qa-number", 3], ["dilr-grouping", 2]]);
+  assert.equal(r.topTopics[2].reasons[0].key, "slow");
   assert.deepEqual(r.time, { sec: 2160, of: 13 });
   assert.equal(M.report([]).lost, 0);
   assert.equal(M.report([]).time, null);
@@ -86,4 +87,30 @@ test("recommendations take at most 2 from one section while others have some", (
   for (const sec of ["qa", "dilr", "varc"]) assert.ok(rec.includes(sec), sec);
   const onlyQa = M.recommend([{ section: "qa", topic: "qa-number", outcome: "wrong", reason: "method", timeSec: null }]);
   assert.deepEqual(onlyQa.map((r) => r.skillId), ["qa-primes", "qa-factorise", "qa-divisibility", "qa-cyclicity", "qa-trick-cyc"]);
+});
+
+test("a DILR set or an RC passage is one row with a count; anything else counts as one", () => {
+  const r = M.cleanItems([
+    { topic: "dilr-grouping", outcome: "wrong", reason: "slow", qty: 3, timeSec: 600 },
+    { topic: "varc-rc-inference", outcome: "wrong", reason: "trap", qty: "2" },
+    { topic: "qa-number", outcome: "wrong", reason: "slip", qty: 4 },
+    { topic: "varc-jumble", outcome: "wrong", reason: "guess", qty: 5 },
+  ]);
+  assert.deepEqual(r.items.map((i) => i.qty), [3, 2, 1, 1]);
+  assert.match(M.cleanItems([{ topic: "dilr-di", outcome: "wrong", reason: "slip", qty: 7 }]).error, /Row 1: say how many/);
+  assert.match(M.cleanItems([{ topic: "dilr-di", outcome: "wrong", reason: "slip", qty: 1.5 }]).error, /how many/);
+
+  const rep = M.report(r.items);
+  assert.equal(rep.lost, 7);
+  assert.equal(rep.grid.find((g) => g.section === "dilr").lost, 3);
+  assert.equal(rep.grid.find((g) => g.section === "dilr").byReason.slow, 3);
+  assert.equal(rep.reasons[0].key, "slow");
+  assert.equal(rep.topTopics[0].key, "dilr-grouping");
+  assert.equal(rep.topTopics[0].n, 3);
+  assert.deepEqual(rep.time, { sec: 600, of: 3 });
+  assert.equal(rep.recommend[0].skillId, "dilr-grid");
+
+  const t = M.trend([{ id: 1, name: "A", takenOn: "2026-12-01", items: r.items }]);
+  assert.equal(t.rows[0].lost, 7);
+  assert.equal(t.rows[0].bySection.varc, 3);
 });

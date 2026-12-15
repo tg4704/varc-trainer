@@ -63,7 +63,12 @@ test("anyone gets the options and the sample report", async () => {
   assert.deepEqual(o.body.outcomes.map((x) => x.key), ["wrong", "skipped", "unreached"]);
   const s = await api.get("/api/mocks/sample");
   assert.equal(s.status, 200);
-  assert.equal(s.body.report.lost, s.body.items.length);
+  // a DILR set or an RC passage counts every question it cost
+  assert.equal(s.body.report.lost, s.body.items.reduce((n, i) => n + (i.qty || 1), 0));
+  assert.ok(s.body.items.some((i) => i.qty > 1));
+  assert.equal(o.body.topics.find((t) => t.key === "dilr-grouping").group, "set");
+  assert.equal(o.body.topics.find((t) => t.key === "varc-rc-main").group, "passage");
+  assert.equal(o.body.topics.find((t) => t.key === "varc-jumble").group, null);
   assert.equal(s.body.report.topTopics.length, 3);
   assert.ok(s.body.report.recommend.length > 0 && s.body.report.recommend.every((r) => r.name));
 });
@@ -101,7 +106,7 @@ test("log a mock, read the report, edit it, see the trend", { skip }, async () =
   assert.equal(e.body.points, 0);
   const r2 = await api.get(`/api/mocks/${a.body.id}`, as("asha"));
   assert.equal(r2.body.mock.name, "AIMCAT 2612 again");
-  assert.deepEqual(r2.body.items, [{ section: "varc", topic: "varc-jumble", outcome: "wrong", reason: "guess", timeSec: null }]);
+  assert.deepEqual(r2.body.items, [{ section: "varc", topic: "varc-jumble", outcome: "wrong", reason: "guess", timeSec: null, qty: 1 }]);
 
   const b = await api.post("/api/mocks", { ...as("asha"), body: mock({ name: "SimCAT 5", series: "simcat", takenOn: "2026-12-06" }) });
   assert.equal(b.body.points, 10);
@@ -141,4 +146,26 @@ test("the data export includes your mocks", { skip }, async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.mocks.length, 4);
   assert.ok(res.body.mocks.every((m) => Array.isArray(m.lostQuestions)));
+});
+
+test("a DILR set and an RC passage are one row each, with a count", { skip }, async () => {
+  const body = mock({
+    name: "Sets and passages",
+    items: [
+      { ...row("dilr", "dilr-grouping", "wrong", "slow", 600), qty: 3 },
+      { ...row("varc", "varc-rc-main", "wrong", "trap"), qty: 2 },
+      { ...row("qa", "qa-number", "wrong", "slip"), qty: 4 },
+    ],
+  });
+  const a = await api.post("/api/mocks", { ...as("ben"), body });
+  assert.equal(a.status, 201);
+  const r = await api.get(`/api/mocks/${a.body.id}`, as("ben"));
+  assert.deepEqual(r.body.items.map((i) => i.qty), [3, 2, 1]);
+  assert.equal(r.body.report.lost, 6);
+  assert.deepEqual(r.body.report.grid.map((g) => g.lost), [1, 3, 2]);
+  const list = await api.get("/api/mocks", as("ben"));
+  assert.equal(list.body.mocks.find((m) => m.id === a.body.id).lost, 6);
+  const tooMany = await api.post("/api/mocks", { ...as("ben"), body: mock({ items: [{ ...row("dilr", "dilr-di", "wrong", "slip"), qty: 9 }] }) });
+  assert.equal(tooMany.status, 400);
+  assert.match(tooMany.body.error, /how many/);
 });

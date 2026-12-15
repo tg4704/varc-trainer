@@ -1152,7 +1152,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M13 Feedback + analytics + admin | ✅ 2026-12-14 (ced2e01) | **Feedback tab** on every page of the new app (a manila tab on the right edge; on phones it's "Send feedback" in the menu): 1 to 5, words, optional contact; the page path (query and hash stripped) and the skill go with it (`POST /api/feedback`, table `feedback`). **Report a problem** under each answer in drills (not rapid fire), the Daily Three and the results page: wrong answer, confusing, typo, other with a note (`POST /api/items/flag`, table `item_flags`, one per answer, re-sending updates it; only your own answers). **The one-time question** after the third finished round, once per person (`GET /api/feedback/comeback`). Guests' feedback and reports move with the merge. **PostHog events** as §3.15, all consent-gated: `guest_rep`, `login_wall_shown`, `login_converted`, `signup` (method), `daily_completed`, `drill_completed`, `level_up`, `sprint_entered`, `mock_logged`, `discussion_posted`, `feedback_sent`, plus `problem_reported`. **The funnel in our own tables too**: `guests.first_rep_at`, `walled_at`/`wall_why` (`POST /api/me/wall`), `merged_at`, so the admin numbers don't depend on cookie consent. **Admin** (`server/routes/adminGym.js`, sidebar group "Skill gym", and an Admin item in the menu for admins): the overview's last 7 days; Feedback inbox; Problem reports with the question rebuilt from its seed or item, resolve as fixed / nothing wrong / switch the question off; Funnel (7/14/30 days, cohort steps, walls, top skills, day by day); Items (search, stats, switch off or on, kept across restarts via `items.turned_off_at`); Daily schedule (past 7, today, next 7 planned; change a coming day's place, back to automatic); Sprints (swap a coming Sunday's question until it opens; past Sprints with entries). Rules in `feedbackMath.js` (5 unit tests); 10 API tests in `tests/api/feedback.test.js`. Manual tests 100 to 111. |
 | M14 Cleanup + launch | 🔶 built 2026-12-14 (a15f34d), go-live waits on you | **Deleted** the old app: server routes `sessions`, `questions`, `attempts`, `evaluate`, `dashboard`, `myQuestions`, `coach` and the inline `/api/dashboard`; 28 old client pages (Home, Login, Register, the OTP and password pages, Drills, Coach, Dashboard, Pricing, MyPlan, Blog, FAQ and the rest) and every component, hook and lib file only they used (TopNav, SiteFooter, AuthShell, Avatar, OptionCard...); 31 unused `api.js` exports. **Billing** is unmounted (code kept; Payments and AI Prompts admin pages hidden). **Old addresses redirect** to the closest new page: 301s from the server (`server/lib/oldRoutes.js`) and the same list in the client router (`OLD_ROUTES`, a unit test keeps them in step). **Admin**: its own small bar; the user page shows a skill-gym summary (`GET /api/admin/users/:id/gym`) instead of the old plan card and impersonated dashboard; the users list shows answers, right and points; "Source text" group. **Legal**: Privacy, Terms and Cookies rewritten for the skill gym and moved to the paper style (drafts for approval), and the 404 too. **Guest data deleted after 60 days** without a visit (`server/lib/guestSweep.js`, daily, merged guests kept for the funnel; API test). **What's new**: the newest active bulletin is a strip on the home page, hideable (`/api/bulletins` is public now). **SEO**: `/sitemap.xml` built from the skill list (64 addresses), new robots.txt, index.html title and og/twitter tags, a paper-style `og-image.png`. **Three logo options** in `docs/logo-options/`. Tests: unit 496, API 87, e2e 3. Manual tests 112 to 122. Merge to `main` (which deploys graspr.in) waits on your go-ahead, the logo pick and the legal approval. |
 | R0 Your first walk-through | ✅ 2026-12-15, all 16 done (Mock Doctor AI waits on a pick) | The list is in §13 |
-| R1 Review round | ⬜ | |
+| R1 Review round | 🔶 2026-12-15, first batch of 6 done | Your second list is in §14 |
 
 ## 12. Decision log (append new decisions here)
 
@@ -1607,6 +1607,14 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   counted); **Mock Doctor stays** while I research an AI way to fill it in; the top-right button
   shows **points, and your picture on hover**.
 
+- 2026-12-15: **Mock Doctor stays as it is.** No AI fill-in for now (you'll decide later between
+  the options in `docs/BUILD_LOG.md`). It keeps logging lost questions only. DILR is logged a set
+  at a time and RC a passage at a time, each with how many of its questions were lost; VA and QA
+  stay one question a row. Time stays in minutes.
+- 2026-12-15: **Discussions belong to events.** Each Daily Three and each Weekly Sprint has its
+  own thread, listed at `/discuss`. A thread is locked while its event is running and you haven't
+  done it; once the day or the Sprint is over it opens to everyone signed in.
+
 ## 13. R0: your first walk-through (15 Dec 2026)
 
 Your list, in your order, as things to build. Ticked as they land.
@@ -1644,4 +1652,31 @@ Your list, in your order, as things to build. Ticked as they land.
     schedule and the Sprint questions.
 16. [x] **Profile** filled out: big username with an edit button that opens a dialog, points,
     badges, something worth sharing; leaderboard settings and data below.
+
+## 14. R1: your second list (15 Dec 2026)
+
+Ticked as they land.
+
+1. [x] **Admin "Too many requests"** when stepping through cards on Items and the Daily schedule.
+   Admin pages have their own, much higher limit (600 a minute per admin) and no longer count
+   against the site-wide one.
+2. [x] **A Discussions page** (`/discuss`, also in the profile menu): every Daily Three and every
+   Weekly Sprint, newest first, with post counts and when the last post was. Sprints get threads
+   too (`/discuss/sprint/<date>`), with posts tagged by question number.
+3. [x] **Locks:** a thread is shut while its event is running and you haven't done it (today's
+   three until all are answered, an open Sprint until you hand in). Afterwards it's open to
+   everyone signed in. Guests see the list and are asked to log in.
+4. [x] **The thread redone, comments-style:** a name and the words on one line, then the time,
+   the question tag, Reply and Report underneath; replies fold under "View 2 replies"; one box
+   to write in at the bottom, which says who you're replying to. Sort is a three-way switch
+   (Newest, Oldest, Most replies) with the labels centred.
+5. [x] **The Today pop-up:** two tabs, Today and Weekly Sprint, each the same calendar page.
+   Today has Discussion (with a lock until you're done), Today's results and Earlier sets (a new
+   `/daily/past` page). Weekly Sprint has the Sprint's state and button, Discussion, Last
+   Sprint's results and Earlier Sprints. The page scrolls inside the pop-up when the window is
+   short, so nothing falls off the bottom.
+6. [x] **Mock Doctor:** section is three small buttons per row (picking one still carries down
+   to the empty rows below); DILR by set and RC by passage with a "Lost" count, VA and QA one
+   question a row; minutes as before; "Can't find your topic? Tell us" sends the section and
+   topic to admin Feedback under "Missing mock topics".
 

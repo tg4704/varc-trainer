@@ -89,7 +89,22 @@ const apiLimiter = rateLimit({
   // times. A 429 here means a user who genuinely paid never gets their plan -
   // the worst possible failure mode for this app, traded against no real
   // security gain.
-  skip: (req) => req.path === "/billing/webhook",
+  skip: (req) => req.path === "/billing/webhook" || req.path.startsWith("/admin/"),
+  message: { error: "Too many requests. Please slow down and try again shortly." },
+});
+
+// Admin pages have their own, bigger budget. Stepping through question cards
+// fetches one question per step, so a fast admin hit the 100/min global limit
+// and then the whole app 429'd for a minute (R1, 15 Dec). Kept separate so
+// admin browsing never uses up the app's budget. Every /admin route still
+// needs requireAdmin, so this only loosens things for admins; anyone else
+// gets a 403 before any real work.
+const adminLimiter = rateLimit({
+  windowMs: 60 * 1000,
+  limit: 600,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: verifiedUserOrIpKey,
   message: { error: "Too many requests. Please slow down and try again shortly." },
 });
 
@@ -182,4 +197,5 @@ const feedbackLimiter = rateLimit({
   message: { error: "That's a lot of feedback at once. Wait a few minutes and send the rest." },
 });
 
-module.exports = { apiLimiter, authLimiter, aiLimiter, billingLimiter, guestIpLimiter, feedbackLimiter, aiLimitForRequest };
+module.exports = {
+  adminLimiter, apiLimiter, authLimiter, aiLimiter, billingLimiter, guestIpLimiter, feedbackLimiter, aiLimitForRequest };

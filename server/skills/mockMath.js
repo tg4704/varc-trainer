@@ -10,6 +10,7 @@ const ROWS_MAX = 120;
 const TIME_MAX = 60 * 60; // seconds on one question
 const SCORE_KEYS = ["overall", "qa", "dilr", "varc"];
 const RECOMMEND = 5;
+const QTY_MAX = 6; // questions lost from one DILR set or RC passage
 
 const clean = (s) =>
   String(s ?? "")
@@ -56,7 +57,9 @@ const label = (k) => (k === "overall" ? "overall" : M.SECTION_LABEL[k]);
 
 // The lost questions. Rows with no topic are blank rows and are dropped.
 // A question you didn't reach counts as "took too long" if no reason is
-// given; any other row needs one.
+// given; any other row needs one. A DILR set or an RC passage is one row
+// with how many of its questions you lost (qty); anything else is one
+// question a row.
 function cleanItems(raw) {
   if (!Array.isArray(raw)) return { error: "Missing the questions" };
   const items = [];
@@ -75,15 +78,25 @@ function cleanItems(raw) {
       if (!Number.isFinite(v) || v < 0 || v > TIME_MAX) return { error: `${row}: the time should be under an hour` };
       timeSec = v;
     }
-    items.push({ section: t.section, topic: t.key, outcome: r.outcome, reason, timeSec });
+    let qty = 1;
+    if (M.isGroup(t.key) && r.qty !== null && r.qty !== undefined && r.qty !== "") {
+      qty = Number(r.qty);
+      if (!Number.isInteger(qty) || qty < 1 || qty > QTY_MAX) {
+        return { error: `${row}: say how many of its questions you lost, 1 to ${QTY_MAX}` };
+      }
+    }
+    items.push({ section: t.section, topic: t.key, outcome: r.outcome, reason, timeSec, qty });
     if (items.length > ROWS_MAX) return { error: `At most ${ROWS_MAX} questions in one mock` };
   }
   return { items };
 }
 
+// questions in a row: a set or passage counts each question it cost you
+const qtyOf = (x) => x.qty || 1;
+const total = (list) => list.reduce((a, x) => a + qtyOf(x), 0);
 const count = (list, key) => {
   const out = {};
-  for (const x of list) out[x[key]] = (out[x[key]] || 0) + 1;
+  for (const x of list) out[x[key]] = (out[x[key]] || 0) + qtyOf(x);
   return out;
 };
 
@@ -93,18 +106,19 @@ const topicOrder = new Map(M.TOPICS.map((t, i) => [t.key, i]));
 // skills (the first fits best) and for any skills its reason points to.
 function recommend(items, limit = RECOMMEND) {
   const votes = new Map();
-  const vote = (skill, w, kind, key) => {
+  const vote = (skill, w, kind, key, q) => {
     if (!votes.has(skill)) votes.set(skill, { skillId: skill, score: 0, topics: {}, reasons: {}, first: Infinity });
     const v = votes.get(skill);
     v.score += w;
-    v[kind][key] = (v[kind][key] || 0) + 1;
+    v[kind][key] = (v[kind][key] || 0) + q;
     if (kind === "topics") v.first = Math.min(v.first, topicOrder.get(key));
   };
   for (const it of items) {
     const t = M.topic(it.topic);
-    t.skills.forEach((s, i) => vote(s, Math.max(0.4, 1 - 0.2 * i), "topics", t.key));
+    const q = qtyOf(it);
+    t.skills.forEach((s, i) => vote(s, q * Math.max(0.4, 1 - 0.2 * i), "topics", t.key, q));
     const r = M.REASONS.find((x) => x.key === it.reason);
-    for (const s of r.adds?.[it.section] || []) vote(s, 0.7, "reasons", r.key);
+    for (const s of r.adds?.[it.section] || []) vote(s, q * 0.7, "reasons", r.key, q);
   }
   const ranked = [...votes.values()].sort((a, b) => b.score - a.score || a.first - b.first || a.skillId.localeCompare(b.skillId));
   // At most 2 from one section at first, so a section with fewer losses
@@ -138,10 +152,10 @@ function report(items) {
   const grid = M.SECTIONS.map((section) => {
     const mine = items.filter((i) => i.section === section);
     const byReason = Object.fromEntries(M.REASONS.map((r) => [r.key, 0]));
-    for (const i of mine) byReason[i.reason] += 1;
-    return { section, lost: mine.length, byReason };
+    for (const i of mine) byReason[i.reason] += qtyOf(i);
+    return { section, lost: total(mine), byReason };
   });
-  const reasons = M.REASONS.map((r) => ({ key: r.key, label: r.label, n: items.filter((i) => i.reason === r.key).length }))
+  const reasons = M.REASONS.map((r) => ({ key: r.key, label: r.label, n: total(items.filter((i) => i.reason === r.key)) }))
     .filter((r) => r.n)
     .sort((a, b) => b.n - a.n);
   const topics = Object.entries(count(items, "topic"))
@@ -155,13 +169,13 @@ function report(items) {
     .sort((a, b) => b.n - a.n || topicOrder.get(a.key) - topicOrder.get(b.key));
   const timed = items.filter((i) => i.timeSec !== null && i.timeSec !== undefined);
   return {
-    lost: items.length,
+    lost: total(items),
     byOutcome,
     grid,
     reasons,
     topTopics: topics.slice(0, 3),
     recommend: recommend(items),
-    time: timed.length ? { sec: timed.reduce((a, i) => a + i.timeSec, 0), of: timed.length } : null,
+    time: timed.length ? { sec: timed.reduce((a, i) => a + i.timeSec, 0), of: total(timed) } : null,
   };
 }
 
@@ -177,8 +191,8 @@ function trend(mocks) {
         id: m.id,
         name: m.name,
         takenOn: m.takenOn,
-        lost: m.items.length,
-        bySection: Object.fromEntries(M.SECTIONS.map((s) => [s, m.items.filter((i) => i.section === s).length])),
+        lost: total(m.items),
+        bySection: Object.fromEntries(M.SECTIONS.map((s) => [s, total(m.items.filter((i) => i.section === s))])),
         topReason: top ? { key: top[0], label: M.REASONS.find((x) => x.key === top[0]).label, n: top[1] } : null,
         percentile: m.scores?.overall?.percentile ?? null,
         reasons: r,
@@ -204,15 +218,13 @@ const SAMPLE = {
     ["qa", "qa-geometry", "wrong", "misread", 180],
     ["qa", "qa-number", "unreached", "slow", null],
     ["qa", "qa-tsd", "wrong", "slow", 300],
-    ["dilr", "dilr-grouping", "wrong", "slow", 420],
-    ["dilr", "dilr-grouping", "skipped", "slow", 240],
+    ["dilr", "dilr-grouping", "wrong", "slow", 660, 2],
     ["dilr", "dilr-di", "wrong", "slip", 150],
-    ["dilr", "dilr-games", "unreached", "slow", null],
-    ["varc", "varc-rc-inference", "wrong", "trap", 90],
-    ["varc", "varc-rc-inference", "wrong", "trap", 80],
+    ["dilr", "dilr-games", "unreached", "slow", null, 4],
+    ["varc", "varc-rc-inference", "wrong", "trap", 170, 2],
     ["varc", "varc-jumble", "wrong", "guess", 60],
     ["varc", "varc-rc-main", "wrong", "misread", 100],
-  ].map(([section, topic, outcome, reason, timeSec]) => ({ section, topic, outcome, reason, timeSec })),
+  ].map(([section, topic, outcome, reason, timeSec, qty = 1]) => ({ section, topic, outcome, reason, timeSec, qty })),
 };
 
-module.exports = { NAME_MAX, ROWS_MAX, SCORE_KEYS, cleanMock, cleanItems, report, recommend, trend, SAMPLE };
+module.exports = { NAME_MAX, ROWS_MAX, QTY_MAX, SCORE_KEYS, total, cleanMock, cleanItems, report, recommend, trend, SAMPLE };

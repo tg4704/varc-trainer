@@ -17,12 +17,11 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** R0, your 15 Dec walk-through list (MVP_PLAN.md §13), is done: all 16 items. Mock
-Doctor's AI fill-in waits on your pick of the options in "R0, Mock Doctor" below. Still
-waiting on your go-ahead to merge `revamp` into `main`, which deploys graspr.in. On
-15 Dec you said the Railway subscription has lapsed, so graspr.in serves nothing until it's
-renewed; a merge would only deploy once Railway is back. M14 is
-built and pushed, the logo is in, and you approved Privacy, Terms and Cookies on 15 Dec.
+**Now:** R1's first batch (your second 15 Dec list, MVP_PLAN.md §14) is done: the admin rate
+limit, a Discussions page with Sprint threads and locks, the comments-style thread, the two-tab
+Today pop-up with Earlier sets, and the Mock Doctor changes. Still waiting on your go-ahead to
+merge `revamp` into `main`, which deploys graspr.in; the Railway subscription lapsed on 15 Dec,
+so graspr.in serves nothing until it's renewed.
 
 **Next, once you say go:** run the test pass again, merge, and watch the deploy.
 Then R1, the review round. Nothing goes to graspr.in without your go-ahead.
@@ -705,3 +704,34 @@ or pasted text, and say so on the page.
 Sources: cracku.in/cat-mock-analysis-guide, imsindore.com/blog/how-to-analyse-cat-mock,
 insideiim.com/how-to-analyze-your-cat-mocks, aclanthology.org/2025.xllm-1.2 (vision models vs OCR
 on tables), dev.to/aiengine/extract-pdf-tables-in-2026-hybrid-ocr-llm-beats-gpt-4o-vision-1dgm.
+
+#### R1, your second list (§14)
+
+- **Admin rate limit.** Each admin card fetched its question, so stepping fast passed the
+  site-wide 100 a minute. `/api/admin` now has `adminLimiter` (600 a minute per admin, in
+  `server/lib/rateLimiters.js`) and the site-wide limiter skips it. Checked: 150 quick requests
+  all came back 200, and the public API still answered right after.
+- **Sprint threads.** `discussion_posts` gained `sprint_id`; a post belongs to a day or a Sprint,
+  never both (a check in the database), and slots go up to 11 for the Sprint's 12 questions.
+  `server/routes/discuss.js` now serves both with one set of handlers: `/api/discuss/:date` and
+  `/api/discuss/sprint/:date` (count, thread, post). A reply has to stay in its own thread.
+  `GET /api/discuss` lists the last 60 days and 26 Sprints with counts, the last post and the
+  lock for whoever's asking. Admin's discussion queue and the data export say which Sprint a
+  post was on.
+- **The pages.** `client/src/screens/daily/DiscussPage.jsx` was rewritten: `DiscussionsHub`
+  (`/discuss`, tabs for Daily Three and Weekly Sprints), the thread for both kinds, a lock card
+  saying what opens it, and the comments-style posts with folding replies and the box at the
+  bottom. `/daily/:key/discuss` still works. The Sprint's hand-in screen and results page show
+  the same discussion block the daily has.
+- **Today pop-up.** `TodayPanel` in `PaperLayout.jsx` has tabs (arrow keys move between them);
+  the Sprint side (`SprintLeaf`) reuses the ticket's words. The Sunday pop-out opens the Sprint
+  side. Earlier sets: `GET /api/daily/past` and `screens/daily/DailyPast.jsx`. "Earlier Sprints"
+  goes to `/sprint#spr-past`, which now scrolls to the list.
+- **Mock Doctor.** `mock_log_items.qty` (1 to 6). DILR topics and the three RC topics are logged
+  per set or passage (`isGroup` in `mockMap.js`); the report, the grid, the top topics, the
+  recommendations, the time and the trend all count questions, not rows. The sample now has two
+  DILR sets and a passage. "Can't find your topic?" posts feedback of the new kind `topic`;
+  admin Feedback has a "Missing mock topics" tab.
+- Tests: unit 499, API 90 (new: Sprint threads and the thread list; sets and passages), e2e 3.
+  Manual tests 133 to 137.
+

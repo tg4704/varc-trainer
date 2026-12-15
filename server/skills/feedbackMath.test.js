@@ -51,3 +51,11 @@ test("problem reports need a rep, a reason, and a note for 'other'", () => {
   assert.equal(F.cleanFlag({ repId: 3, reason: "other" }).error, "Say what's wrong in a few words");
   assert.deepEqual(F.cleanFlag({ repId: "12", reason: "wrong", note: " 4 is right " }).value, { repId: 12, reason: "wrong", note: "4 is right" });
 });
+
+test("a missing Mock Doctor topic: words only, short", () => {
+  const F = require("./feedbackMath");
+  const ok = F.cleanFeedback({ kind: "topic", route: "/mocks/new?x=1", body: " QA: clocks and calendars ", rating: 5, contact: "me@x.com" });
+  assert.deepEqual(ok.value, { kind: "topic", route: "/mocks/new", skillId: null, rating: null, body: "QA: clocks and calendars", contact: null });
+  assert.match(F.cleanFeedback({ kind: "topic", body: " " }).error, /which topic/);
+  assert.match(F.cleanFeedback({ kind: "topic", body: "x".repeat(301) }).error, /300/);
+});

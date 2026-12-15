@@ -79,6 +79,9 @@ export function getDailyToday() {
 export function getDailyDay(date) {
   return request(`/api/daily/${encodeURIComponent(date)}`);
 }
+export function getDailyPast() {
+  return request("/api/daily/past");
+}
 export function dailyStart(slot) {
   return request("/api/daily/start", { method: "POST", body: JSON.stringify({ slot }) });
 }
@@ -156,7 +159,11 @@ export function reportProblem(body) {
 export function noteWall(why) {
   return request("/api/me/wall", { method: "POST", body: JSON.stringify({ why }) }).catch(() => null);
 }
-// ── Discussion under each daily (M10) ──
+// ── Discussions (M10, widened in R1) ──
+// `key` is a date for a day's thread, or "sprint/<date>" for a Sprint's.
+export function getDiscussions() {
+  return request("/api/discuss");
+}
 export function getDiscussion(date) {
   return request(`/api/discuss/${date}`);
 }

@@ -14,6 +14,7 @@ import { SECTION_LABEL, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Multi, Buckets, Tap, Sequence, Pick, answerAsText } from "../drill/sets.jsx";
 import { PAPER, habit, refreshSprint } from "../habit.js";
+import { DiscussLink } from "../daily/DiscussPage.jsx";
 
 const SECTIONS = ["qa", "dilr", "varc"];
 
@@ -76,6 +77,11 @@ export function SprintLobby() {
     );
     return () => { live = false; };
   }, [who]);
+
+  // "Earlier Sprints" from the Today panel lands on the list
+  useEffect(() => {
+    if (past && window.location.hash === "#spr-past") document.getElementById("spr-past")?.scrollIntoView({ block: "start" });
+  }, [past]);
 
   async function start() {
     setStarting(true);
@@ -251,7 +257,7 @@ export function SprintRoom() {
             const paper = await api.sprintStart(id);
             if (live) setView({ kind: "run", paper });
           } else if (mine?.state === "submitted") {
-            if (live) setView({ kind: "handed", answered: mine.answered, closesAt: cur.open.closesAt });
+            if (live) setView({ kind: "handed", answered: mine.answered, closesAt: cur.open.closesAt, date: cur.open.date });
           } else if (live) setView({ kind: "lobby" });
         } catch (e2) {
           if (!live) return;
@@ -271,7 +277,7 @@ export function SprintRoom() {
         onDone={(r) => {
           refreshSprint();
           habit.markFresh("sprint");
-          setView({ kind: "handed", answered: r.answered, closesAt: view.paper.sprint.closesAt, time: r.time });
+          setView({ kind: "handed", answered: r.answered, closesAt: view.paper.sprint.closesAt, date: view.paper.sprint.date, time: r.time });
         }}
       />
     );
@@ -316,6 +322,7 @@ function Handed({ view }) {
         <Button to="/">Back home</Button>
         <Button variant="line" to="/sprint">The Sprint page</Button>
       </p>
+      {view.date && <DiscussLink date={view.date} kind="sprint" />}
     </div>
   );
 }
@@ -615,6 +622,8 @@ function Results({ data }) {
           <Button size="sm" to={`/login?why=answers&then=${encodeURIComponent(`/sprint/${sprint.id}`)}`}>Log in or sign up</Button>
         </div>
       )}
+
+      {user && <DiscussLink date={sprint.date} kind="sprint" />}
 
       <section className="p-spr__qs" aria-labelledby="spr-qs">
         <h2 className="p-pg__h2" id="spr-qs">The questions</h2>

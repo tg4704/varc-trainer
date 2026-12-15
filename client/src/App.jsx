@@ -25,7 +25,8 @@ import ResultPage from "./screens/drill/ResultPage.jsx";
 import PaperLogin from "./screens/Login.jsx";
 import { MockFormPage, MockReportPage, MockSamplePage, MocksHome } from "./screens/mocks/MockPages.jsx";
 import { SprintLobby, SprintRoom } from "./screens/sprint/SprintPage.jsx";
-import DiscussPage from "./screens/daily/DiscussPage.jsx";
+import DiscussPage, { DiscussionsHub, SprintDiscussPage } from "./screens/daily/DiscussPage.jsx";
+import DailyPast from "./screens/daily/DailyPast.jsx";
 import ProgressPage, { ProgressBadges } from "./screens/progress/ProgressPage.jsx";
 import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
 import ProfilePage from "./screens/profile/ProfilePage.jsx";
@@ -157,8 +158,12 @@ function AppShell() {
             Sprint in the top bar's Today panel; Mock Doctor in the profile menu */}
         <Route path="/practice" element={<Navigate to="/" replace />} />
         <Route path="/daily" element={<Navigate to="/daily/today" replace />} />
+        <Route path="/daily/past" element={<DailyPast />} />
         <Route path="/daily/:key" element={<DailyPage />} />
         <Route path="/daily/:key/discuss" element={<DiscussPage />} />
+        <Route path="/discuss" element={<DiscussionsHub />} />
+        <Route path="/discuss/daily/:date" element={<DiscussPage />} />
+        <Route path="/discuss/sprint/:date" element={<SprintDiscussPage />} />
         <Route path="/mocks" element={<MocksHome />} />
         <Route path="/mocks/new" element={<MockFormPage />} />
         <Route path="/mocks/sample" element={<MockSamplePage />} />

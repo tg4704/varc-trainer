@@ -526,13 +526,13 @@ function scoreStrings(scores = {}) {
 function MockForm({ id, options, initial, last }) {
   const navigate = useNavigate();
   const nextKey = useRef(0);
-  const blank = (section = "qa") => ({ key: nextKey.current++, section, topic: "", outcome: "wrong", reason: "", time: "" });
+  const blank = (section = "qa") => ({ key: nextKey.current++, section, topic: "", outcome: "wrong", reason: "", time: "", qty: 1 });
   const [series, setSeries] = useState(initial?.mock.series || last?.series || "");
   const [name, setName] = useState(initial?.mock.name || "");
   const [takenOn, setTakenOn] = useState(initial?.mock.takenOn || localToday());
   const [scores, setScores] = useState(() => scoreStrings(initial?.mock.scores));
   const [rows, setRows] = useState(() => {
-    const r = (initial?.items || []).map((it) => ({ key: nextKey.current++, section: it.section, topic: it.topic, outcome: it.outcome, reason: it.reason, time: showTime(it.timeSec) }));
+    const r = (initial?.items || []).map((it) => ({ key: nextKey.current++, section: it.section, topic: it.topic, outcome: it.outcome, reason: it.reason, time: showTime(it.timeSec), qty: it.qty || 1 }));
     while (r.length < BLANK_ROWS) r.push(blank(r.at(-1)?.section));
     return r;
   });
@@ -549,7 +549,9 @@ function MockForm({ id, options, initial, last }) {
   useEffect(() => { if (error) errRef.current?.focus(); }, [error]);
 
   const topicsFor = (s) => options.topics.filter((t) => t.section === s);
-  const filled = rows.filter((r) => r.topic).length;
+  const groupOf = (key) => options.topics.find((t) => t.key === key)?.group || null;
+  // questions logged: a set or a passage counts each question it cost you
+  const filled = rows.filter((r) => r.topic).reduce((a, r) => a + (groupOf(r.topic) ? r.qty : 1), 0);
 
   // A section change carries down to the empty rows below, so logging the
   // DILR questions after the QA ones means changing the section once.
@@ -561,6 +563,7 @@ function MockForm({ id, options, initial, last }) {
         if (i !== at) return r;
         const n = { ...r, ...patch };
         if (patch.section && !topicsFor(n.section).some((t) => t.key === n.topic)) n.topic = "";
+        if (!groupOf(n.topic)) n.qty = 1;
         if (patch.outcome === "unreached" && !n.reason) n.reason = "slow";
         return n;
       });
@@ -590,13 +593,13 @@ function MockForm({ id, options, initial, last }) {
       if (!r.topic) { items.push({ topic: "" }); continue; }
       const t = parseTime(r.time);
       if (Number.isNaN(t)) return setError(`Row ${i + 1}: write the time in minutes, like 2.5 or 2:30, or leave it empty.`);
-      items.push({ section: r.section, topic: r.topic, outcome: r.outcome, reason: r.reason || null, timeSec: t });
+      items.push({ section: r.section, topic: r.topic, outcome: r.outcome, reason: r.reason || null, timeSec: t, qty: groupOf(r.topic) ? r.qty : 1 });
     }
     const body = { series, name, takenOn, scores, items };
     setBusy(true);
     try {
       const res = id ? await api.updateMock(id, body) : await api.createMock(body);
-      if (!id) track("mock_logged", { series: body.series, lost: body.items.length });
+      if (!id) track("mock_logged", { series: body.series, lost: filled });
       refreshHabit();
       navigate(`/mocks/${res.id}`, { replace: Boolean(id), state: { saved: { points: res.points, capped: res.capped, badges: res.badges, edited: Boolean(id) } } });
     } catch (err) {
@@ -655,11 +658,11 @@ function MockForm({ id, options, initial, last }) {
       <fieldset className="p-mkform__set">
         <legend className="p-pg__h2">The questions you lost</legend>
         <p className="p-pg__lede">
-          One row for each question you got wrong, skipped or didn't reach. Rows with no topic are left out.
-          Tab moves along a row, and Enter in the time box goes to the next row.
+          A row for each question you got wrong, skipped or didn't reach. A DILR set or an RC passage takes one row: say how
+          many of its questions you lost. Rows with no topic are left out. Enter in the minutes box goes to the next row.
         </p>
         <div className="p-mkrow is-head" aria-hidden="true">
-          <span className="p-mkrow__n">#</span><span>Section</span><span>Topic</span><span>What happened</span><span>Why</span><span>Minutes</span><span />
+          <span className="p-mkrow__n">#</span><span>Section</span><span>Topic</span><span>Lost</span><span>What happened</span><span>Why</span><span>Minutes</span><span />
         </div>
         <ol className="p-mkrows">
           {rows.map((r, i) => {
@@ -667,13 +670,26 @@ function MockForm({ id, options, initial, last }) {
             return (
               <li key={r.key} className={cx("p-mkrow", r.topic && "is-filled")}>
                 <span className="p-mkrow__n" aria-hidden="true">{i + 1}</span>
-                <select className="p-sel p-mkrow__sec" aria-label={`${q}: section`} value={r.section} onChange={(e) => update(r.key, { section: e.target.value })}>
-                  {options.sections.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
-                </select>
+                <span className="p-mkrow__sec" role="radiogroup" aria-label={`${q}: section`}>
+                  {options.sections.map((s) => (
+                    <button key={s.key} type="button" role="radio" aria-checked={r.section === s.key}
+                      className={cx("p-mksec", `p-mksec--${s.key}`)} onClick={() => update(r.key, { section: s.key })}>
+                      {s.label}
+                    </button>
+                  ))}
+                </span>
                 <select id={`mk-topic-${r.key}`} className={cx("p-sel p-mkrow__topic", !r.topic && "is-empty")} aria-label={`${q}: topic`} value={r.topic} onChange={(e) => update(r.key, { topic: e.target.value })}>
                   <option value="">Topic</option>
                   {topicsFor(r.section).map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
                 </select>
+                {groupOf(r.topic) ? (
+                  <select className="p-sel p-mkrow__qty" aria-label={`${q}: how many of this ${groupOf(r.topic)}'s questions you lost`}
+                    value={r.qty} onChange={(e) => update(r.key, { qty: Number(e.target.value) })}>
+                    {Array.from({ length: options.qtyMax || 6 }, (_, k) => k + 1).map((k) => <option key={k} value={k}>{k}</option>)}
+                  </select>
+                ) : (
+                  <span className="p-mkrow__qty is-one" aria-hidden="true">{r.topic ? "1" : ""}</span>
+                )}
                 <select className="p-sel p-mkrow__out" aria-label={`${q}: what happened`} value={r.outcome} onChange={(e) => update(r.key, { outcome: e.target.value })}>
                   {options.outcomes.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
                 </select>
@@ -701,6 +717,7 @@ function MockForm({ id, options, initial, last }) {
           <Button variant="line" size="sm" onClick={() => addRows(1)}>Add a row</Button>
           <Button variant="line" size="sm" onClick={() => addRows(5)}>Add 5 rows</Button>
         </div>
+        <TopicAsk sections={options.sections} />
       </fieldset>
 
       <div className="p-mkform__foot">
@@ -709,5 +726,74 @@ function MockForm({ id, options, initial, last }) {
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : id ? "Save changes" : "Save and see the report"}</Button>
       </div>
     </form>
+  );
+}
+
+// "Can't find your topic?": a line to us, kept apart from the feedback tab so
+// the missing topics are easy to find in admin.
+function TopicAsk({ sections }) {
+  const [open, setOpen] = useState(false);
+  const [section, setSection] = useState("qa");
+  const [text, setText] = useState("");
+  const [state, setState] = useState(null); // null | "busy" | "sent" | an error
+  const boxRef = useRef(null);
+  useEffect(() => { if (open) boxRef.current?.focus(); }, [open]);
+
+  async function send() {
+    const t = text.trim();
+    if (!t || state === "busy") return;
+    setState("busy");
+    try {
+      const label = sections.find((s) => s.key === section)?.label || section;
+      await api.sendFeedback({ kind: "topic", route: window.location.pathname, body: `${label}: ${t}` });
+      track("mock_topic_asked", { section });
+      setText("");
+      setState("sent");
+    } catch (e) {
+      setState(e.message || "That didn't send. Try again.");
+    }
+  }
+
+  if (!open) {
+    return (
+      <p className="p-mkask__q">
+        Can't find your topic? <button type="button" className="p-minibtn" onClick={() => { setOpen(true); setState(null); }}>Tell us</button>
+      </p>
+    );
+  }
+  return (
+    <div className="p-mkask" role="group" aria-label="Tell us a topic that's missing">
+      {state === "sent" ? (
+        <>
+          <p className="p-mkask__t">Thanks. We read every one, and add the topics people keep asking for. For now, pick the closest topic so your report still counts it.</p>
+          <div className="p-mkask__btns">
+            <Button size="sm" variant="line" onClick={() => setState(null)}>Tell us another</Button>
+            <Button size="sm" variant="line" onClick={() => setOpen(false)}>Done</Button>
+          </div>
+        </>
+      ) : (
+        <>
+          <p className="p-mkask__t">Which section, and what's the topic?</p>
+          <div className="p-mkask__row">
+            <span className="p-mkrow__sec" role="radiogroup" aria-label="Section">
+              {sections.map((s) => (
+                <button key={s.key} type="button" role="radio" aria-checked={section === s.key}
+                  className={cx("p-mksec", `p-mksec--${s.key}`)} onClick={() => setSection(s.key)}>
+                  {s.label}
+                </button>
+              ))}
+            </span>
+            <input ref={boxRef} className="p-inp p-mkask__in" value={text} maxLength={280} placeholder="Like: clocks and calendars"
+              aria-label="The topic you couldn't find" onChange={(e) => setText(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); send(); } }} />
+          </div>
+          {state && state !== "busy" && <p className="p-pg__err" role="alert">{state}</p>}
+          <div className="p-mkask__btns">
+            <Button size="sm" variant="line" onClick={() => setOpen(false)}>Cancel</Button>
+            <Button size="sm" onClick={send} disabled={!text.trim() || state === "busy"}>{state === "busy" ? "Sending…" : "Send"}</Button>
+          </div>
+        </>
+      )}
+    </div>
   );
 }

@@ -2028,3 +2028,69 @@ the discussion under each daily" (no "later").
    checked."
 
 - [ ] Pass
+
+## Test 133: admin cards without "Too many requests"
+
+1. As an admin, open /admin/items and hold the down arrow for 20 seconds or more. The cards keep
+   coming and nothing says "Too many requests".
+2. Do the same on /admin/daily.
+
+- [ ] Pass
+
+## Test 134: the Discussions page and its locks
+
+1. Logged in, open the menu and pick Discussions (or go to /discuss). Two tabs: Daily Three and
+   Weekly Sprints. Each row has the date, what was in it, the post count and when the last post
+   was.
+2. If you haven't finished today's three, today's row says "Opens once you finish all three".
+   Open it: a card says why and links to today's set. Finish the three: it opens.
+3. On a Sunday, before handing in the Sprint, its row says "Opens once you hand it in". After you
+   hand in it opens. After midnight it's open to everyone signed in.
+4. Log out and open /discuss: the list shows, with "Log in to read" on each row.
+
+- [ ] Pass
+
+## Test 135: a thread, comments-style
+
+1. Open a past day's thread with posts. Each post is the name in bold then the words, with the
+   time, the question tag, Reply and Report underneath.
+2. A post with replies shows "View 2 replies". Click it: they open under it. "Hide replies"
+   folds them.
+3. Click Reply on a post. The box at the bottom says "Replying to <name>" and has the cursor.
+   Post: the reply shows under that post, opened.
+4. Newest, Oldest and Most replies change the order; the labels sit in the middle of their
+   buttons. The chips (All, The whole set, QA...) filter.
+5. Open a Sprint's thread (/discuss/sprint/<a Sunday>): the tags read Q1 to Q12, and "About"
+   in the box offers each question.
+6. At 375px it fits with no sideways scroll.
+
+- [ ] Pass
+
+## Test 136: the Today pop-up's two sides
+
+1. Click Today in the top bar. Two tabs on top: Today and Weekly Sprint. Today shows the three,
+   the week, points, and three buttons: Discussion (with a lock until you've done all three),
+   Today's results and Earlier sets.
+2. Earlier sets opens /daily/past: every day, newest first, with what was in it and how you did.
+   A row opens that day.
+3. Click Weekly Sprint: the same page shape with the Sprint's date and state, and Discussion,
+   Last Sprint's results and Earlier Sprints. Earlier Sprints lands on the list on /sprint.
+4. Make the window short (about 600px tall). The page scrolls inside the pop-up and the buttons
+   at the bottom can be reached.
+5. On a Sunday, the "Weekly Sprint is on today" pop-out opens the pop-up on its Sprint side.
+
+- [ ] Pass
+
+## Test 137: Mock Doctor sets, passages and missing topics
+
+1. Open /mocks/new. Each row's section is three small buttons. Pick DILR on row 2: rows 3 to 5
+   (still empty) switch to DILR too.
+2. Pick a DILR topic: a "Lost" box appears with 1 to 6. Choose 3. The count at the bottom reads
+   "3 questions logged". Pick a QA topic or a VA topic (jumble, summary, vocab): Lost shows 1 and
+   can't be changed. Each RC topic gets the box too.
+3. Save. The report counts 3 for that set: in the total, the section table and the top topics.
+4. Under the rows, click "Tell us" next to "Can't find your topic?". Pick a section, type a topic,
+   Send. It thanks you. As an admin, admin Feedback has it under "Missing mock topics".
+
+- [ ] Pass
+

@@ -180,3 +180,75 @@ test("your posts are in your data export", { skip }, async () => {
   // ben's report went when the admin restored that post
   assert.ok(Array.isArray(res.body.reportsMade));
 });
+
+// R1: a thread for each Weekly Sprint, and the list of every thread.
+// Two made-up Sprints: one still open (now inside its window), one closed.
+const SPR = { open: null, closed: null };
+const sprintDay = (y) => `${y}-${String(1 + crypto.randomInt(12)).padStart(2, "0")}-${String(1 + crypto.randomInt(28)).padStart(2, "0")}`;
+async function makeSprint(date, opensAgoH, closesInH) {
+  const items = Array.from({ length: 12 }, (_, i) => ({ section: ["qa", "dilr", "varc"][i % 3], skillId: "qa-squares" }));
+  const r = await query(
+    `INSERT INTO sprints (sprint_date, opens_at, closes_at, items_json)
+     VALUES ($1::date, NOW() - ($2 || ' hours')::interval, NOW() + ($3 || ' hours')::interval, $4) RETURNING id`,
+    [date, String(opensAgoH), String(closesInH), JSON.stringify(items)]
+  );
+  return { id: r.rows[0].id, date };
+}
+const sprintThread = (who, date) => api.get(`/api/discuss/sprint/${date}`, who ? as(who) : {});
+
+test("Sprint threads: shut while it's open unless you've handed in, open to all after", { skip }, async () => {
+  // a fresh user for the posts here: the earlier tests use up chen's ten an hour
+  await makeUser("eve");
+  SPR.open = await makeSprint(sprintDay(2003), 2, 10);
+  SPR.closed = await makeSprint(sprintDay(2004), 30, -6);
+  try {
+    // while it's open: asha hasn't entered, ben is mid-way, eve has handed in
+    let r = await sprintThread("asha", SPR.open.date);
+    assert.equal(r.status, 403);
+    assert.equal(r.body.reason, "unfinished");
+    await query("INSERT INTO sprint_entries (sprint_id, user_id, deadline_at) VALUES ($1, $2, NOW() + INTERVAL '10 minutes')", [SPR.open.id, users.ben.id]);
+    assert.equal((await sprintThread("ben", SPR.open.date)).status, 403);
+    await query("INSERT INTO sprint_entries (sprint_id, user_id, deadline_at, submitted_at) VALUES ($1, $2, NOW(), NOW())", [SPR.open.id, users.eve.id]);
+    r = await sprintThread("eve", SPR.open.date);
+    assert.equal(r.status, 200);
+    assert.equal(r.body.kind, "sprint");
+    assert.equal(r.body.items.length, 12);
+    assert.equal(r.body.sprintId, SPR.open.id);
+
+    // a post tagged with question 10, and a reply; a slot past 11 is refused
+    const p = await api.post(`/api/discuss/sprint/${SPR.open.date}`, { ...as("eve"), body: { body: "Q10 was a trap.", slot: 9 } });
+    assert.equal(p.status, 201);
+    assert.equal((await api.post(`/api/discuss/sprint/${SPR.open.date}`, { ...as("eve"), body: { body: "x", slot: 12 } })).status, 400);
+    // a reply can't cross into another thread
+    const daily = await post("asha", { body: "A post on the daily." });
+    const cross = await api.post(`/api/discuss/sprint/${SPR.open.date}`, { ...as("eve"), body: { body: "Wrong place", parentId: daily.body.id } });
+    assert.equal(cross.status, 404);
+    // guests: the count only
+    assert.equal((await sprintThread(null, SPR.open.date)).status, 401);
+    const count = await api.get(`/api/discuss/sprint/${SPR.open.date}/count`);
+    assert.equal(count.status, 200);
+    assert.equal(count.body.count, 1);
+    assert.equal(count.body.open, false);
+
+    // once it's closed, anyone signed in can read it
+    assert.equal((await sprintThread("dev", SPR.closed.date)).status, 200);
+    // a day with no Sprint
+    assert.equal((await sprintThread("dev", "2001-01-01")).status, 404);
+
+    // the list of threads shows both Sprints, with the lock for this person
+    const hub = await api.get("/api/discuss", as("asha"));
+    assert.equal(hub.status, 200);
+    const o = hub.body.sprints.find((s) => s.id === SPR.open.id);
+    const c = hub.body.sprints.find((s) => s.id === SPR.closed.id);
+    // the made-up Sprints are years back, so they may fall off a long list
+    if (o) assert.equal(o.lock, "unfinished");
+    if (c) assert.equal(c.lock, null);
+    assert.ok(Array.isArray(hub.body.days));
+    const guestHub = await api.get("/api/discuss");
+    assert.equal(guestHub.status, 200);
+    assert.equal(guestHub.body.loggedIn, false);
+    assert.ok(guestHub.body.days.every((d) => d.lock === "login"));
+  } finally {
+    await query("DELETE FROM sprints WHERE id = ANY($1::int[])", [[SPR.open?.id, SPR.closed?.id].filter(Boolean)]);
+  }
+});

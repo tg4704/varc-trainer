@@ -6,16 +6,18 @@
 //             a way to reach them if they want a reply
 //   comeback  the one-time "What would make you come back tomorrow?" after
 //             the third drill: words only, once per person
+//   topic     "Can't find your topic?" on the Mock Doctor form: the section
+//             and the topic someone couldn't find, words only
 // Problem reports are about one question someone answered, named by its rep.
 
-const KINDS = ["general", "comeback"];
+const KINDS = ["general", "comeback", "topic"];
 const FLAG_REASONS = {
   wrong: "The answer key is wrong",
   confusing: "The question is confusing",
   typo: "A typo or it looks broken",
   other: "Something else",
 };
-const LIMITS = { body: 2000, comeback: 500, note: 1000, contact: 120, route: 200 };
+const LIMITS = { body: 2000, comeback: 500, topic: 300, note: 1000, contact: 120, route: 200 };
 
 // Control characters out (newlines and tabs stay), ends trimmed.
 const strip = (s) =>
@@ -51,6 +53,12 @@ function cleanFeedback(raw = {}, isSkill = () => false) {
     if (!body) return { error: "Write a few words first" };
     if (body.length > LIMITS.comeback) return { error: `Keep it under ${LIMITS.comeback} characters` };
     return { value: { kind, route, skillId, rating: null, body, contact: null } };
+  }
+
+  if (kind === "topic") {
+    if (!body) return { error: "Say which topic you couldn't find" };
+    if (body.length > LIMITS.topic) return { error: `Keep it under ${LIMITS.topic} characters` };
+    return { value: { kind, route, skillId: null, rating: null, body, contact: null } };
   }
 
   let rating = null;
