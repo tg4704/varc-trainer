@@ -250,8 +250,10 @@ function Standing({ skill, stats, rule, start }) {
           ? levelled
             ? "Everyone starts at level 1. Read level 1 first, then try a round."
             : "Read the method, then try a round."
-          : top
-            ? "You've reached the top level. Rounds here keep your speed up."
+          : stats.fresh
+            ? stats.fresh.state === "rusty"
+              ? "It's gone rusty: no check in a week. A round with 4 of 5 right inside par brings it back."
+              : `${stats.sharpAt ? "Sharp. " : top ? "You've reached the top level. " : "Mastered. "}It stays fresh for 7 days after each check${stats.fresh.state === "due" ? `, and goes rusty in ${stats.fresh.rustyIn === 1 ? "a day" : `${stats.fresh.rustyIn} days`}` : ""}.${stats.sharpAt ? "" : " Get 9 of 10 right at 70% of par to earn Sharp."}`
             : levelled
               ? `Move up with ${rule.need} of your last ${rule.window} right and a median under ${fmtPar(stats.par)}. You have ${right}.`
               : `Get ${rule.need} of your last ${rule.window} right, with a median under ${fmtPar(stats.par)}, to master it.`}

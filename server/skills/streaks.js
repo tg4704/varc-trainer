@@ -1,7 +1,8 @@
 // Streaks, freezes and repairs (MVP_PLAN.md §3.7, §3.8).
 //
 // A streak is never stored. It's worked out from three kinds of day:
-//   done      the Daily Three was finished that IST day (daily_completions)
+//   done      the Daily Three was finished that IST day (daily_completions),
+//             or a Keep sharp check was passed (sharp_checks, sharpness.js)
 //   frozen    a missed day covered by a streak freeze (streak_events)
 //   repaired  a missed day bought back with points (streak_events)
 // Done days add one to the streak. Frozen and repaired days keep it going
@@ -26,8 +27,9 @@ const MILESTONES = [
 // ── Reading an owner's days ─────────────────────────────────────────────
 async function loadDays(owner, q = db) {
   const w = ownerWhere(owner);
-  const [done, events, bought] = await Promise.all([
+  const [done, checks, events, bought] = await Promise.all([
     q.all(`SELECT date FROM daily_completions WHERE ${w.sql}`, [w.param]),
+    q.all(`SELECT DISTINCT date FROM sharp_checks WHERE ${w.sql}`, [w.param]),
     q.all(`SELECT date, kind FROM streak_events WHERE ${w.sql}`, [w.param]),
     q.all(
       `SELECT (created_at AT TIME ZONE 'Asia/Kolkata')::date AS d FROM points_ledger
@@ -36,7 +38,7 @@ async function loadDays(owner, q = db) {
     ),
   ]);
   const days = {
-    done: new Set(done.map((r) => toDate(r.date))),
+    done: new Set([...done, ...checks].map((r) => toDate(r.date))),
     frozen: new Set(events.filter((r) => r.kind === "freeze_used").map((r) => toDate(r.date))),
     repaired: new Set(events.filter((r) => r.kind === "repair").map((r) => toDate(r.date))),
   };

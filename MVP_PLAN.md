@@ -1698,4 +1698,14 @@ Ticked as they land.
 12. [x] **Squares working** matches the par: up to 30 by heart (with a step from 10², 15², 20², 25²
     or 30² to rebuild one), and past 30 the fastest route for the last digit (35² = 3×4|25,
     41² = 1600 + 40 + 41, 36² = 1225 + 35 + 36, 47² = 22|09).
+13. [x] **Keep sharp** (your "do all A, B, C", 16 Dec). Exam-ready isn't the end:
+    - A: a skill at the top goes on the Keep sharp list 5 days after its last check and turns
+      Rusty at 7 (stamp on its card, a Rusty status on Progress). A check is one round at the top
+      level with 4 of 5 right inside par; it resets the clock and pays 5 points.
+    - B: the Today panel lists the 3 most urgent skills with a Check button. A check on a due or
+      rusty skill counts as that day's streak day, the same as finishing the Daily Three.
+    - C: Sharp, past exam-ready: 9 of the last 10 right at the top level with a median at 70% of
+      par or under. A stamp and 10 points, once per skill.
+14. [x] **Mental Gym working vs par:** cubes of 11 to 20 and the base triplets are recall now,
+    with a quick rebuild if one slips (the expansions took longer than the par).
 

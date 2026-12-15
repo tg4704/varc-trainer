@@ -20,6 +20,8 @@ test("status: new, building, solid and ready", () => {
   assert.equal(statusOf(bank, st({ reps: 9, last10: seven.slice(0, 9), state: "progress" })), "building", "needs 10 answers");
   assert.equal(statusOf(bank, st({ reps: 10, last10: [1, 1, 1, 0, 1, 1, 0, 0, 0, 1], state: "progress" })), "building");
   assert.equal(statusOf(bank, st({ reps: 15, state: "mastered" })), "ready");
+  assert.equal(statusOf(bank, st({ reps: 15, state: "mastered", fresh: { state: "due" } })), "ready");
+  assert.equal(statusOf(levelled, st({ reps: 90, unlocked: 5, state: "mastered", fresh: { state: "rusty" } })), "rusty");
 });
 
 test("leaks: weakest first, weighted by section, mastered and barely tried left out", () => {

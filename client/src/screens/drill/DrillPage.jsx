@@ -82,6 +82,8 @@ function Round({ info, section, guest }) {
   const [levelUp, setLevelUp] = useState(null);
   const [hidden, setHidden] = useState(null); // token of the question whose set has been read and hidden
   const levelUpRef = useRef(null);
+  const keptRef = useRef(null); // a Keep sharp check passed this round
+  const sharpRef = useRef(false); // the Sharp mark earned this round
   const started = useRef(false);
 
   const shownAt = useRef(0);
@@ -178,6 +180,8 @@ function Round({ info, section, guest }) {
       guest,
       gated,
       levelUp: levelUpRef.current,
+      kept: keptRef.current,
+      sharp: sharpRef.current,
       answers: answers.current,
     });
     navigate(`/drill/${skill.id}/result`);
@@ -206,6 +210,8 @@ function Round({ info, section, guest }) {
         explanation: r.explanation,
       });
       if (guest) track("guest_rep", { skill: skill.id, context: "practice" });
+      if (r.kept) keptRef.current = r.kept;
+      if (r.sharp) sharpRef.current = true;
       if (r.levelUp) {
         track("level_up", { skill: skill.id, to: r.levelUp.to });
         setLevel(r.levelUp.to);

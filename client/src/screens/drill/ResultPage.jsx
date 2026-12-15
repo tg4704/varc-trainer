@@ -95,7 +95,11 @@ function Result({ skillId }) {
   const levelled = data?.skill?.kind === "levelled";
   const outOfReps = guest && (round.gated || (data?.guest && data.guest.left <= 0));
   const more = data ? (guest && data.guest ? Math.min(data.drillSize, data.guest.left) : data.drillSize) : null;
-  const stamp = round.levelUp ? (
+  const stamp = round.sharp ? (
+    <Stamp tone="pen" fresh>Sharp</Stamp>
+  ) : round.kept ? (
+    <Stamp tone="green" fresh small={round.kept.was === "rusty" ? "no longer rusty" : "for another week"}>Checked</Stamp>
+  ) : round.levelUp ? (
     <Stamp tone="green" fresh>Level {round.levelUp.to}</Stamp>
   ) : med <= par * 1000 && right > answers.length / 2 ? (
     <Stamp tone="green" fresh>Under par</Stamp>
@@ -173,7 +177,7 @@ function Result({ skillId }) {
             })}
           </ol>
 
-          {stats && <Progress levelled={levelled} stats={stats} rule={data.rule} levelUp={round.levelUp} />}
+          {stats && <Progress levelled={levelled} stats={stats} rule={data.rule} levelUp={round.levelUp} kept={round.kept} sharp={round.sharp} />}
 
           <div className="p-rtb">
             <div><span className="p-tl">Median time</span><span className="p-tv">{fmtTime(med)}</span></div>
@@ -211,7 +215,21 @@ function Result({ skillId }) {
 
 // Where the skill stands after this round: the last 10 at the level being
 // worked on, and what it takes to move up (or to master a bank skill).
-function Progress({ levelled, stats, rule, levelUp }) {
+// What a skill at the top needs next: a check if it's due or rusty, then
+// the Sharp mark (server/skills/sharpness.js).
+const sharpPace = (par) => (par * 0.7 >= 10 ? Math.floor(par * 0.7) : Math.round(par * 7) / 10);
+function keepLine(stats, kept, sharp) {
+  const parts = [];
+  if (sharp) parts.push("You earned Sharp: 9 of 10 right at 70% of par or faster.");
+  if (kept) parts.push(`${kept.was === "rusty" ? "That round brought it back from rusty" : "That round was its check"}, and it counts towards today's streak.`);
+  else if (stats.fresh?.state === "rusty") parts.push("It's rusty. A round with 4 of 5 right inside par brings it back.");
+  else if (stats.fresh?.state === "due") parts.push(`It goes rusty in ${stats.fresh.rustyIn === 1 ? "a day" : `${stats.fresh.rustyIn} days`} unless you check it.`);
+  else parts.push("It stays fresh for a week. After that it needs a quick check.");
+  if (!stats.sharpAt && !sharp) parts.push(`Get 9 of 10 right in ${fmtPar(sharpPace(stats.par))} or less each to earn Sharp.`);
+  return parts.join(" ");
+}
+
+function Progress({ levelled, stats, rule, levelUp, kept, sharp }) {
   const onWindow = stats.last10.filter((x) => x === 1).length;
   if (levelled) {
     const top = stats.unlocked >= 5;
@@ -222,7 +240,7 @@ function Progress({ levelled, stats, rule, levelUp }) {
         <p>
           {levelUp && `You moved up to level ${levelUp.to} this round. `}
           {top
-            ? "This is the last level. Rounds here keep your speed up."
+            ? `This is the last level. ${keepLine(stats, kept, sharp)}`
             : `You need ${rule.need} of your last ${rule.window} right at level ${stats.unlocked}, with a median under ${fmtPar(stats.par)}. You're on ${onWindow}.`}
         </p>
       </div>
@@ -234,7 +252,7 @@ function Progress({ levelled, stats, rule, levelUp }) {
       <TenBoxes last={stats.last10} />
       <p>
         {stats.masteredAt
-          ? "You've mastered this one. Come back to it now and then so it stays quick."
+          ? `You've mastered this one. ${keepLine(stats, kept, sharp)}`
           : `Get ${rule.need} of your last ${rule.window} right to master it.`}
         {stats.bank && ` You've got ${stats.bank.right} of its ${stats.bank.total} questions right so far.`}
       </p>

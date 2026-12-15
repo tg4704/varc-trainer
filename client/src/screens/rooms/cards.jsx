@@ -19,6 +19,21 @@ export const startPath = (s) => (s.method ? `/practice/${s.id}` : `/drill/${s.id
 // The skill's name, as plain text: Start opens the skill page.
 const SkillName = ({ s }) => s.name;
 
+// A skill at the top (stats.fresh is set) goes rusty 7 days after its last
+// check; 5 good answers in one sitting bring it back. Sharp is the mark past
+// that (server/skills/sharpness.js).
+export const isRusty = (st) => st?.fresh?.state === "rusty";
+export function topLine(st, levelled) {
+  if (isRusty(st)) return levelled ? "Rusty. 5 good answers at level 5 bring it back" : "Rusty. 5 good answers bring it back";
+  if (st?.fresh?.state === "due") return st.fresh.rustyIn === 1 ? "Goes rusty tomorrow" : `Goes rusty in ${st.fresh.rustyIn} days`;
+  return null;
+}
+export function TopStamp({ st, tone }) {
+  if (isRusty(st)) return <Stamp tone="rust">Rusty</Stamp>;
+  if (st?.sharpAt) return <Stamp tone="pen">Sharp</Stamp>;
+  return <Stamp tone={tone}>Mastered</Stamp>;
+}
+
 export function TitleBlock({ s }) {
   const st = s.stats || {};
   const done = st.state === "mastered";
@@ -42,8 +57,8 @@ export function TitleBlock({ s }) {
       <div className="p-tb__foot">
         {done ? (
           <>
-            {action && <Button variant="line" size="sm" to={`/drill/${s.id}`}>Practise</Button>}
-            <p>{levelled ? "Level 5 reached" : st.masteredAt ? `Mastered on ${fmtDay(st.masteredAt)}` : "Mastered"}</p>
+            {action && <Button variant={isRusty(st) ? "ink" : "line"} size="sm" to={`/drill/${s.id}`}>{isRusty(st) ? "Check it" : "Practise"}</Button>}
+            <p>{topLine(st, levelled) || (levelled ? "Level 5 reached" : st.masteredAt ? `Mastered on ${fmtDay(st.masteredAt)}` : "Mastered")}</p>
           </>
         ) : action ? (
           <>
@@ -58,7 +73,7 @@ export function TitleBlock({ s }) {
           <p>{SOON}</p>
         )}
       </div>
-      {done && <Stamp tone="green">Mastered</Stamp>}
+      {done && <TopStamp st={st} tone="green" />}
     </article>
   );
 }
@@ -103,8 +118,9 @@ export function PuzzleCard({ s, n, of, here }) {
         <div className="p-pz__foot">
           {state === "done" ? (
             <>
-              <span className="p-pz__stat">{stat}</span>
-              <Stamp>Mastered</Stamp>
+              {isRusty(st) && st.playable && <Button variant="ink" size="sm" to={`/drill/${s.id}`}>Check it</Button>}
+              <span className="p-pz__stat">{topLine(st, !s.noLevels) || stat}</span>
+              <TopStamp st={st} />
             </>
           ) : st.playable ? (
             <>
@@ -132,12 +148,13 @@ export function CatalogueCard({ s }) {
       <div className="p-cc__stamps" aria-label="Days practised">
         {practised ? days.map((d) => <span key={d} className="p-dstamp">{fmtDay(d)}</span>) : <span className="p-cc__none">{st.playable ? "Not practised yet" : SOON}</span>}
       </div>
+      {topLine(st, false) && <p className="p-cc__rust">{topLine(st, false)}</p>}
       {st.playable && (
         <Button variant={practised ? "ink" : "line"} size="sm" className="p-cc__go" to={practised ? `/drill/${s.id}` : startPath(s)}>
-          {practised ? "Practise" : "Start"}
+          {isRusty(st) ? "Check it" : practised ? "Practise" : "Start"}
         </Button>
       )}
-      {st.state === "mastered" && <Stamp tone="violet">Mastered</Stamp>}
+      {st.state === "mastered" && <TopStamp st={st} tone="violet" />}
       <span className="p-cc__hole" aria-hidden="true" />
     </article>
   );

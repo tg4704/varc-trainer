@@ -369,6 +369,36 @@ async function createRevampTables(db) {
   await db.exec("ALTER TABLE items ADD COLUMN IF NOT EXISTS turned_off_by INTEGER REFERENCES users(id) ON DELETE SET NULL");
   // Admin, then Items counts the answers to each bank question
   await db.exec("CREATE INDEX IF NOT EXISTS idx_reps_item ON reps(item_id) WHERE item_id IS NOT NULL");
+
+  // Keeping exam-ready skills exam-ready (skills/sharpness.js). fresh_at is
+  // when a top-level skill was last checked; sharp_at when it earned Sharp.
+  await db.exec("ALTER TABLE user_skills ADD COLUMN IF NOT EXISTS fresh_at TIMESTAMPTZ");
+  await db.exec("ALTER TABLE user_skills ADD COLUMN IF NOT EXISTS sharp_at TIMESTAMPTZ");
+  // skills already at the top before this existed: checked when last practised
+  await db.exec(`
+    UPDATE user_skills us SET fresh_at = COALESCE(
+      (SELECT MAX(r.created_at) FROM reps r
+        WHERE r.skill_id = us.skill_id AND r.context = 'practice'
+          AND (r.user_id = us.user_id OR r.guest_id = us.guest_id)),
+      us.mastered_at, us.updated_at)
+    WHERE us.fresh_at IS NULL AND (us.unlocked_level >= 5 OR us.mastered_at IS NOT NULL)
+  `);
+  // A passed check on a skill that was due or rusty. One row per skill per
+  // IST day; a day with one counts towards the streak like a finished daily.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS sharp_checks (
+      id BIGSERIAL PRIMARY KEY,
+      user_id INTEGER REFERENCES users(id) ON DELETE CASCADE,
+      guest_id UUID REFERENCES guests(id) ON DELETE CASCADE,
+      skill_id TEXT NOT NULL,
+      date DATE NOT NULL,
+      was TEXT NOT NULL CHECK (was IN ('due', 'rusty')),
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+    )
+  `);
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_sharp_checks_user ON sharp_checks(user_id, skill_id, date) WHERE user_id IS NOT NULL");
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_sharp_checks_guest ON sharp_checks(guest_id, skill_id, date) WHERE guest_id IS NOT NULL");
 }
 
 module.exports = { createRevampTables };

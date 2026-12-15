@@ -2121,3 +2121,18 @@ the discussion under each daily" (no "later").
 
 - [ ] Pass
 
+## Test 140: Keep sharp
+
+1. Get a skill to level 5 (or master a bank skill). Its card says Mastered. In the database, set
+   its `fresh_at` to 10 days ago and reload: the card says Rusty with a "Check it" button, and
+   Progress lists it as Rusty.
+2. Open Today: Keep sharp lists it as "Rusty, last checked 10 days ago". Set another top skill to
+   5 days ago: it shows "Goes rusty in 2 days" below the rusty one.
+3. Play a round of the rusty skill with at least 4 of 5 right inside par. The result stamps
+   "Checked", the card goes back to Mastered, and Today shows "Back from rusty today" with a
+   tick. Without the Daily Three done, the streak still counts today.
+4. Keep going at the top level with 9 of 10 right at 70% of par or less: the result stamps
+   Sharp, and the card says Sharp from then on.
+
+- [ ] Pass
+

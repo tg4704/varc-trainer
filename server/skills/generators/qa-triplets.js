@@ -1,7 +1,7 @@
 // qa-triplets: Pythagorean triplets (MVP_PLAN.md §4.1). Typed answers, and
 // yes/no for "right triangle or not?" at L4.
 //
-//   L1  base triplets: legs → hypotenuse (3-4-5 … 33-56-65)          par 4s
+//   L1  base triplets from memory: legs → hypotenuse (3-4-5 … 33-56-65)  par 4s
 //   L2  multiples: legs → hypotenuse (15-20-25, 10-24-26)            par 5s
 //   L3  missing leg from hypotenuse and a leg (41, 9 → 40)            par 6s
 //   L4  right triangle or not? (near misses like 6, 8, 11), and
@@ -34,14 +34,14 @@ const what = ({ sides, base, k }) => (k === 1 ? `${name(sides)} is a base triple
 function remember([a, b, c]) {
   if (a % 2 && c - b === 1) {
     return [
-      `${a}, ${b}, ${c} is a base triplet. For an odd leg a, the other two sides are (a² − 1)/2 and (a² + 1)/2: `,
+      `${a}, ${b}, ${c} is a base triplet to know by heart. If it slips, rebuild it: for an odd leg a, the other two sides are (a² − 1)/2 and (a² + 1)/2: `,
       `(${a * a} − 1)/2 = ${b} and (${a * a} + 1)/2 = ${c}`,
     ];
   }
   if (a % 2 === 0 && c - b === 2) {
     const m = a / 2;
     return [
-      `${a}, ${b}, ${c} is a base triplet. For an even leg 2m, the other two sides are m² − 1 and m² + 1. Here m = ${m}: `,
+      `${a}, ${b}, ${c} is a base triplet to know by heart. If it slips, rebuild it: for an even leg 2m, the other two sides are m² − 1 and m² + 1. Here m = ${m}: `,
       `${m * m} − 1 = ${b} and ${m * m} + 1 = ${c}`,
     ];
   }

@@ -50,7 +50,7 @@ async function pointsFor(owner) {
       practice: by.rep || 0,
       daily: by.daily || 0,
       streaks: by.streak || 0,
-      levels: (by.level_up || 0) + (by.mastered || 0),
+      levels: (by.level_up || 0) + (by.mastered || 0) + (by.sharp || 0) + (by.keep_sharp || 0),
       sprints: by.sprint || 0,
       mocks: by.mock || 0,
     },

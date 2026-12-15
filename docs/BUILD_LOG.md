@@ -799,3 +799,41 @@ tens × next|25; 1 or 9 → a step from the round number; 4 or 6 → a step from
 from 50 (to 75) or 100, as a|b with a carry. The skill page card (`techniques.js`) and its tests
 match. Unit 500, API 84 (9 skipped), e2e 3.
 
+#### Keep sharp: rust, a daily check list, and Sharp (your A, B and C)
+
+Your point: once a skill is exam-ready, nothing brings a student back to it. Now:
+
+- **Rules** in `server/skills/sharpness.js` (unit tested): fresh under 5 days since the last
+  check, due on days 5 and 6, rusty from day 7. A check is the last 5 practice answers at the
+  top level, all within 24 hours, 4 right, median inside par. Sharp is the last 10 there with
+  9 right and a median at 70% of par or under.
+- **Data:** `user_skills.fresh_at` and `sharp_at`; existing top skills were given their last
+  practice date. `sharp_checks` keeps one row per skill per IST day for checks on due or rusty
+  skills. Guest merge, data export and account reset all cover them.
+- **Drill:** `afterRep` in `routes/drill.js` runs `keepUp` on answers at the top level: a
+  passing check moves `fresh_at`, and on a due or rusty skill also records the check, pays 5
+  points and any streak milestone. Sharp pays 10 points once. The answer says `kept` and `sharp`.
+- **Streak:** `streaks.loadDays` counts a day with a check as done, the same as a Daily Three.
+  The Today panel says so when the set isn't finished.
+- **Screens:**
+  - The Today panel has a Keep sharp block with the most urgent 3, Check buttons and today's
+    checks (`/api/me/summary` → `keepSharp`).
+  - Cards show Rusty (with "Check it"), Sharp or Mastered.
+  - The skill page and the round result say what the skill needs next.
+  - The result stamps "Checked" or "Sharp".
+  - Progress has a Rusty status, and these points are under "Levels, mastery and Keep sharp".
+- Tests: `tests/api/keepSharp.test.js` (rusty on the list, 5 good answers restore it and count
+  for the streak, 10 fast ones earn Sharp once, two wrong answers don't count). Manual test 140.
+
+#### Mental Gym working against par
+
+Every Mental Gym skill's working was read against its par, as with squares. Cubes of 11 to 20
+were taught as (10 + x)³ and (20 − x)³ expansions, too slow for 5 and 6 seconds: now recall, with
+"square × 10 plus square × units digit" to rebuild one. Base triplets say to know them by heart
+before the formula. The rest fit.
+
+Unit 506, API 88 (9 skipped), e2e 3, client build fine.
+
+The DILR clue rework (your note about grids and arrangements being fill-in-the-table) runs in its
+own session and will be logged here when it lands.
+

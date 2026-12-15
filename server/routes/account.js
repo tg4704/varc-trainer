@@ -10,7 +10,7 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems, feedbackRows, flagRows] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems, feedbackRows, flagRows, sharpChecks] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
                 tier, daily_goal, hide_from_leaderboards, created_at
@@ -38,7 +38,7 @@ router.get("/export", authenticate, async (req, res, next) => {
          FROM reps WHERE user_id = $1 ORDER BY id`,
         [userId]
       ),
-      db.all("SELECT skill_id, level, unlocked_level, mastered_at, updated_at FROM user_skills WHERE user_id = $1 ORDER BY skill_id", [userId]),
+      db.all("SELECT skill_id, level, unlocked_level, mastered_at, fresh_at, sharp_at, updated_at FROM user_skills WHERE user_id = $1 ORDER BY skill_id", [userId]),
       db.all("SELECT * FROM points_ledger WHERE user_id = $1 ORDER BY id", [userId]),
       db.all("SELECT date, slot, rep_id, is_correct, time_ms, created_at FROM daily_answers WHERE user_id = $1 ORDER BY date, slot", [userId]),
       db.all("SELECT * FROM daily_completions WHERE user_id = $1 ORDER BY date", [userId]),
@@ -67,6 +67,7 @@ router.get("/export", authenticate, async (req, res, next) => {
         "SELECT rep_id, skill_id, reason, note, status, resolution, created_at FROM item_flags WHERE user_id = $1 ORDER BY id",
         [userId]
       ),
+      db.all("SELECT skill_id, date::text AS date, was, created_at FROM sharp_checks WHERE user_id = $1 ORDER BY id", [userId]),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -91,6 +92,7 @@ router.get("/export", authenticate, async (req, res, next) => {
       mocks: mockLogs.map((m) => ({ ...m, lostQuestions: mockItems.filter((i) => i.mock_log_id === m.id) })),
       feedbackSent: feedbackRows,
       problemsReported: flagRows,
+      keepSharpChecks: sharpChecks,
     });
   } catch (e) { next(e); }
 });
@@ -133,6 +135,7 @@ router.delete("/reset", authenticate, async (req, res, next) => {
       // the skill gym (revamp): answers, levels and points
       await client.query("DELETE FROM points_ledger WHERE user_id = $1", [userId]);
       await client.query("DELETE FROM user_skills WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM sharp_checks WHERE user_id = $1", [userId]);
       await client.query("DELETE FROM reps WHERE user_id = $1", [userId]);
     });
 

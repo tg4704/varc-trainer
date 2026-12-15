@@ -506,6 +506,7 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
     const run = streak === 1 ? "Your streak starts today." : `That's ${streak} days in a row.`;
     msg = `All three done. ${run}`;
   } else if (n === 0) msg = streak ? `Do them in any order. Finish all three to make it ${streak + 1} days in a row.` : "Do them in any order. Your streak goes up when all three are done.";
+  else if (s?.todayDone) msg = `${n} of 3 done. A Keep sharp check already counts for today's streak, and the set is still here.`;
   else msg = `${n} of 3 done. Finish ${left.join(" and ")} today ${streak ? `to make it ${streak + 1} days in a row.` : "to start a streak."}`;
 
   // the week strip: real days once the summary's in, blank till then
@@ -564,6 +565,7 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
             </li>
           ))}
         </ol>
+        <KeepSharp keep={summary?.keepSharp} />
         <Bank viewer={viewer} summary={summary} keepFocus={keepFocus} />
         <div className="p-leaf__links">
           <Button size="sm" variant="line" to="/daily/today">Today's results</Button>
@@ -574,6 +576,53 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
   );
 }
 
+
+// Keep sharp (server/skills/sharpness.js): skills at the top go rusty 7
+// days after their last check. The most urgent three, then today's checks.
+function KeepSharp({ keep }) {
+  if (!keep || !keep.atTop) return null;
+  const { due, checkedToday, dueCount } = keep;
+  const line = (d) =>
+    d.state === "rusty"
+      ? d.days == null ? "Rusty" : `Rusty, last checked ${d.days} days ago`
+      : d.rustyIn === 1 ? "Goes rusty tomorrow" : `Goes rusty in ${d.rustyIn} days`;
+  return (
+    <section className="p-keep" aria-labelledby="keep-h">
+      <h3 className="p-keep__h" id="keep-h">Keep sharp</h3>
+      {due.length || checkedToday.length ? (
+        <ul className="p-leaf__rows">
+          {due.map((d) => (
+            <li key={d.id} className="p-lrow">
+              <span className={cx("p-lrow__sw", PAPER[d.section], `p-sw--${d.section}`)} aria-hidden="true">{SECTION_LABEL[d.section]}</span>
+              <span className="p-lrow__txt">
+                <span className="p-lrow__skill">{d.name}</span>
+                <span className={cx("p-lrow__est", d.state === "rusty" && "is-rust")}>{line(d)}</span>
+              </span>
+              <Button size="sm" variant={d.state === "rusty" ? "ink" : "line"} to={`/drill/${d.id}`}>Check</Button>
+            </li>
+          ))}
+          {checkedToday.map((d) => (
+            <li key={`c-${d.id}`} className="p-lrow">
+              <span className={cx("p-lrow__sw", PAPER[d.section], `p-sw--${d.section}`)} aria-hidden="true">{SECTION_LABEL[d.section]}</span>
+              <span className="p-lrow__txt">
+                <span className="p-lrow__skill">{d.name}</span>
+                <span className="p-lrow__est">{d.was === "rusty" ? "Back from rusty today" : "Checked today"}</span>
+              </span>
+              <span className="p-lrow__done"><Tick label="Checked" /></span>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+      <p className="p-keep__note">
+        {due.length || checkedToday.length
+          ? `${dueCount > due.length ? `${dueCount - due.length} more after these. ` : ""}A check is one round with 4 of 5 right inside par. It counts towards your streak.`
+          : keep.atTop === 1
+            ? "Your exam-ready skill is fresh. It goes on this list 5 days after its last check."
+            : `All ${keep.atTop} of your exam-ready skills are fresh. Each goes on this list 5 days after its last check.`}
+      </p>
+    </section>
+  );
+}
 
 const WEEK_TITLE = {
   done: "Done",

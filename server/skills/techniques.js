@@ -26,11 +26,11 @@ const CARDS = {
   },
 
   "qa-cubes": {
-    intro: "Learn the cubes of 1 to 10 cold. The bigger cubes build on them, and a cube's last digit tells you its root's last digit.",
+    intro: "Learn the cubes of 1 to 20 by heart. A cube's last digit tells you its root's last digit, and the cubes of 1 to 9 place the tens.",
     levels: [
       { title: "2 to 10", how: "Square it, then multiply once more.", ex: ["cu:7"] },
-      { title: "11 to 15", how: "Write it as 10 + x. The cube is 1000 + 300x + 30x² + x³.", ex: ["cu:13"] },
-      { title: "16 to 20", how: "Write it as 20 − x. The cube is 8000 − 1200x + 60x² − x³. For 16, use 16 = 2⁴.", ex: ["cu:18"] },
+      { title: "11 to 15", how: "Learn these by heart: in the exam they should be recall. If one slips, take the square times ten plus the square times the units digit: 13³ = 1690 + 507 = 2197.", ex: ["cu:13"] },
+      { title: "16 to 20", how: "By heart as well, rebuilt the same way if needed: 18³ = 3240 + 2592 = 5832. For 16, use 16 = 2⁴, and 20³ is 8000.", ex: ["cu:18"] },
       { title: "Cube roots up to 8000", how: "The cube's last digit gives the root's: 2 and 8 swap, 3 and 7 swap, the rest stay. Drop the last three digits and see which two cubes the rest sits between: that's the tens.", ex: ["cr:4913"] },
       { title: "Roots of 4 to 6 digits", how: "The same two steps with a bigger front part. Knowing 1³ to 9³ lets you place 493 between 343 and 512.", ex: ["cr:493039"] },
     ],
@@ -127,7 +127,7 @@ const CARDS = {
   "qa-triplets": {
     intro: "Learn the ten base triplets and spot their multiples. Right triangles on CAT are nearly always one of these, scaled up.",
     levels: [
-      { title: "Base triplets", how: "3, 4, 5; 5, 12, 13; 8, 15, 17; 7, 24, 25; 20, 21, 29; 9, 40, 41; 12, 35, 37; 11, 60, 61; 28, 45, 53; 33, 56, 65. For an odd leg a, the other two sides are (a² − 1)/2 and (a² + 1)/2.", ex: ["th:9:40"] },
+      { title: "Base triplets", how: "3, 4, 5; 5, 12, 13; 8, 15, 17; 7, 24, 25; 20, 21, 29; 9, 40, 41; 12, 35, 37; 11, 60, 61; 28, 45, 53; 33, 56, 65. Learn these by heart. To rebuild one with an odd leg a, the other two sides are (a² − 1)/2 and (a² + 1)/2.", ex: ["th:9:40"] },
       { title: "Multiples", how: "Divide out the common factor, find the base triplet, then scale back up.", ex: ["th:48:90"] },
       { title: "The missing leg", how: "Look for the base triplet first. If none fits, use hypotenuse² − leg² = (hypotenuse − leg)(hypotenuse + leg).", ex: ["tl:61:11"] },
       { title: "Right-angled or not", how: "Check whether the sides are a triplet or a multiple of one. Near misses like 6, 8, 11 are the trap. In a word problem the diagonal or the ladder is the hypotenuse.", ex: ["tr:7:24:26", "tgl:10:6"] },

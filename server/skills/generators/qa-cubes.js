@@ -2,8 +2,8 @@
 // Each item names the trick that gets it fast and shows the working.
 //
 //   L1  n³ for 2–10                                     par 4s
-//   L2  n³ for 11–15 via (10 + x)³                      par 5s
-//   L3  n³ for 16–20 via (20 − x)³                      par 6s
+//   L2  n³ for 11 to 15, from memory                    par 5s
+//   L3  n³ for 16 to 20, from memory                    par 6s
 //   L4  ∛ of perfect cubes up to 8000 (roots 2–19)      par 8s
 //   L5  ∛ of 4 to 6 digit perfect cubes (roots 21–99)   par 12s
 //
@@ -19,23 +19,18 @@ function small(n) {
   return ["Square it, then multiply once more: ", { hl: `${cb(n)} = ${n * n} × ${n} = ${n ** 3}` }];
 }
 
-// (10 + x)³ = 1000 + 300x + 30x² + x³
-function past10(n) {
-  const x = n - 10;
-  return [
-    `${n} is 10 + ${x}, and (10 + x)³ = 1000 + 300x + 30x² + x³, so `,
-    { hl: `${cb(n)} = 1000 + ${300 * x} + ${30 * x * x} + ${x ** 3} = ${n ** 3}` },
-  ];
-}
-
-// (20 − x)³ = 8000 − 1200x + 60x² − x³; 16 and 20 have shortcuts of their own
-function below20(n) {
+// 11 to 20: recall (Dec 2026, after review: expanding (10 + x)³ or (20 − x)³
+// took longer than the 5 and 6 second pars). The working says to learn them,
+// and shows how to rebuild one: its square times ten, plus its square times
+// the units digit. 16 and 20 have shortcuts of their own.
+function byHeart(n) {
   if (n === 20) return ["2³ = 8, then write three zeros: ", { hl: "20³ = 8000" }];
   if (n === 16) return ["16 is 2⁴, so ", { hl: "16³ = 2¹² = 4 × 1024 = 4096" }];
-  const x = 20 - n;
+  const u = n - 10;
+  const sq = n * n;
   return [
-    `${n} is 20 − ${x}, and (20 − x)³ = 8000 − 1200x + 60x² − x³, so `,
-    { hl: `${cb(n)} = 8000 − ${1200 * x} + ${60 * x * x} − ${x ** 3} = ${n ** 3}` },
+    `Learn the cubes up to 20 by heart, so this is recall. If one slips, take its square, ${sq}, times ${n}: that's ${sq} × 10 plus ${sq} × ${u}. `,
+    { hl: `${cb(n)} = ${sq * 10} + ${sq * u} = ${n ** 3}` },
   ];
 }
 
@@ -90,9 +85,9 @@ function generate(level, rng) {
     case 1:
       return cube(rng.int(2, 10), small);
     case 2:
-      return cube(rng.int(11, 15), past10);
+      return cube(rng.int(11, 15), byHeart);
     case 3:
-      return cube(rng.int(16, 20), below20);
+      return cube(rng.int(16, 20), byHeart);
     case 4:
       return rootItem(rng.chance(0.7) ? rng.int(11, 19) : rng.int(2, 9));
     default:

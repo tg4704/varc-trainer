@@ -7,6 +7,7 @@
 //   solid     levelled: level 3 unlocked; bank: 7 of the last 10 right
 //             (at least 10 answers)
 //   ready     exam-ready: level 5 unlocked, or the bank skill is mastered
+//   rusty     was exam-ready, but no check in 7 days (sharpness.js)
 //
 // "Biggest leaks" ranks the skills you've tried and not mastered by how
 // weak they are (wrong answers, and being slower than par), times the share
@@ -24,7 +25,7 @@ const mean = (xs) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : nu
 
 function statusOf(skill, st) {
   if (!st || !st.reps) return "new";
-  if (st.state === "mastered") return "ready";
+  if (st.state === "mastered") return st.fresh?.state === "rusty" ? "rusty" : "ready";
   if (skill.kind === "levelled") return (st.unlocked || 1) >= 3 ? "solid" : "building";
   const acc = st.last10.length >= 10 ? mean(st.last10) : null;
   return acc != null && acc >= 0.7 ? "solid" : "building";

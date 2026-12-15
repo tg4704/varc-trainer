@@ -26,6 +26,11 @@ const points = require("../skills/points");
 const badges = require("../skills/badges");
 const { guestUsage } = require("./skills");
 const funnel = require("../skills/funnel");
+const streaks = require("../skills/streaks");
+const sharpness = require("../skills/sharpness");
+
+const CHECK_POINTS = 5; // a Keep sharp check on a skill that was due or rusty
+const SHARP_POINTS = 10; // earning the Sharp mark (once per skill)
 
 const nextSchema = z.object({
   level: z.number().int().min(1).max(MAX_LEVEL).optional(),
@@ -187,6 +192,8 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       level: progress.level,
       levelUp: progress.levelUp,
       mastered: progress.mastered,
+      kept: progress.kept || null,
+      sharp: progress.sharp || false,
       points: earned,
       badges: newBadges,
     };
@@ -215,7 +222,11 @@ async function afterRep(owner, skill, repLevel) {
   const out = { level: skill.kind === "levelled" ? us.unlocked_level : null, levelUp: null, mastered: false, points: 0 };
 
   if (skill.kind === "levelled") {
-    if (repLevel !== us.unlocked_level || us.unlocked_level >= MAX_LEVEL) return out;
+    if (us.unlocked_level >= MAX_LEVEL) {
+      if (repLevel === MAX_LEVEL) await keepUp(owner, skill, us, MAX_LEVEL, out);
+      return out;
+    }
+    if (repLevel !== us.unlocked_level) return out;
     const recent = await db.all(
       `SELECT is_correct AS correct, time_ms AS "timeMs" FROM reps
        WHERE ${w.sql} AND skill_id = $2 AND level = $3 AND context = 'practice' ORDER BY id DESC LIMIT 10`,
@@ -225,7 +236,8 @@ async function afterRep(owner, skill, repLevel) {
     const to = repLevel + 1;
     // guarded so two answers landing together can't both level up
     const up = await db.run(
-      `UPDATE user_skills SET unlocked_level = $3, level = $3, updated_at = NOW()
+      `UPDATE user_skills SET unlocked_level = $3, level = $3, updated_at = NOW(),
+         fresh_at = CASE WHEN $3 >= ${MAX_LEVEL} THEN NOW() ELSE fresh_at END
        WHERE ${w.sql} AND skill_id = $2 AND unlocked_level = $4`,
       [w.param, skill.id, to, repLevel]
     );
@@ -237,7 +249,11 @@ async function afterRep(owner, skill, repLevel) {
     return out;
   }
 
-  if (us.mastered_at) return { ...out, mastered: true };
+  if (us.mastered_at) {
+    out.mastered = true;
+    await keepUp(owner, skill, us, null, out);
+    return out;
+  }
   const rule = skill.mastery || { window: 15, need: 12 };
   const recent = await db.all(
     `SELECT is_correct AS correct, time_ms AS "timeMs" FROM reps
@@ -246,7 +262,7 @@ async function afterRep(owner, skill, repLevel) {
   );
   if (!isMastered(recent, skill.par, rule)) return out;
   const m = await db.run(
-    `UPDATE user_skills SET mastered_at = NOW(), updated_at = NOW()
+    `UPDATE user_skills SET mastered_at = NOW(), fresh_at = NOW(), updated_at = NOW()
      WHERE ${w.sql} AND skill_id = $2 AND mastered_at IS NULL`,
     [w.param, skill.id]
   );
@@ -255,6 +271,58 @@ async function afterRep(owner, skill, repLevel) {
     out.points = await points.awardMastered(owner, skill.id);
   }
   return out;
+}
+
+// A practice answer on a skill already at the top (skills/sharpness.js):
+// five good answers in one sitting count as a check and reset its rust
+// clock; ten fast ones earn Sharp. level is 5 for levelled skills, null for
+// bank skills. Fills in out.kept, out.sharp and out.points.
+async function keepUp(owner, skill, us, level, out) {
+  const w = ownerWhere(owner, 1);
+  const recent = await db.all(
+    `SELECT is_correct AS correct, time_ms AS "timeMs", created_at AS at FROM reps
+     WHERE ${w.sql} AND skill_id = $2 AND context = 'practice' ${level ? "AND level = $3" : ""}
+     ORDER BY id DESC LIMIT ${sharpness.SHARP_SIZE}`,
+    level ? [w.param, skill.id, level] : [w.param, skill.id]
+  );
+  const par = parFor(skill, level);
+
+  if (sharpness.passesCheck(recent, par)) {
+    const before = sharpness.freshness(true, us.fresh_at);
+    // two answers landing together: only the first moves the date (and the
+    // check is one row per skill per day anyway)
+    const upd = await db.run(
+      `UPDATE user_skills SET fresh_at = NOW(), updated_at = NOW()
+       WHERE ${w.sql} AND skill_id = $2 AND (fresh_at IS NULL OR fresh_at < NOW() - INTERVAL '2 seconds')`,
+      [w.param, skill.id]
+    );
+    if (upd.rowCount && before.state !== "fresh") {
+      const [u, g] = ownerCols(owner);
+      const ins = await db.run(
+        `INSERT INTO sharp_checks (user_id, guest_id, skill_id, date, was)
+         VALUES ($1, $2, $3, (NOW() AT TIME ZONE 'Asia/Kolkata')::date, $4) ON CONFLICT DO NOTHING`,
+        [u, g, skill.id, before.state]
+      );
+      out.kept = { was: before.state };
+      if (ins.rowCount) {
+        out.points += await points.add(owner, CHECK_POINTS, "keep_sharp", skill.id);
+        const s = await streaks.summary(owner);
+        out.kept.streak = s.current;
+        out.points += await points.awardStreakMilestones(owner, s.current, s.runStart, streaks.MILESTONES);
+      }
+    }
+  }
+
+  if (!us.sharp_at && sharpness.isSharp(recent, par)) {
+    const upd = await db.run(
+      `UPDATE user_skills SET sharp_at = NOW(), updated_at = NOW() WHERE ${w.sql} AND skill_id = $2 AND sharp_at IS NULL`,
+      [w.param, skill.id]
+    );
+    if (upd.rowCount) {
+      out.sharp = true;
+      out.points += await points.add(owner, SHARP_POINTS, "sharp", skill.id);
+    }
+  }
 }
 
 // ── GET /api/drill/reveal?repIds=1,2,3 ───────────────────────────────────────

@@ -4,7 +4,7 @@
 //   skill levels   the higher level per skill wins
 //   points         ledger rows re-owned, so the balances add up
 //   daily answers  union by date and item (the account's own answer wins)
-//   streak days    union of completions and freeze/repair days; the streak
+//   streak days    union of completions, Keep sharp checks and freeze/repair days; the streak
 //                  is worked out from these, so it's simply recomputed
 //   badges         union, keeping the earliest date
 const db = require("../db");
@@ -19,12 +19,14 @@ async function mergeGuestIntoUser(guestId, userId) {
     const reps = await c.query("UPDATE reps SET user_id = $1, guest_id = NULL WHERE guest_id = $2", [userId, guestId]);
 
     const skills = await c.query(
-      `INSERT INTO user_skills (user_id, skill_id, level, unlocked_level, mastered_at, updated_at)
-       SELECT $1, skill_id, level, unlocked_level, mastered_at, NOW() FROM user_skills WHERE guest_id = $2
+      `INSERT INTO user_skills (user_id, skill_id, level, unlocked_level, mastered_at, fresh_at, sharp_at, updated_at)
+       SELECT $1, skill_id, level, unlocked_level, mastered_at, fresh_at, sharp_at, NOW() FROM user_skills WHERE guest_id = $2
        ON CONFLICT (user_id, skill_id) WHERE user_id IS NOT NULL DO UPDATE SET
          unlocked_level = GREATEST(user_skills.unlocked_level, EXCLUDED.unlocked_level),
          level = GREATEST(user_skills.unlocked_level, EXCLUDED.unlocked_level),
          mastered_at = LEAST(user_skills.mastered_at, EXCLUDED.mastered_at),
+         fresh_at = GREATEST(user_skills.fresh_at, EXCLUDED.fresh_at),
+         sharp_at = LEAST(user_skills.sharp_at, EXCLUDED.sharp_at),
          updated_at = NOW()`,
       [userId, guestId]
     );
@@ -67,6 +69,14 @@ async function mergeGuestIntoUser(guestId, userId) {
       [userId, guestId]
     );
     await c.query("DELETE FROM streak_events WHERE guest_id = $1", [guestId]);
+    // Keep sharp checks count as streak days too
+    await c.query(
+      `INSERT INTO sharp_checks (user_id, skill_id, date, was, created_at)
+       SELECT $1, skill_id, date, was, created_at FROM sharp_checks WHERE guest_id = $2
+       ON CONFLICT (user_id, skill_id, date) WHERE user_id IS NOT NULL DO NOTHING`,
+      [userId, guestId]
+    );
+    await c.query("DELETE FROM sharp_checks WHERE guest_id = $1", [guestId]);
     await c.query(
       `INSERT INTO user_badges (user_id, badge_id, earned_at)
        SELECT $1, badge_id, earned_at FROM user_badges WHERE guest_id = $2

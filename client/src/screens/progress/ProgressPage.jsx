@@ -16,11 +16,13 @@ const STATUS = {
   new: "Not started",
   building: "Building",
   solid: "Solid",
+  rusty: "Rusty",
   ready: "Exam-ready",
 };
 const STATUS_NOTE = {
   building: "tried, not solid yet",
   solid: "level 3, or 7 of your last 10 right",
+  rusty: "was exam-ready, no check in a week",
   ready: "level 5, or mastered",
 };
 
@@ -236,7 +238,7 @@ const DAY_MS = 864e5;
 const toUTC = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 const isoOf = (t) => new Date(t).toISOString().slice(0, 10);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const CAL_LABEL = { done: "Daily Three done", frozen: "Kept by a freeze", repaired: "Repaired with points" };
+const CAL_LABEL = { done: "Daily Three or a Keep sharp check done", frozen: "Kept by a freeze", repaired: "Repaired with points" };
 
 function Calendar({ today, days, streak }) {
   // on a narrow screen the grid scrolls; start at the recent end
@@ -320,7 +322,7 @@ function Points({ points }) {
     ["Practice", points.from.practice],
     ["Daily Three", points.from.daily],
     ["Streak milestones", points.from.streaks],
-    ["Levels and mastery", points.from.levels],
+    ["Levels, mastery and Keep sharp", points.from.levels],
     ["Weekly Sprints", points.from.sprints || 0],
     ["Mock Doctor", points.from.mocks || 0],
   ];

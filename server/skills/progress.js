@@ -5,6 +5,7 @@ const { ownerWhere } = require("../lib/owner");
 const { SKILLS, getSkill, generatorFor, parFor } = require("./registry");
 const { countItems } = require("./bank");
 const { MAX_LEVEL, median } = require("./levels");
+const { freshness } = require("./sharpness");
 
 const RECENT = 15; // enough for the widest mastery window
 
@@ -13,7 +14,7 @@ async function loadRows(owner, skillIds) {
   const only = skillIds ? "AND skill_id = ANY($2::text[])" : "";
   const params = skillIds ? [w.param, skillIds] : [w.param];
   const [levels, recent, totals, days] = await Promise.all([
-    db.all(`SELECT skill_id, level, unlocked_level, mastered_at FROM user_skills WHERE ${w.sql} ${only}`, params),
+    db.all(`SELECT skill_id, level, unlocked_level, mastered_at, fresh_at, sharp_at FROM user_skills WHERE ${w.sql} ${only}`, params),
     // newest first, the last 15 practice answers at each level of each skill
     // (daily and Sprint answers count in the totals, not towards levels)
     db.all(
@@ -71,6 +72,9 @@ function build(skill, rows, bankSizes) {
     lastAt: tot?.last_at || null,
     masteredAt: us?.mastered_at || null,
     state: !reps ? "new" : mastered ? "mastered" : "progress",
+    // at the top: fresh, due (on the Keep sharp list) or rusty; else null
+    fresh: freshness(mastered, us?.fresh_at),
+    sharpAt: us?.sharp_at || null,
     bank: levelled ? null : { right: tot?.items_right || 0, total: bankSize },
     days: rows.days.filter((r) => r.skill_id === skill.id).map((r) => isoDate(r.d)),
     par: parFor(skill, levelled ? unlocked : null),
