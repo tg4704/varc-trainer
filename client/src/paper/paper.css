@@ -1413,11 +1413,11 @@ button.p-puz__clue:focus-visible { outline: 2px solid var(--pen); outline-offset
 
 .p-prog__sec { margin-top: 52px; }
 .p-prog__totals { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 0; border: 1.3px solid var(--ink); border-radius: 14px; background: var(--paper-hi); box-shadow: 3px 3px 0 var(--ink); }
-.p-prog__fig { padding: 18px 20px; border-left: 1px dashed rgba(26, 33, 49, .3); }
+.p-prog__fig { padding: 20px 22px 18px; border-left: 1px dashed rgba(26, 33, 49, .3); }
 .p-prog__fig:first-child { border-left: 0; }
 .p-prog__fig dd { margin: 0; display: flex; flex-direction: column; }
-.p-prog__n { font-family: var(--n-f); font-weight: 800; font-stretch: var(--h-st); font-size: calc(46px * var(--h-s)); line-height: 1; color: var(--ink); font-variant-numeric: tabular-nums; }
-.p-prog__l { margin-top: 6px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+.p-prog__n { font-family: var(--n-f); font-weight: 800; font-size: clamp(56px, 7vw, 84px); line-height: .9; letter-spacing: -.01em; color: var(--ink); font-variant-numeric: tabular-nums; }
+.p-prog__l { margin-top: 8px; font-size: 15.5px; font-weight: 650; color: var(--ink); }
 .p-prog__s { margin-top: 2px; font-size: 13px; color: var(--ink-3); }
 
 .p-leaks { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
@@ -1469,13 +1469,15 @@ button.p-puz__clue:focus-visible { outline: 2px solid var(--pen); outline-offset
 .p-tile__line { font-size: 12.5px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
 
 .p-prog__two { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 40px; align-items: start; }
+.p-cal { --cal-c: 16px; }
+@media (min-width: 900px) { .p-cal { --cal-c: 25px; } }
 .p-cal__scroll { overflow-x: auto; padding-bottom: 4px; }
 .p-cal__grid { display: grid; grid-template-columns: 30px auto; grid-template-rows: 18px auto; width: max-content; }
-.p-cal__months { grid-column: 2; display: grid; grid-template-columns: repeat(26, 16px); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
-.p-cal__days { grid-row: 2; display: grid; grid-template-rows: repeat(7, 16px); font-size: 11px; color: var(--ink-3); line-height: 13px; }
-.p-cal__cols { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(26, 16px); }
-.p-cal__col { display: grid; grid-template-rows: repeat(7, 16px); }
-.p-cal__d { display: block; width: 13px; height: 13px; border-radius: 3px; background: rgba(26, 33, 49, .08); }
+.p-cal__months { grid-column: 2; display: grid; grid-template-columns: repeat(26, var(--cal-c)); font-size: 11.5px; color: var(--ink-3); white-space: nowrap; }
+.p-cal__days { grid-row: 2; display: grid; grid-template-rows: repeat(7, var(--cal-c)); font-size: 11px; color: var(--ink-3); line-height: calc(var(--cal-c) - 3px); }
+.p-cal__cols { grid-column: 2; grid-row: 2; display: grid; grid-template-columns: repeat(26, var(--cal-c)); }
+.p-cal__col { display: grid; grid-template-rows: repeat(7, var(--cal-c)); }
+.p-cal__d { display: block; width: calc(var(--cal-c) - 3px); height: calc(var(--cal-c) - 3px); border-radius: calc(var(--cal-c) / 5); background: rgba(26, 33, 49, .08); }
 .p-cal__d.is-done { background: #1F8A50; }
 .p-cal__d.is-frozen { background: #4F7BD3; }
 .p-cal__d.is-repaired { background: #B87A14; }
@@ -2101,4 +2103,43 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-ptsintro p { margin: 0 0 8px; font-size: 15px; line-height: 1.5; }
 .p-ptsintro .p-ptsintro__h { margin-bottom: 4px; font-weight: 750; font-size: 16.5px; }
 .p-dfin__use { color: var(--ink-2); }
+
+/* ── Progress, R0 item 10: badges with art, the folded skill map ── */
+.p-prog__headrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.p-prog__headrow .p-pg__h2 { margin: 0; }
+.p-brow { list-style: none; margin: 14px 0 0; padding: 4px 2px 10px; display: flex; gap: 18px; overflow-x: auto; scrollbar-width: thin; }
+.p-brow li { flex: none; width: 96px; display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.p-brow__name { font-size: 13px; font-weight: 650; line-height: 1.25; }
+.p-bart { display: block; flex: none; }
+.p-bart__disc { stroke: var(--ink); stroke-width: 2.6; }
+.p-bart__ring { fill: none; stroke: rgba(26, 33, 49, .35); stroke-width: 1.4; stroke-dasharray: 3 4; }
+.p-bart--hl .p-bart__disc { fill: var(--hl); }
+.p-bart--manila .p-bart__disc { fill: var(--manila); }
+.p-bart--stamp .p-bart__disc { fill: #E9A6A0; }
+.p-bart--pen .p-bart__disc { fill: #A9B8EA; }
+.p-bart--qa .p-bart__disc { fill: #9FCBB0; }
+.p-bart--dilr .p-bart__disc { fill: var(--manila); }
+.p-bart--varc .p-bart__disc { fill: #D9A9A2; }
+.p-bart.is-todo { filter: grayscale(1); opacity: .45; }
+.p-bart.is-todo .p-bart__disc { stroke-dasharray: 5 4; }
+.p-bgrid { list-style: none; margin: 18px 0 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+.p-bgrid__h { margin-top: 40px; }
+.p-bcard { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 18px 14px 16px; text-align: center; background: var(--paper-hi); border: 1.3px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 var(--ink); }
+.p-bcard.is-todo { background: transparent; border-style: dashed; border-color: rgba(26, 33, 49, .35); box-shadow: none; }
+.p-bcard .p-bart { margin-bottom: 6px; }
+.p-bcard__name { font-weight: 750; font-size: 15.5px; }
+.p-bcard__desc { font-size: 13.5px; color: var(--ink-2); line-height: 1.4; }
+.p-bcard__at { margin-top: 4px; font-size: 12.5px; color: var(--ink-3); }
+.p-bgrid__foot { margin-top: 32px; }
+.p-prog > .p-backbtn + .p-pg__head { margin-top: 22px; }
+.p-mapfold__sum { list-style: none; display: flex; align-items: center; gap: 14px; cursor: pointer; padding: 14px 18px; border: 1.3px solid var(--ink); border-radius: 14px; background: var(--paper-hi); box-shadow: 3px 3px 0 var(--ink); }
+.p-mapfold__sum::-webkit-details-marker { display: none; }
+.p-mapfold__sum .p-pg__h2 { margin: 0; }
+.p-mapfold__hint { color: var(--ink-3); font-size: 14px; }
+.p-mapfold__arrow { margin-left: auto; width: 12px; height: 12px; border-right: 2.4px solid var(--ink); border-bottom: 2.4px solid var(--ink); transform: rotate(45deg) translate(-3px, -3px); transition: transform .15s ease; }
+.p-mapfold[open] .p-mapfold__arrow { transform: rotate(-135deg) translate(-3px, -3px); }
+.p-mapfold[open] .p-mapfold__sum { margin-bottom: 18px; }
+.p-mapfold__sum:hover { background: #fff; }
+@media (max-width: 640px) { .p-mapfold__hint { display: none; } }
+@media (prefers-reduced-motion: reduce) { .p-mapfold__arrow { transition: none; } }
 

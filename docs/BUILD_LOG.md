@@ -572,3 +572,21 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
 - A quick look at how Duolingo does it: rewards and features come in through short notes
   between lessons, as they come up, rather than a tour up front. That's the pattern used here.
 - Manual test 127.
+
+#### R0, the Progress page (item 10)
+
+- New order, top to bottom: the four big numbers, the streak calendar, biggest leaks, badges,
+  points, then the skill map.
+- The big numbers (day streak, points, skills tried, badges) are larger, 56 to 84px depending
+  on the screen, in Big Shoulders Display, and fill their cells.
+- The streak calendar has its own row and bigger squares on wide screens. Its summary line now
+  reads "No streak running (your longest is 2 days). In the last 26 weeks you finished the Daily
+  Three on 2 days." instead of "longest 2. 2 Daily Threes".
+- Badges: one row of round stamps with a drawing for each kind (a pencil and tick for the first
+  answer, a calendar leaf for the first daily, a flame with the number for streaks, a compass for
+  Explorer, a bolt for the first Sprint, a rosette for Sprint top 10, a chart for Mock Doctor, a
+  star for skill masters, a ticked month for a perfect month). Newest first; the row scrolls
+  sideways. "See all 20" opens `/progress/badges`, which shows every badge earned (with the date)
+  and every one still to earn, in grey. `client/src/screens/progress/Badges.jsx`.
+- The skill map is folded behind a bar with an arrow; it opens in place.
+- Manual test 128.

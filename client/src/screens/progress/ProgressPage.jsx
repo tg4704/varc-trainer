@@ -10,6 +10,7 @@ import { useAuth } from "../../auth.jsx";
 import * as api from "../../api.js";
 import { PAPER } from "../habit.js";
 import { SECTION_LABEL, fmtDay, fmtPar, fmtTime } from "../data.js";
+import { BadgeRow, BadgesPage } from "./Badges.jsx";
 
 const STATUS = {
   new: "Not started",
@@ -22,6 +23,13 @@ const STATUS_NOTE = {
   solid: "level 3, or 7 of your last 10 right",
   ready: "level 5, or mastered",
 };
+
+// /progress/badges: every badge, with the same data as this page
+export function ProgressBadges() {
+  const { data, error } = useProgress();
+  if (error) return <div className="p-pg"><p className="p-pg__err" role="alert">Your badges didn't load. Reload the page to try again.</p></div>;
+  return <BadgesPage badges={data?.badges} />;
+}
 
 function useProgress() {
   const { user, loading } = useAuth();
@@ -67,13 +75,11 @@ export default function ProgressPage() {
       {data && (
         <>
           <Totals data={data} />
+          <Calendar today={data.today} days={data.calendar} streak={data.streak} />
           <Leaks leaks={data.leaks} />
+          <BadgeRow badges={data.badges} />
+          <Points points={data.points} />
           <SkillMap data={data} />
-          <div className="p-prog__two">
-            <Calendar today={data.today} days={data.calendar} streak={data.streak} />
-            <Points points={data.points} />
-          </div>
-          <Badges badges={data.badges} />
         </>
       )}
     </div>
@@ -166,8 +172,12 @@ function SkillMap({ data }) {
   const [only, setOnly] = useState("all");
   const counts = Object.fromEntries(Object.keys(STATUS).map((k) => [k, data.skills.filter((s) => s.stats.playable && s.status === k).length]));
   return (
-    <section className="p-prog__sec" aria-labelledby="map-h">
-      <h2 className="p-pg__h2" id="map-h">Skill map</h2>
+    <details className="p-prog__sec p-mapfold">
+      <summary className="p-mapfold__sum">
+        <span className="p-pg__h2" id="map-h">Skill map</span>
+        <span className="p-mapfold__hint">Every skill and where you stand on it</span>
+        <span className="p-mapfold__arrow" aria-hidden="true" />
+      </summary>
       <div className="p-prog__legend" role="group" aria-label="Show">
         <button className="p-chip" type="button" aria-pressed={only === "all"} onClick={() => setOnly("all")}>All</button>
         {Object.entries(STATUS).map(([k, label]) => (
@@ -217,7 +227,7 @@ function SkillMap({ data }) {
           );
         })}
       </div>
-    </section>
+    </details>
   );
 }
 
@@ -262,8 +272,9 @@ function Calendar({ today, days, streak }) {
     <section className="p-prog__sec p-cal" aria-labelledby="cal-h">
       <h2 className="p-pg__h2" id="cal-h">Streak</h2>
       <p className="p-pg__lede">
-        {streak.current ? `${streak.current} day${streak.current === 1 ? "" : "s"} running` : "No streak running"}, longest {streak.longest}.
-        {" "}{counts.done} Daily Three{counts.done === 1 ? "" : "s"} done in the last 26 weeks.
+        {streak.current ? `${streak.current} day${streak.current === 1 ? "" : "s"} running` : "No streak running"}
+        {` (your longest is ${streak.longest} day${streak.longest === 1 ? "" : "s"}).`}
+        {" "}In the last 26 weeks you finished the Daily Three on {counts.done} day{counts.done === 1 ? "" : "s"}.
       </p>
       <div className="p-cal__scroll" ref={scroller}>
         <div className="p-cal__grid" role="img" aria-label={`${counts.done} days done, ${counts.frozen} kept by a freeze and ${counts.repaired} repaired in the last 26 weeks`}>
@@ -342,41 +353,6 @@ function Points({ points }) {
           <div key={l}><dt>{l}</dt><dd>{n}</dd></div>
         ))}
       </dl>
-    </section>
-  );
-}
-
-// ── Badges ──────────────────────────────────────────────────────
-function Badges({ badges }) {
-  return (
-    <section className="p-prog__sec" aria-labelledby="badges-h">
-      <h2 className="p-pg__h2" id="badges-h">Badges</h2>
-      {badges.earned.length ? (
-        <ul className="p-badges">
-          {badges.earned.map((b) => (
-            <li key={b.id} className="p-badge">
-              <span className="p-badge__name">{b.name}</span>
-              <span className="p-badge__desc">{b.desc}</span>
-              <span className="p-badge__at">{fmtDay(b.earnedAt)}</span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="p-pg__empty">No badges yet. Your first comes with your first answer.</p>
-      )}
-      {badges.toEarn.length > 0 && (
-        <>
-          <h3 className="p-pg__h3">Still to earn</h3>
-          <ul className="p-badges p-badges--todo">
-            {badges.toEarn.map((b) => (
-              <li key={b.id} className="p-badge">
-                <span className="p-badge__name">{b.name}</span>
-                <span className="p-badge__desc">{b.desc}</span>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
     </section>
   );
 }

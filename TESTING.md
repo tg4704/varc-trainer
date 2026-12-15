@@ -1959,3 +1959,16 @@ the discussion under each daily" (no "later").
    points buy a freeze (50) or a repair (100).
 
 - [ ] Pass
+
+## Test 128: the Progress page and badges
+
+1. Open /progress logged in. The four numbers at the top are big and fill their boxes.
+2. The streak calendar comes next, then Biggest leaks, Badges, Points and the skill map.
+3. Badges show as one row of round stamps with drawings. "See all" opens /progress/badges:
+   earned badges in colour with their dates, the rest in grey under "Still to earn". "Back to
+   Progress" returns.
+4. The skill map is a closed bar with an arrow. Click it: the map opens, the arrow flips. Click
+   again to close.
+5. At 375px wide the numbers sit two by two and nothing spills off the side.
+
+- [ ] Pass
