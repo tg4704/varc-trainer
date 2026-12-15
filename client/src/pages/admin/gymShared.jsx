@@ -1,5 +1,6 @@
 // Bits shared by the skill gym admin pages (M13): dates, paging, and a
 // question shown with its answer.
+import { useEffect } from "react";
 import { Button } from "../../components/ui/button.jsx";
 
 export const SECTION = { qa: "QA", dilr: "DILR", varc: "VARC" };
@@ -73,4 +74,45 @@ export function QuestionBlock({ q, open = false }) {
       )}
     </div>
   );
+}
+
+// One question at a time, like flashcards (R0, MVP_PLAN.md §13 item 15).
+// Step with the buttons or the arrow keys (up/left back, down/right on, or
+// k and j). At either end, onEdge(-1 | 1) can load the next page instead.
+export function Flashcards({ index, count, setIndex, onEdge, label, caption, children }) {
+  const go = (d) => {
+    const next = index + d;
+    if (next < 0 || next >= count) {
+      if (onEdge) onEdge(d);
+      return;
+    }
+    setIndex(next);
+  };
+  useEffect(() => {
+    const onKey = (e) => {
+      const t = e.target;
+      if (t && (t.closest?.("input, textarea, select, [contenteditable='true']") || e.metaKey || e.ctrlKey || e.altKey)) return;
+      if (["ArrowDown", "ArrowRight", "j"].includes(e.key)) { e.preventDefault(); go(1); }
+      else if (["ArrowUp", "ArrowLeft", "k"].includes(e.key)) { e.preventDefault(); go(-1); }
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  });
+  if (!count) return null;
+  return (
+    <section aria-label={label} className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button size="sm" variant="outline" onClick={() => go(-1)} disabled={index === 0 && !onEdge} aria-label="Previous question">↑ Previous</Button>
+        <span className="text-sm text-muted-foreground tabular-nums" aria-live="polite">{caption || `${label} ${index + 1} of ${count}`}</span>
+        <Button size="sm" variant="outline" onClick={() => go(1)} disabled={index === count - 1 && !onEdge} aria-label="Next question">Next ↓</Button>
+        <span className="text-xs text-muted-foreground">Arrow keys or j and k work too.</span>
+      </div>
+      <div className="rounded-xl border-2 border-border bg-card p-5 sm:p-6 min-h-[18rem] text-base">{children}</div>
+    </section>
+  );
+}
+
+// "Cards" or "List", for the pages that have both.
+export function ViewSwitch({ value, onChange }) {
+  return <Tabs label="How to show them" value={value} onChange={onChange} options={[["cards", "Cards"], ["list", "List"]]} />;
 }

@@ -2000,3 +2000,17 @@ the discussion under each daily" (no "later").
 5. At 375px wide it's one column with the set panel at the top.
 
 - [ ] Pass
+
+## Test 131: admin questions as cards
+
+1. As an admin, open /admin/items. One question shows on a card with its answer and working.
+   Press the down arrow or Next: the next question. Hold it past question 25: the next page loads
+   and the count reads "Question 26 of N". Press up: back to 25.
+2. Type in the search box: the arrow keys move the cursor there, not the cards.
+3. Press List: the old list comes back.
+4. Open /admin/daily. The cards step through each day's three places, today first. A coming day's
+   card has Change.
+5. Open /admin/sprints. The upcoming Sprint's button reads "See the 12 questions (you can still swap
+   them)". Open it: 12 cards, each with Swap. A past Sprint's cards have no Swap.
+
+- [ ] Pass

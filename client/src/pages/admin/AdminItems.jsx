@@ -8,7 +8,7 @@ import { Card, CardContent } from "../../components/ui/card.jsx";
 import { Button } from "../../components/ui/button.jsx";
 import { Input } from "../../components/ui/input.jsx";
 import { Select } from "../../components/ui/select.jsx";
-import { Pager, QuestionBlock, SECTION, Tabs, fmtMs, fmtWhen, pct } from "./gymShared.jsx";
+import { Flashcards, Pager, QuestionBlock, SECTION, Tabs, ViewSwitch, fmtMs, fmtWhen, pct } from "./gymShared.jsx";
 
 export default function AdminItems() {
   const [skills, setSkills] = useState([]);
@@ -20,6 +20,9 @@ export default function AdminItems() {
   const [data, setData] = useState(null);
   const [error, setError] = useState(null);
   const [openId, setOpenId] = useState(null);
+  const [view, setView] = useState("cards");
+  const [idx, setIdx] = useState(0);
+  const [toLast, setToLast] = useState(false); // stepped back past a page's start
 
   useEffect(() => {
     admin.itemSkills().then((r) => setSkills(r.skills), (e) => setError(e.message));
@@ -29,6 +32,13 @@ export default function AdminItems() {
     admin.listItems({ skill, q, status, page }).then(setData, (e) => setError(e.message));
   }
   useEffect(load, [skill, q, status, page]); // eslint-disable-line react-hooks/exhaustive-deps
+  // a new page: start at its first card, or its last when stepping back
+  useEffect(() => {
+    if (!data) return;
+    setIdx(toLast ? Math.max(0, data.rows.length - 1) : (i) => Math.min(i, Math.max(0, data.rows.length - 1)));
+    setToLast(false);
+  }, [data]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { setIdx(0); }, [skill, q, status]);
 
   const pages = data ? Math.max(1, Math.ceil(data.total / data.per)) : 1;
   const options = [
@@ -71,6 +81,7 @@ export default function AdminItems() {
           onChange={(v) => { setStatus(v); setPage(1); }}
           options={[["all", "All"], ["active", "On"], ["off", "Off"]]}
         />
+        <ViewSwitch value={view} onChange={setView} />
       </div>
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
@@ -81,6 +92,33 @@ export default function AdminItems() {
       ) : (
         <>
           <p className="text-xs text-muted-foreground">{data.total} questions</p>
+          {view === "cards" ? (
+            <Flashcards
+              label="Questions"
+              caption={`Question ${(page - 1) * data.per + idx + 1} of ${data.total}`}
+              index={idx}
+              count={data.rows.length}
+              setIndex={setIdx}
+              onEdge={(d) => {
+                if (d > 0 && page < pages) { setPage(page + 1); setIdx(0); }
+                if (d < 0 && page > 1) { setToLast(true); setPage(page - 1); }
+              }}
+            >
+              {data.rows[idx] && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                    <span className="font-mono">#{data.rows[idx].id}</span>
+                    <span className="font-semibold text-foreground">{data.rows[idx].skillName}</span>
+                    <span>{data.rows[idx].difficulty}</span>
+                    {data.rows[idx].pyqRef && <span>{data.rows[idx].pyqRef}</span>}
+                    {data.rows[idx].flags > 0 && <span className="font-semibold text-amber-400">{data.rows[idx].flags} open reports</span>}
+                    {!data.rows[idx].active && <span className="text-destructive font-semibold">Off</span>}
+                  </div>
+                  <ItemDetail key={data.rows[idx].id} id={data.rows[idx].id} onChanged={load} />
+                </div>
+              )}
+            </Flashcards>
+          ) : (
           <div className="space-y-2">
             {data.rows.map((r) => (
               <Card key={r.id} className={r.active ? "" : "opacity-70"}>
@@ -105,6 +143,7 @@ export default function AdminItems() {
               </Card>
             ))}
           </div>
+          )}
         </>
       )}
       <Pager page={page} pages={pages} setPage={setPage} />

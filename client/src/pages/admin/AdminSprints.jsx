@@ -5,7 +5,7 @@ import { useEffect, useState } from "react";
 import { admin } from "../../api.js";
 import { Card, CardContent } from "../../components/ui/card.jsx";
 import { Button } from "../../components/ui/button.jsx";
-import { QuestionBlock, SECTION, fmtDay, fmtMs, fmtWhen, pct } from "./gymShared.jsx";
+import { Flashcards, QuestionBlock, SECTION, ViewSwitch, fmtDay, fmtMs, fmtWhen, pct } from "./gymShared.jsx";
 
 const STATE = { upcoming: "Not open yet", open: "Open now", closed: "Closed" };
 
@@ -65,7 +65,7 @@ export default function AdminSprints() {
                       {s.avgScore != null ? `, average ${s.avgScore}, top ${s.topScore}` : ""}
                     </span>
                     <Button size="sm" variant="outline" onClick={() => setOpenId(openId === s.id ? null : s.id)} aria-expanded={openId === s.id}>
-                      {openId === s.id ? "Close" : s.state === "upcoming" ? "Open and swap questions" : "Open"}
+                      {openId === s.id ? "Hide the questions" : s.state === "upcoming" ? "See the 12 questions (you can still swap them)" : "See the 12 questions"}
                     </Button>
                   </div>
                   {openId === s.id && <SprintDetail id={s.id} date={s.date} onChanged={load} />}
@@ -122,6 +122,8 @@ function SprintDetail({ id, date, onChanged }) {
   const [d, setD] = useState(null);
   const [error, setError] = useState(null);
   const [busy, setBusy] = useState(null);
+  const [view, setView] = useState("cards");
+  const [idx, setIdx] = useState(0);
 
   useEffect(() => {
     admin.getSprint(id).then(setD, (e) => setError(e.message));
@@ -147,29 +149,20 @@ function SprintDetail({ id, date, onChanged }) {
   return (
     <div className="border-t border-border pt-3 space-y-4">
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
-      <div className="grid lg:grid-cols-2 gap-3">
-        {d.items.map((it) => (
-          <div key={it.i} className="rounded-md border border-border p-3 space-y-2">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <span className="text-sm font-semibold text-foreground">
-                {it.i + 1}. {SECTION[it.section]}: {it.name}
-                <span className="font-normal text-muted-foreground">{it.level ? `, level ${it.level}` : it.itemId ? `, item ${it.itemId}` : ""}</span>
-              </span>
-              {upcoming && (
-                <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => swap(it.i)}>
-                  {busy === it.i ? "Swapping…" : "Swap"}
-                </Button>
-              )}
+      <ViewSwitch value={view} onChange={setView} />
+      {view === "cards" ? (
+        <Flashcards label="Question" index={idx} count={d.items.length} setIndex={setIdx}>
+          <SprintItem it={d.items[idx]} big upcoming={upcoming} closed={closed} busy={busy} swap={swap} />
+        </Flashcards>
+      ) : (
+        <div className="grid lg:grid-cols-2 gap-3">
+          {d.items.map((it) => (
+            <div key={it.i} className="rounded-md border border-border p-3">
+              <SprintItem it={it} upcoming={upcoming} closed={closed} busy={busy} swap={swap} />
             </div>
-            <QuestionBlock q={it} />
-            {closed && (
-              <p className="text-xs text-muted-foreground">
-                {it.stats.answered} answered, {pct(it.stats.right, it.stats.answered) || "0%"} of them right
-              </p>
-            )}
-          </div>
-        ))}
-      </div>
+          ))}
+        </div>
+      )}
       {d.entries.length > 0 && (
         <div className="overflow-x-auto">
           <table className="w-full text-sm min-w-[560px]">
@@ -199,6 +192,32 @@ function SprintDetail({ id, date, onChanged }) {
             </tbody>
           </table>
         </div>
+      )}
+    </div>
+  );
+}
+
+// One of the 12: its skill, the question with its answer, and Swap until it opens.
+function SprintItem({ it, big, upcoming, closed, busy, swap }) {
+  if (!it) return null;
+  return (
+    <div className={big ? "space-y-3" : "space-y-2"}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className={big ? "text-lg font-semibold text-foreground" : "text-sm font-semibold text-foreground"}>
+          {it.i + 1}. {SECTION[it.section]}: {it.name}
+          <span className="font-normal text-muted-foreground">{it.level ? `, level ${it.level}` : it.itemId ? `, item ${it.itemId}` : ""}</span>
+        </span>
+        {upcoming && (
+          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => swap(it.i)}>
+            {busy === it.i ? "Swapping…" : "Swap"}
+          </Button>
+        )}
+      </div>
+      <QuestionBlock q={it} open={big} />
+      {closed && (
+        <p className="text-xs text-muted-foreground">
+          {it.stats.answered} answered, {pct(it.stats.right, it.stats.answered) || "0%"} of them right
+        </p>
       )}
     </div>
   );

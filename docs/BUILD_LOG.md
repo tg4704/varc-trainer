@@ -620,3 +620,24 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
   Your own posts have a yellow edge. Replies sit indented on a thread line with smaller initials.
 - On a phone it's one column; the set panel goes above the thread and the rules are left out.
 - Manual test 130.
+
+#### R0, admin questions as cards (item 15)
+
+- One shared viewer, `Flashcards` in `client/src/pages/admin/gymShared.jsx`: one question large on
+  a card, Previous and Next buttons, and the arrow keys (or j and k) to step. Typing in a field
+  doesn't move it. A "Cards / List" switch keeps the old list on each page; cards are the default.
+- Items: the card shows the item number, skill, difficulty and any reports, then the question with
+  its answer and working open, and "Switch it off". Stepping past the 25th card loads the next page,
+  and stepping back from the first loads the previous page at its last card.
+- Daily schedule: every place of every shown day in date order, with the day, whether it's planned,
+  saved or changed, and Change for coming days.
+- Sprints: inside an opened Sprint, its 12 questions as cards with Swap while it hasn't opened.
+  The button that said "Open and swap questions" now says "See the 12 questions (you can still swap
+  them)", or "See the 12 questions" once a Sprint has opened, and "Hide the questions" to close.
+- "Nearest known" from the walk-through notes isn't text anywhere in the app. Read in context, it
+  was the voice note asking what the Sprint button meant, which the rename covers.
+- To answer the walk-through question: nobody writes the Daily Three by hand. Each day's three are
+  made automatically on the day, rotating through the skills; the coming days on the admin page are
+  a preview of what will be made, and an admin can change any of them. The Sunday Sprint is made
+  the first time it's needed in the same way.
+- Manual test 131.

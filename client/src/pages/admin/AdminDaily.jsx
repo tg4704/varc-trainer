@@ -7,7 +7,7 @@ import { admin } from "../../api.js";
 import { Card, CardContent } from "../../components/ui/card.jsx";
 import { Button } from "../../components/ui/button.jsx";
 import { Select } from "../../components/ui/select.jsx";
-import { QuestionBlock, SECTION, fmtDay, fmtMs, pct } from "./gymShared.jsx";
+import { Flashcards, QuestionBlock, SECTION, ViewSwitch, fmtDay, fmtMs, pct } from "./gymShared.jsx";
 
 const PLACE = ["QA", "DILR", "VARC"];
 
@@ -16,6 +16,8 @@ export default function AdminDaily() {
   const [error, setError] = useState(null);
   const [editing, setEditing] = useState(null); // "date:slot"
   const [showPast, setShowPast] = useState(false);
+  const [view, setView] = useState("cards");
+  const [idx, setIdx] = useState(0);
 
   function load() {
     setError(null);
@@ -33,6 +35,9 @@ export default function AdminDaily() {
   }
 
   const days = data ? data.days.filter((d) => showPast || d.when !== "past") : [];
+  // every place of every shown day, in order, for the cards
+  const cards = days.flatMap((d) => d.items.map((it) => ({ d, it })));
+  const at = cards[Math.min(idx, cards.length - 1)];
 
   return (
     <div className="space-y-6">
@@ -49,11 +54,30 @@ export default function AdminDaily() {
         <Button size="sm" variant="outline" onClick={() => setShowPast((v) => !v)} aria-pressed={showPast}>
           {showPast ? "Hide the last 7 days" : "Show the last 7 days"}
         </Button>
+        <ViewSwitch value={view} onChange={setView} />
       </div>
 
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       {!data ? (
         <p className="text-sm text-muted-foreground">Loading…</p>
+      ) : view === "cards" ? (
+        <Flashcards label="Question" index={Math.min(idx, cards.length - 1)} count={cards.length} setIndex={setIdx}>
+          {at && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <h2 className="text-lg font-semibold text-foreground">{fmtDay(at.d.date)}</h2>
+                <span className="text-xs text-muted-foreground">
+                  {at.d.when === "today" ? "Today" : at.d.when === "past" ? "Past" : at.d.changed ? "Changed by an admin" : at.d.saved ? "Saved" : "Planned"}
+                  {at.d.when !== "future" && `, ${at.d.completed} finished all three`}
+                </span>
+                {at.d.when === "future" && at.d.changed && (
+                  <Button size="sm" variant="outline" onClick={() => reset(at.d.date)}>Back to automatic</Button>
+                )}
+              </div>
+              <SlotBox big d={at.d} it={at.it} choices={data.choices[at.it.slot]} editing={editing} setEditing={setEditing} setData={setData} />
+            </div>
+          )}
+        </Flashcards>
       ) : (
         <div className="space-y-4">
           {days.map((d) => (
@@ -70,54 +94,59 @@ export default function AdminDaily() {
                   )}
                 </div>
                 <div className="grid lg:grid-cols-3 gap-3">
-                  {d.items.map((it) => {
-                    const key = `${d.date}:${it.slot}`;
-                    return (
-                      <div key={key} className="rounded-md border border-border p-3 space-y-2">
-                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                          <span className="text-xs font-semibold text-muted-foreground">
-                            {PLACE[it.slot]}{SECTION[it.section] !== PLACE[it.slot] ? ` (a ${SECTION[it.section]} skill)` : ""}
-                          </span>
-                          {d.when === "future" && (
-                            <Button size="sm" variant="ghost" onClick={() => setEditing(editing === key ? null : key)} aria-expanded={editing === key}>
-                              {editing === key ? "Cancel" : "Change"}
-                            </Button>
-                          )}
-                        </div>
-                        <p className="text-sm font-semibold text-foreground">
-                          {it.name}
-                          <span className="font-normal text-muted-foreground">
-                            {it.level ? `, level ${it.level}` : it.itemId ? `, item ${it.itemId}` : ""}
-                          </span>
-                        </p>
-                        {editing === key ? (
-                          <ChangeSlot
-                            date={d.date}
-                            slot={it.slot}
-                            current={it}
-                            choices={data.choices[it.slot]}
-                            taken={d.items.filter((x) => x.slot !== it.slot).map((x) => x.skillId)}
-                            onDone={(next) => {
-                              setData(next);
-                              setEditing(null);
-                            }}
-                          />
-                        ) : (
-                          <QuestionBlock q={it} />
-                        )}
-                        {it.stats && (
-                          <p className="text-xs text-muted-foreground">
-                            {it.stats.answered} answered, {pct(it.stats.right, it.stats.answered)} right, median {fmtMs(it.stats.medianMs)}
-                          </p>
-                        )}
-                      </div>
-                    );
-                  })}
+                  {d.items.map((it) => (
+                    <SlotBox key={`${d.date}:${it.slot}`} d={d} it={it} choices={data.choices[it.slot]} editing={editing} setEditing={setEditing} setData={setData} />
+                  ))}
                 </div>
               </CardContent>
             </Card>
           ))}
         </div>
+      )}
+    </div>
+  );
+}
+
+// One place in a day: the question, and Change for a coming day.
+function SlotBox({ d, it, choices, editing, setEditing, setData, big }) {
+  const key = `${d.date}:${it.slot}`;
+  return (
+    <div className={big ? "space-y-3" : "rounded-md border border-border p-3 space-y-2"}>
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <span className="text-xs font-semibold text-muted-foreground">
+          {PLACE[it.slot]}{SECTION[it.section] !== PLACE[it.slot] ? ` (a ${SECTION[it.section]} skill)` : ""}
+        </span>
+        {d.when === "future" && (
+          <Button size="sm" variant="ghost" onClick={() => setEditing(editing === key ? null : key)} aria-expanded={editing === key}>
+            {editing === key ? "Cancel" : "Change"}
+          </Button>
+        )}
+      </div>
+      <p className={big ? "text-lg font-semibold text-foreground" : "text-sm font-semibold text-foreground"}>
+        {it.name}
+        <span className="font-normal text-muted-foreground">
+          {it.level ? `, level ${it.level}` : it.itemId ? `, item ${it.itemId}` : ""}
+        </span>
+      </p>
+      {editing === key ? (
+        <ChangeSlot
+          date={d.date}
+          slot={it.slot}
+          current={it}
+          choices={choices}
+          taken={d.items.filter((x) => x.slot !== it.slot).map((x) => x.skillId)}
+          onDone={(next) => {
+            setData(next);
+            setEditing(null);
+          }}
+        />
+      ) : (
+        <QuestionBlock q={it} open={big} />
+      )}
+      {it.stats && (
+        <p className="text-xs text-muted-foreground">
+          {it.stats.answered} answered, {pct(it.stats.right, it.stats.answered)} right, median {fmtMs(it.stats.medianMs)}
+        </p>
       )}
     </div>
   );
