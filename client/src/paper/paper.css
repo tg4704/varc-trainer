@@ -109,6 +109,10 @@ html.paper-ui body {
     1px 1px 0 var(--h), -1px 1px 0 var(--h), 1px -1px 0 var(--h), -1px -1px 0 var(--h),
     0 0 4px var(--h), 0 0 8px var(--h);
 }
+/* ...and text on something with its own ground (a sticky note, a card, a box)
+   keeps it off: there it showed as a white outline round the letters. */
+.p-graph :is(.p-note, .p-tb, .p-locked__note, .p-qsheet, .p-btn, .p-lrow__sw, .p-disc__in) :is(p, li, h1, h2, h3, h4, label, dt, dd, td, th, span, div, a),
+.p-graph :is(.p-btn, .p-qsheet .p-rt-sub, .p-qsheet .p-res__done) { text-shadow: none; }
 /* question text on the grid sits a little heavier so it doesn't thin out */
 .p-graph :where(p, li, label, td) { font-weight: 500; }
 .p-manila {
@@ -2247,3 +2251,8 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-linklike:hover, .p-rough__clear:hover, .p-room__sheet:hover, .p-qsrc__link a:hover, .p-trick__ans summary:hover, .p-prof__danger:hover { border-color: var(--ink); background: #fff; }
 .p-prof__danger { color: var(--stamp); border-color: rgba(182, 58, 42, .45); }
 .p-prof__danger:hover { border-color: var(--stamp); }
+
+/* A link inside a sentence: plain underlined text in pen blue. */
+.p-inlink { color: var(--pen); font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+.p-inlink:hover { text-decoration-thickness: 2.5px; }
+.p-inlink:focus-visible { outline: 2.5px solid var(--pen); outline-offset: 2px; border-radius: 2px; }

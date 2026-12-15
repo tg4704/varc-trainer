@@ -125,7 +125,7 @@ function MyMocks({ data }) {
         <p className="p-pg__empty">
           No mocks yet. After your next one, log the questions it cost you: the section, the topic, and why each one went.
           It takes about 3 minutes, and the report shows where the marks went and which skills to practise.{" "}
-          <Link className="p-minibtn" to="/mocks/sample">See a sample report</Link>
+          <Link className="p-inlink" to="/mocks/sample">See a sample report</Link>
         </p>
       </section>
     );
