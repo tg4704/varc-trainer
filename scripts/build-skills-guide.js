@@ -160,7 +160,7 @@ const GROUP_HOW = {
   Shortcuts:
     "From a written bank. Each shortcut has its CAT past-paper questions, reworded to exam length, and 8 practice questions written to need that trick. Every question has its working.",
   DILR:
-    "Built by code, fresh every time. The puzzle levels make a random arrangement, write clues for it, and run a solver to make sure the clues lead to exactly one answer before you see it. The data levels make a fresh table or chart and ask about it.",
+    "Built by code, fresh every time. The puzzle levels make a random arrangement, write clues for it, and run a solver to make sure the clues lead to exactly one answer before you see it. From level 4, a second check works the set the way a person would, one clue at a time, and keeps it only if those single clues stall and one assumed case is needed to finish, as in a real CAT set. The data levels make a fresh table or chart and ask about it.",
   Reading:
     "From a written bank. Each item was written for Graspr (original paragraphs, not copied from any paper), with a reason for every wrong option. Automatic checks make sure every item has one right answer, the right length, and a reason for each trap.",
   Jumbles:
@@ -173,6 +173,8 @@ const SKILL_HOW = {
     "From a written bank: every Shortcuts question is reused here, but instead of solving it you name the trick that cracks it. The three wrong choices are other tricks.",
   "dilr-set-select":
     "From a written bank: 31 original DILR sets in the CAT style (grids, arrangements, Venns, tables and charts), each one checked to really give its answers. Items show one set and ask how you'd take it, or show four and ask which two to start with.",
+  "dilr-cases":
+    "Built by code, fresh every time. The program makes a set whose single clues stall, then picks an option that fails and checks with the solver which clue it breaks: take that clue away and the option fits, take any of the other choices away and it still fails.",
   "varc-trap":
     "Built from the Drills question bank, the RC questions from the old Graspr. The right answer is shown, and you pick which wrong option was built as the trap, then see what kind of trap it was.",
 };
@@ -260,7 +262,7 @@ function skillCard(s) {
 
 const SECTION_INTRO = {
   qa: "Mental Gym builds calculation speed with questions made by code at five levels. Shortcuts teaches one exam trick per skill from a bank of written and past-paper questions, and Spot the trick checks you can recognise them.",
-  dilr: "The skills go in order, each building on the one before: read a clue, find where to start, solve grids and arrangements, reason about cases, then min-max, Venns and quick DI sums. Set selection practises choosing which sets to attempt.",
+  dilr: "The skills go in order, each building on the one before: read a clue, find where to start, solve grids and arrangements, test a case when the clues stall, sort what must and could be true, then min-max, Venns and quick DI sums. Set selection practises choosing which sets to attempt.",
   varc: "All VARC skills use a written bank. Reading skills take RC apart into small habits (main point, what a paragraph does, whose voice, inference, traps). Jumbles and Vocabulary match the CAT verbal question types.",
 };
 

@@ -21,7 +21,7 @@ const S = require("./sprintMath");
 const ids = (f) => SKILLS.filter(f).map((s) => s.id);
 const MENTAL = ids((s) => s.section === "qa" && s.group === "Mental Gym");
 const SHORTCUTS = ids((s) => s.section === "qa" && s.group === "Shortcuts" && s.id !== "qa-spot-trick");
-const PUZZLES = ["dilr-translate", "dilr-anchor", "dilr-grid", "dilr-arrange", "dilr-certainty"];
+const PUZZLES = ["dilr-translate", "dilr-anchor", "dilr-grid", "dilr-arrange", "dilr-cases", "dilr-certainty"];
 const PLAN = [
   ["qa", MENTAL], ["qa", MENTAL], ["qa", SHORTCUTS], ["qa", SHORTCUTS],
   ["dilr", PUZZLES], ["dilr", PUZZLES], ["dilr", ["dilr-venn", "dilr-minmax"]], ["dilr", ["dilr-di-calc"]],

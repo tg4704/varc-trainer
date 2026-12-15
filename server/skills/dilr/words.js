@@ -49,6 +49,43 @@ const ATTRS = [
   },
 ];
 
+// Attributes with an order (days, floors). Their values stay in order, and
+// they add comparison clues: earlier or later, the day after, k days apart,
+// not on consecutive days, first or last, and how many come before a day.
+// `x` and `y` are a name or a description ("the tea drinker").
+const ORDERED = [
+  {
+    id: "day", label: "Day", ordered: true, values: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday"],
+    setup: (n, vals) => `Each comes in to the library on a different day, ${vals[0]} to ${vals[n - 1]}.`,
+    has: (p, v) => `${p} comes in on ${v}`, not: (p, v) => `${p} doesn't come in on ${v}`,
+    who: [(v) => `the person who comes in on ${v}`, (v) => `whoever comes in on ${v}`],
+    ask: "Which day does {P} come in?", askWho: (v) => `Who comes in on ${v}?`,
+    neither: (p, v, w) => `${p} comes in on neither ${v} nor ${w}`,
+    before: (x, y) => [`${x} comes in on an earlier day than ${y}`, `${y} comes in on a later day than ${x}`],
+    next: (x, y) => [`${y} comes in the day after ${x}`, `${x} comes in the day before ${y}`],
+    apart: (x, y, k) => [k === 1 ? `${x} and ${y} come in on consecutive days` : `${x} and ${y} come in exactly ${NUMW[k]} days apart`],
+    notNext: (x, y) => [`${x} and ${y} don't come in on consecutive days`],
+    ends: (x) => [`${x} comes in on the first day or the last`],
+    countBefore: (xs, k, v) => `Exactly ${NUMW[k]} of ${list(xs)} come in before ${v}`,
+  },
+  {
+    id: "floor", label: "Floor", ordered: true, values: ["1", "2", "3", "4", "5"],
+    setup: (n) => `They live in one building, one to a floor, on floors 1 to ${n}.`,
+    has: (p, v) => `${p} lives on floor ${v}`, not: (p, v) => `${p} doesn't live on floor ${v}`,
+    who: [(v) => `the person on floor ${v}`, (v) => `whoever lives on floor ${v}`],
+    ask: "Which floor does {P} live on?", askWho: (v) => `Who lives on floor ${v}?`,
+    neither: (p, v, w) => `${p} lives on neither floor ${v} nor floor ${w}`,
+    before: (x, y) => [`${x} lives on a lower floor than ${y}`, `${y} lives on a higher floor than ${x}`],
+    next: (x, y) => [`${y} lives on the floor just above ${x}`, `${x} lives on the floor just below ${y}`],
+    apart: (x, y, k) => [k === 1 ? `${x} and ${y} live on neighbouring floors` : `${x} and ${y} live exactly ${NUMW[k]} floors apart`],
+    valueName: (v) => `floor ${v}`,
+    notNext: (x, y) => [`${x} and ${y} don't live on neighbouring floors`],
+    ends: (x) => [`${x} lives on the top floor or the bottom one`],
+    countBefore: (xs, k, v) => `Exactly ${NUMW[k]} of ${list(xs)} live below floor ${v}`,
+  },
+];
+
+const NUMW = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 const NUM = ["no", "one", "two", "three", "four", "five", "six", "seven", "eight"];
 const ORD = ["", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -59,4 +96,4 @@ function list(names) {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-module.exports = { NAME_SETS, ATTRS, NUM, ORD, cap, list };
+module.exports = { NAME_SETS, ATTRS, ORDERED, NUM, ORD, cap, list };

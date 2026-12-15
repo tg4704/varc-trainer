@@ -8,8 +8,8 @@
 //   L2  a row of 5, 2 or 3 cases                     par 60s
 //   L3  3 people, 2 attributes, 2 or 3 cases         par 75s
 //   L4  a circle of 6 facing in, 2 to 4 cases        par 90s
-//   L5  4 people, 2 attributes, with "either… or",   par 120s
-//       2 to 4 cases
+//   L5  4 people, a day or floor and 1 attribute,    par 120s
+//       with "either… or" and comparisons, 2 to 4 cases
 const S = require("../dilr/seats");
 const G = require("../dilr/grid");
 const { weightedOrder, build, solve } = require("../dilr/build");
@@ -24,7 +24,11 @@ const LEVELS = [
   { world: "seats", shape: "row", n: 5, facing: "front", types: ROW, say: ROW_SAY, hi: 3, max: 5 },
   { world: "grid", n: 3, k: 2, types: { not: 1, link: 1.4, unlink: 1 }, say: { has: 1, link: 1 }, hi: 3, max: 4 },
   { world: "seats", shape: "circle", n: 6, facing: "centre", types: { side: 2, opposite: 1.4, adjacent: 1.2, notAdjacent: 1 }, say: { side: 1, opposite: 1, adjacent: 1 }, hi: 4, max: 5 },
-  { world: "grid", n: 4, k: 2, types: { not: 0.8, notTwo: 0.8, link: 1.2, unlink: 0.8, either: 1.8, neither: 1.2 }, say: { has: 1, link: 1 }, hi: 4, max: 6 },
+  {
+    world: "grid", n: 4, k: 2, ordered: true, hi: 4, max: 6,
+    types: { not: 0.6, notTwo: 0.6, link: 1, unlink: 0.6, either: 1.4, neither: 0.8, before: 1.6, next: 1.2, apart: 1.2, notNext: 0.6 },
+    say: { has: 1, link: 1, before: 1, next: 1 },
+  },
 ];
 
 const WORLDS = { seats: S, grid: G };
@@ -106,7 +110,7 @@ const CARD = {
     { title: "A row of 5", how: "The same three tests. A statement can sound like a clue and still hold in only one case, so check every case.", ex: ["seed:14"] },
     { title: "A small grid", how: "Fill the grid as far as the clues go. Where two rows could swap, write both versions side by side and test each statement on both.", ex: ["seed:7"] },
     { title: "A circle of 6", how: "Seat one person, then list every way the rest can sit. A clue read from the other person's side, like 'Eshan is Divya's neighbour on the left', is still a must.", ex: ["seed:35"] },
-    { title: "4 people with either-or", how: "Split on the either-or clue first, one case for each side. Most cases die quickly, and the ones left are your list.", ex: ["seed:40"] },
+    { title: "Days, floors and either-or", how: "Split on the either-or clue first, one case for each side. Then place people by the 'earlier than' and 'days apart' clues. Most cases die quickly, and the ones left are your list.", ex: ["seed:40"] },
   ],
 };
 

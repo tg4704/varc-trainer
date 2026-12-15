@@ -17,7 +17,7 @@
 const GENERATOR_IDS = [
   "qa-squares", "qa-primes", "qa-cubes", "qa-fractions", "qa-factorise", "qa-multiply",
   "qa-divisibility", "qa-cyclicity", "qa-percent-chains", "qa-powers-logs", "qa-triplets",
-  "dilr-translate", "dilr-anchor", "dilr-grid", "dilr-arrange", "dilr-certainty",
+  "dilr-translate", "dilr-anchor", "dilr-grid", "dilr-arrange", "dilr-cases", "dilr-certainty",
   "dilr-minmax", "dilr-venn", "dilr-di-calc",
 ];
 
@@ -77,8 +77,9 @@ const SKILLS = [
   // ── DILR, in order: each builds on the one before (§5) ──
   { kind: "levelled", group: "DILR", id: "dilr-translate", name: "Translate the clue", par: 10, desc: "Turn a sentence into a rule you can use." },
   { kind: "levelled", group: "DILR", id: "dilr-anchor", name: "Find the anchor", par: 30, desc: "Spot the clue that fixes the most." },
-  { kind: "levelled", group: "DILR", id: "dilr-grid", name: "Grid deduction", par: 60, desc: "Grouping and assignment, the most common CAT set." },
+  { kind: "levelled", group: "DILR", id: "dilr-grid", name: "Grid deduction", par: 60, desc: "Grouping, matching and scheduling, the most common CAT set." },
   { kind: "levelled", group: "DILR", id: "dilr-arrange", name: "Arrangements", par: 60, desc: "Rows and circles, facing in or out." },
+  { kind: "levelled", group: "DILR", id: "dilr-cases", name: "Test a case", par: 60, desc: "When the clues stall, assume one option and see which clue breaks." },
   { kind: "levelled", group: "DILR", id: "dilr-certainty", name: "Cases and certainty", par: 45, desc: "Must be, could be, cannot be." },
   { kind: "levelled", group: "DILR", id: "dilr-minmax", name: "Min-max reasoning", par: 30, desc: "Find the most and the least a number can be." },
   { kind: "levelled", group: "DILR", id: "dilr-venn", name: "Venn diagrams", par: 30, desc: "Two, three and four sets." },

@@ -14,12 +14,27 @@
 //   neither         neither of two facts holds (about two people)
 //   ifThen          if the first fact holds, so does the second (said as
 //                   "if… then", "only if" or "unless", which all mean it)
-const { NAME_SETS, ATTRS, cap, list } = require("./words");
+//
+// With an ordered attribute (a day or a floor, cfg.ordered), comparisons
+// between two subjects. A subject is a person { p } or whoever has a value
+// { a, v } ("the tea drinker"), so a clue can tie two unknown people
+// together without naming either:
+//   before          s1 comes earlier (lower) than s2
+//   next            s2 comes straight after s1
+//   apart           s1 and s2 are exactly k apart
+//   notNext         s1 and s2 are not next to each other
+//   ends            s1 comes first or last
+//   countBefore     exactly k of the listed people come before value t
+const { NAME_SETS, ATTRS, ORDERED, cap, list } = require("./words");
 
 function makeWorld(cfg, rng) {
   const names = rng.pick(NAME_SETS).slice(0, cfg.n);
-  const attrs = rng.shuffle(ATTRS).slice(0, cfg.k).map((A) => ({ ...A, values: rng.shuffle(A.values).slice(0, cfg.n).sort() }));
-  return { n: cfg.n, k: cfg.k, names, attrs };
+  const plain = cfg.ordered ? cfg.k - 1 : cfg.k;
+  const attrs = rng.shuffle(ATTRS).slice(0, plain).map((A) => ({ ...A, values: rng.shuffle(A.values).slice(0, cfg.n).sort() }));
+  // the ordered attribute comes first, its values in order
+  if (cfg.ordered) attrs.unshift({ ...rng.pick(ORDERED), values: undefined });
+  if (cfg.ordered) attrs[0].values = ORDERED.find((O) => O.id === attrs[0].id).values.slice(0, cfg.n);
+  return { n: cfg.n, k: cfg.k, names, attrs, ord: cfg.ordered ? 0 : -1 };
 }
 
 function randomSolution(w, rng) {
@@ -88,16 +103,47 @@ const TYPES = {
       `${cap(factText(w, c.f, true))} unless ${factText(w, c.g)}.`,
     ],
   },
+  before: { rel: (x, y) => x < y, say: (c, w) => w.attrs[c.o].before(subj(w, c.s1), subj(w, c.s2)) },
+  next: { rel: (x, y) => y === x + 1, say: (c, w) => w.attrs[c.o].next(subj(w, c.s1), subj(w, c.s2)) },
+  apart: { rel: (x, y, c) => Math.abs(x - y) === c.k, say: (c, w) => w.attrs[c.o].apart(subj(w, c.s1), subj(w, c.s2), c.k) },
+  notNext: { rel: (x, y) => Math.abs(x - y) !== 1, say: (c, w) => w.attrs[c.o].notNext(subj(w, c.s1), subj(w, c.s2)) },
+  ends: { one: (x, w) => x === 0 || x === w.n - 1, say: (c, w) => w.attrs[c.o].ends(subj(w, c.s1)) },
+  countBefore: {
+    cells: (c) => c.ps.map((p) => [p, c.o]),
+    sem: (c) => (get) => c.ps.filter((p) => get(p, c.o) < c.t).length === c.k,
+    say: (c, w) => [`${w.attrs[c.o].countBefore(c.ps.map((p) => w.names[p]), c.k, w.attrs[c.o].values[c.t])}.`],
+  },
 };
 
+// A subject in words: a name, or "the tea drinker".
+const subj = (w, s) => (s.p !== undefined ? w.names[s.p] : who(w, s.a, s.v, 0));
+// Who a subject is in a solution (get reads a cell), or -1.
+const whoIs = (w, get, s) => {
+  if (s.p !== undefined) return s.p;
+  for (let p = 0; p < w.n; p++) if (get(p, s.a) === s.v) return p;
+  return -1;
+};
+const isPair = (T) => !!T.rel;
+const isOne = (T) => !!T.one;
+
 const text = (w, c) => {
-  const forms = TYPES[c.t].say(c, w);
+  const forms = TYPES[c.t].say(c, w).map((f) => (/[.]$/.test(f) ? f : `${cap(f)}.`));
   return forms[c.ph % forms.length];
 };
 
-function holds(w, sol, c) {
-  const get = (p, a) => sol[a][p];
+const holds = (w, sol, c) => holdsGet(w, (p, a) => sol[a][p], c);
+
+function holdsGet(w, get, c) {
   const T = TYPES[c.t];
+  if (isPair(T)) {
+    const p1 = whoIs(w, get, c.s1);
+    const p2 = whoIs(w, get, c.s2);
+    return p1 >= 0 && p2 >= 0 && p1 !== p2 && T.rel(get(p1, c.o), get(p2, c.o), c);
+  }
+  if (isOne(T)) {
+    const p1 = whoIs(w, get, c.s1);
+    return p1 >= 0 && T.one(get(p1, c.o), w);
+  }
   if (T.perPerson) {
     const f = T.perPerson(c);
     for (let p = 0; p < w.n; p++) if (!f(get, p)) return false;
@@ -144,6 +190,35 @@ function candidates(w, sol, types, rng) {
     if (t === "ifThen" && f.a === g.a) continue;
     add({ t, f, g });
   }
+  // comparisons on the ordered attribute, between people and descriptions
+  if (w.ord >= 0) {
+    const o = w.ord;
+    const subjects = [];
+    for (let p = 0; p < w.n; p++) subjects.push({ p });
+    for (let a = 0; a < w.k; a++) if (a !== o) for (let v = 0; v < w.n; v++) subjects.push({ a, v });
+    const same = (x, y) => x.p !== undefined ? x.p === y.p : x.a === y.a && x.v === y.v;
+    for (const s1 of subjects) {
+      if (s1.p === undefined || rng.chance(0.5)) add({ t: "ends", o, s1 });
+      for (const s2 of subjects) {
+        if (same(s1, s2)) continue;
+        // a name against a name says one cell outright: keep few of those
+        if (s1.p !== undefined && s2.p !== undefined && rng.chance(0.6)) continue;
+        add({ t: "before", o, s1, s2 });
+        add({ t: "next", o, s1, s2 });
+        if (subjects.indexOf(s1) < subjects.indexOf(s2)) {
+          for (let k = 1; k < w.n; k++) add({ t: "apart", o, s1, s2, k });
+          add({ t: "notNext", o, s1, s2 });
+        }
+      }
+    }
+    for (let i = 0; i < 2 * w.n; i++) {
+      const ps = rng.shuffle([...Array(w.n).keys()]).slice(0, w.n - 1).sort((x, y) => x - y);
+      const t = rng.int(1, w.n - 1);
+      const k = sol ? ps.filter((p) => sol[o][p] < t).length : rng.int(1, w.n - 2);
+      if (k === 0 || k === ps.length) continue;
+      add({ t: "countBefore", o, ps, t, k });
+    }
+  }
   // the same clue can be sampled twice: keep the first
   const seen = new Set();
   return out.filter((c) => {
@@ -164,18 +239,77 @@ function problem(w, clues) {
   for (let p = 0; p < w.n; p++) for (let a = 0; a < w.k; a++) vars.push({ domain: [...Array(w.n).keys()] });
   const groups = w.attrs.map((_, a) => [...Array(w.n).keys()].map((p) => cellVar(w, p, a)));
   const cons = [];
-  for (const c of clues) {
+  const cv = (p, a) => cellVar(w, p, a);
+  clues.forEach((c, ci) => {
     const T = TYPES[c.t];
+    const push = (vs, test) => cons.push({ vars: vs, test, ci });
+    if (isPair(T)) {
+      // one small constraint per way of picking the two people, so each is
+      // checked as soon as its cells are filled
+      const { o, s1, s2 } = c;
+      const R = (x, y) => T.rel(x, y, c);
+      const ps1 = s1.p !== undefined ? [s1.p] : [...Array(w.n).keys()];
+      const ps2 = s2.p !== undefined ? [s2.p] : [...Array(w.n).keys()];
+      const isS = (arr, s, p) => s.p !== undefined || arr[cv(p, s.a)] === s.v;
+      const sv = (s, p) => (s.p !== undefined ? [] : [cv(p, s.a)]);
+      for (const p1 of ps1) {
+        for (const p2 of ps2) {
+          if (p1 === p2) {
+            // one person can't be both subjects
+            if (s1.p !== undefined && s2.p !== undefined) push([], () => false);
+            else push([...sv(s1, p1), ...sv(s2, p2)], (arr) => !(isS(arr, s1, p1) && isS(arr, s2, p2)));
+            continue;
+          }
+          push([...sv(s1, p1), ...sv(s2, p2), cv(p1, o), cv(p2, o)], (arr) => !(isS(arr, s1, p1) && isS(arr, s2, p2)) || R(arr[cv(p1, o)], arr[cv(p2, o)]));
+        }
+      }
+      // and the described person exists (always true: every value is taken)
+      return;
+    }
+    if (isOne(T)) {
+      const { o, s1 } = c;
+      if (s1.p !== undefined) push([cv(s1.p, o)], (arr) => T.one(arr[cv(s1.p, o)], w));
+      else for (let p = 0; p < w.n; p++) push([cv(p, s1.a), cv(p, o)], (arr) => arr[cv(p, s1.a)] !== s1.v || T.one(arr[cv(p, o)], w));
+      return;
+    }
     if (T.perPerson) {
       const f = T.perPerson(c);
       for (let p = 0; p < w.n; p++) {
-        cons.push({ vars: [cellVar(w, p, c.a), cellVar(w, p, c.b)], test: (arr) => f((pp, a) => arr[cellVar(w, pp, a)], p) });
+        push([cv(p, c.a), cv(p, c.b)], (arr) => f((pp, a) => arr[cv(pp, a)], p));
       }
     } else {
       const f = T.sem(c);
-      cons.push({ vars: T.cells(c).map(([p, a]) => cellVar(w, p, a)), test: (arr) => f((pp, a) => arr[cellVar(w, pp, a)]) });
+      push(T.cells(c).map(([p, a]) => cv(p, a)), (arr) => f((pp, a) => arr[cv(pp, a)]));
     }
+  });
+  return { vars, groups, cons };
+}
+
+// The reasoner's view (reason.js): one constraint per clue, over every
+// cell it touches, so a clue is read whole the way a student reads it.
+function clueCells(w, c) {
+  const T = TYPES[c.t];
+  const all = (a) => [...Array(w.n).keys()].map((p) => [p, a]);
+  if (isPair(T) || isOne(T)) {
+    const out = [];
+    for (const s of [c.s1, c.s2]) {
+      if (!s) continue;
+      if (s.p !== undefined) out.push([s.p, c.o]);
+      else out.push(...all(s.a), ...all(c.o));
+    }
+    return out;
   }
+  if (T.perPerson) return [...all(c.a), ...all(c.b)];
+  return T.cells(c);
+}
+
+function reasonProblem(w, clues) {
+  const { vars, groups } = problem(w, []);
+  const cons = clues.map((c, ci) => ({
+    vars: [...new Set(clueCells(w, c).map(([p, a]) => cellVar(w, p, a)))],
+    test: (arr) => holdsGet(w, (p, a) => arr[cellVar(w, p, a)], c),
+    ci,
+  }));
   return { vars, groups, cons };
 }
 
@@ -184,20 +318,42 @@ function decode(w, arr) {
 }
 
 // ── Words around the puzzle ──────────────────────────────────────────────
-const PLURAL = { City: "cities", Drink: "drinks", Subject: "subjects", Sport: "sports", Car: "car colours" };
-const SINGULAR = { City: "city", Drink: "drink", Subject: "subject", Sport: "sport", Car: "car colour" };
+const PLURAL = { City: "cities", Drink: "drinks", Subject: "subjects", Sport: "sports", Car: "car colours", Day: "days", Floor: "floors" };
+const SINGULAR = { City: "city", Drink: "drink", Subject: "subject", Sport: "sport", Car: "car colour", Day: "day", Floor: "floor" };
 
 // "Four friends, A, B, C and D, each have a different city and drink. The
 // cities are Delhi, … and Pune. The drinks are …"
 function setup(w) {
-  const head = `${cap(require("./words").NUM[w.n])} friends, ${list(w.names)}, each have a different ${list(w.attrs.map((A) => SINGULAR[A.label]))}.`;
-  return [head, ...w.attrs.map((A) => `The ${PLURAL[A.label]} are ${list(A.values)}.`)].join(" ");
+  const plain = w.attrs.filter((A) => !A.ordered);
+  const head = `${cap(require("./words").NUM[w.n])} friends, ${list(w.names)}, each have a different ${list(plain.map((A) => SINGULAR[A.label]))}.`;
+  const lines = w.attrs.map((A) => (A.ordered ? A.setup(w.n, A.values) : `The ${PLURAL[A.label]} are ${list(A.values)}.`));
+  return [head, ...lines].join(" ");
+}
+
+// How the reasoner (reason.js) talks about cells: a var is one person's
+// value in one attribute.
+function sayer(w) {
+  const pa = (v) => [Math.floor(v / w.k), v % w.k];
+  const valueName = (a, val) => (w.attrs[a].valueName ? w.attrs[a].valueName(w.attrs[a].values[val]) : w.attrs[a].values[val]);
+  return {
+    fact: (v, val) => { const [p, a] = pa(v); return factText(w, { p, a, v: val }); },
+    not: (v, val) => { const [p, a] = pa(v); return factText(w, { p, a, v: val }, true); },
+    name: (v) => { const [p, a] = pa(v); return `${w.names[p]}'s ${SINGULAR[w.attrs[a].label]}`; },
+    owner: (v) => w.names[pa(v)[0]],
+    clash: (u, v, val) => `${w.names[pa(u)[0]]} and ${w.names[pa(v)[0]]} would both have ${valueName(pa(v)[1], val)}`,
+    value: (v, val) => valueName(pa(v)[1], val),
+    clue: (ci) => (ci < 0 ? "the setup" : `clue ${ci + 1}`),
+  };
 }
 
 const board = (w) => ({ kind: "grid", rows: w.names, cols: w.attrs.map((A) => ({ name: A.label, values: A.values })) });
 
 function describe(w, sol) {
-  return w.names.map((name, p) => `${name}: ${w.attrs.map((A, a) => A.values[sol[a][p]]).join(", ")}`).join(". ") + ".";
+  const val = (A, x) => (A.valueName ? A.valueName(A.values[x]) : A.values[x]);
+  // with an order, list people in that order
+  const people = [...Array(w.n).keys()];
+  if (w.ord >= 0) people.sort((p, q) => sol[w.ord][p] - sol[w.ord][q]);
+  return people.map((p) => `${w.names[p]}: ${w.attrs.map((A, a) => val(A, sol[a][p])).join(", ")}`).join(". ") + ".";
 }
 
 // ── Questions ────────────────────────────────────────────────────────────
@@ -249,4 +405,4 @@ function givenAway(q, clues) {
   });
 }
 
-module.exports = { TYPES, makeWorld, randomSolution, candidates, holds, text, problem, decode, setup, board, describe, QUESTIONS, givenAway, factText, has };
+module.exports = { TYPES, sayer, reasonProblem, makeWorld, randomSolution, candidates, holds, text, problem, decode, setup, board, describe, QUESTIONS, givenAway, factText, has };

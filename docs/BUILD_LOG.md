@@ -837,3 +837,33 @@ Unit 506, API 88 (9 skipped), e2e 3, client build fine.
 The DILR clue rework (your note about grids and arrangements being fill-in-the-table) runs in its
 own session and will be logged here when it lands.
 
+
+## 2026-12-16: DILR clue rework
+
+Your note: grids and arrangements were fill-in-the-table, each clue settling one cell. Real CAT
+sets run out of plain clues early and make you assume a case.
+
+- **Study:** `docs/DILR_CLUE_STUDY.md` covers the CAT 2017 to 2024 set types (arrangements,
+  grids, scheduling, tournaments, routes, DI with gaps), what each kind of clue does and the move
+  that resolves it. Written from knowledge of the papers and public analyses; no question text is
+  copied.
+- **Reasoner** (`server/skills/dilr/reason.js`): works a set the way a person does. Each clue is
+  read on its own against what's known; a cell fills when its row or column leaves one option;
+  when that stalls it assumes a value for the most open cell and follows it until a clue breaks.
+  Its steps are the item's working.
+- **Grading** (`dilr/hard.js`): levels 1 to 3 must solve one clue at a time. Levels 4 and 5 must
+  stall with two or more cells open and finish with one or two assumed cases. The solver still
+  checks there's exactly one answer.
+- **Grid deduction:** days or floors from level 3, with comparison clues ("the tea drinker lives
+  on a higher floor than Bushra", "exactly two floors apart", "how many come before"). L4 asks
+  "which is true"; L5 asks "suppose clue k is changed", checked by the solver.
+- **Arrangements:** circles gained if-then and either-or clues. Same L4 and L5 questions.
+- **Test a case** (`dilr-cases`, new): "Single clues stall. Suppose X. Which clue does that
+  break?" The right clue is checked (take it away and X fits); each wrong option is checked too
+  (take it away and X still fails). Added to the registry, Sprint puzzles and the Mock Doctor map.
+- **Cases and certainty:** L5 now uses an ordered grid.
+- Pars: grid and arrange L4 180s, L5 240s. Generation: worst levels average about 150ms, max under
+  800ms (`npm run gen:dilr`), cached by seed as before.
+- Tests: `dilr/reason.test.js` (the reasoner is sound against the solver; every level of grid,
+  arrange and cases meets its stall rule) and new ordered-grid worlds in `engine.test.js`.
+  Unit 536. Skills guide rebuilt, samples in `docs/samples/`.

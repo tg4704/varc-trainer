@@ -848,6 +848,7 @@ remainders) · qa-trick-geo (Geometry shortcuts).
 | **Clue library** | Typed predicates, each with 2–3 English phrasings and a mini-diagram rendering: is, is-not, same-entity, left-of, immediately-left-of, adjacent, not-adjacent, exactly-k-between, at-an-end, opposite (circular), facing, either-or (exactly one), neither-nor, if-then, count constraints |
 | **Solver** | Backtracking with propagation; counts solutions up to a cap (50) |
 | **Generator** | Random solution → candidate clues true in it → add clues until 1 solution remains (or k solutions for certainty puzzles) → remove redundant clues → rate difficulty (clue count, clue types, propagation depth / backtracks needed) |
+| **Reasoner** (added 2026-12-16) | `dilr/reason.js` works a set the way a person does: read each clue on its own against what is already known, fill a cell when only one value is left in its row or column, and when that stalls, assume one value for the most open cell and follow it until a clue breaks. The generators use it to grade difficulty: L1 to L3 must be solvable one clue at a time, L4 and L5 must stall with at least two cells open and need one or two assumed cases. Its steps are also the item's working, case split included. Study behind this: `docs/DILR_CLUE_STUDY.md` |
 | ~~**Batch mode**~~ | **Changed in M6 (2026-12-13): puzzles are made live from a seed**, like the Mental Gym. The generator is fast enough (the slowest level averages about 50ms and its worst case is about 300ms; most items take under 2ms), and a seed is endless, so a stored batch adds nothing. `npm run gen:dilr` now prints timings per level and writes real sample items to `docs/samples/` for spot checks. Built items are cached by seed (`server/skills/itemCache.js`, 500 entries) so checking an answer never rebuilds the puzzle |
 
 All DILR skills below are levelled (L1–L5) unless marked bank.
@@ -884,13 +885,17 @@ All DILR skills below are levelled (L1–L5) unless marked bank.
 - **The rep:** a puzzle + 2 questions. The `grid-board` helper is optional; correct only if both
   questions are right.
 
-| Level | Size | Clues | Par |
-|---|---|---|---|
-| L1 | 3 entities × 2 categories | Direct | 60s |
-| L2 | 3×3 | | 90s |
-| L3 | 4×2 | | 120s |
-| L4 | 4×2 | With either-or and neither-nor | 150s |
-| L5 | 4×3 | With if-then | 180s |
+| Level | Size | Clues | Questions | Par |
+|---|---|---|---|---|
+| L1 | 3 entities × 2 categories | Direct | 1 | 60s |
+| L2 | 3×3 | Direct, negatives | 2 | 90s |
+| L3 | 4×2 with an order (days or floors) | Comparisons: earlier, next to, k apart, at an end | 2 | 120s |
+| L4 | 4×3 with an order | Comparisons between holders ("the tea drinker"), either-or; single clues stall, one case split | 2, the second "which is true" | 180s |
+| L5 | 4×3 with an order | Adds if-then and "how many before"; stalls, one or two splits | 2, the second "suppose clue k is changed" | 240s |
+
+Changed 2026-12-16 (DILR clue rework): L3 up gained an ordered attribute and comparison clues, L4
+and L5 are checked to stall, and pars went up to 180s and 240s. The old 4×2 either-or L4 could be
+filled one cell per clue.
 
 As built in M6. The spec had 4×3 at L3 and L4 and 5×3 at L5; those made puzzles with 10 to 14
 clues, more than a 2 to 3 minute rep can hold, so the size steps down and the clue types carry the
@@ -905,8 +910,25 @@ difficulty instead.
 | L1 | Row of 4 | 60s |
 | L2 | Row of 5–6 | 90s |
 | L3 | Row of 7 with empty seats | 120s |
-| L4 | Circle of 6 facing the centre | 150s |
-| L5 | Circle of 8, some facing outward | 180s |
+| L4 | Circle of 6 facing the centre, with if-then and either-or; stalls, one case split; second question "which is true" | 180s |
+| L5 | Circle of 8, some facing outward; stalls, one or two splits; second question "suppose clue k is changed" | 240s |
+
+#### dilr-cases: Test a case (new 2026-12-16)
+
+- **The rep:** a set whose single clues stall. Question 1: "Suppose X. Which clue does that
+  break?" (options are clue numbers). Question 2: a fact that was still open at the stall.
+- **Checks:** X is false in the one solution; removing the right clue makes X possible again;
+  removing any of the 2 or 3 wrong options leaves X impossible.
+- **What it trains:** the move every hard CAT set needs: stop when the plain clues run out,
+  assume, follow, cross out.
+
+| Level | Set | Par |
+|---|---|---|
+| L1 | Row of 4 with if-then / either-or | 60s |
+| L2 | 3×3 grid | 75s |
+| L3 | Row of 5–6 | 90s |
+| L4 | 4×2 grid with an order | 120s |
+| L5 | Circle of 6 with if-then | 150s |
 
 #### dilr-certainty: Cases & certainty (must / could / cannot)
 
@@ -915,7 +937,8 @@ difficulty instead.
 - **Explanation:** draws each surviving case side by side.
 - **What it trains:** CAT's favourite question stems, and the "two valid cases are normal, write both,
   move on" habit (from your prototype's trap list).
-- **Levels** by size and number of cases. **Par:** 45–120s.
+- **Levels** by size and number of cases. **Par:** 45–120s. L5 is now a 4×2 grid with an order
+  and comparison clues (2026-12-16).
 
 #### dilr-minmax: Min–max reasoning
 
@@ -1120,8 +1143,8 @@ shell.
   passage map grader.
 - **QA:** topic generators, question triage, mind-or-calculator, parametric trick variants (if not
   done in M4).
-- **DILR:** tournaments, networks, number logic, missing-data tables, conditional questions, full
-  sets, data-driven set difficulty.
+- **DILR:** tournaments, networks, number logic, missing-data tables, full sets, data-driven set
+  difficulty. ("Suppose clue k is changed" questions landed in the 2026-12-16 clue rework.)
 - **VARC:** §6.3 list.
 - **Habit:** Sprint rating (Elo per section), leagues, cosmetics, discussion likes and notifications,
   daily discussion for every skill item.
@@ -1153,6 +1176,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | M14 Cleanup + launch | 🔶 built 2026-12-14 (a15f34d), go-live waits on you | **Deleted** the old app: server routes `sessions`, `questions`, `attempts`, `evaluate`, `dashboard`, `myQuestions`, `coach` and the inline `/api/dashboard`; 28 old client pages (Home, Login, Register, the OTP and password pages, Drills, Coach, Dashboard, Pricing, MyPlan, Blog, FAQ and the rest) and every component, hook and lib file only they used (TopNav, SiteFooter, AuthShell, Avatar, OptionCard...); 31 unused `api.js` exports. **Billing** is unmounted (code kept; Payments and AI Prompts admin pages hidden). **Old addresses redirect** to the closest new page: 301s from the server (`server/lib/oldRoutes.js`) and the same list in the client router (`OLD_ROUTES`, a unit test keeps them in step). **Admin**: its own small bar; the user page shows a skill-gym summary (`GET /api/admin/users/:id/gym`) instead of the old plan card and impersonated dashboard; the users list shows answers, right and points; "Source text" group. **Legal**: Privacy, Terms and Cookies rewritten for the skill gym and moved to the paper style (drafts for approval), and the 404 too. **Guest data deleted after 60 days** without a visit (`server/lib/guestSweep.js`, daily, merged guests kept for the funnel; API test). **What's new**: the newest active bulletin is a strip on the home page, hideable (`/api/bulletins` is public now). **SEO**: `/sitemap.xml` built from the skill list (64 addresses), new robots.txt, index.html title and og/twitter tags, a paper-style `og-image.png`. **Three logo options** in `docs/logo-options/`. Tests: unit 496, API 87, e2e 3. Manual tests 112 to 122. Merge to `main` (which deploys graspr.in) waits on your go-ahead, the logo pick and the legal approval. |
 | R0 Your first walk-through | ✅ 2026-12-15, all 16 done (Mock Doctor AI waits on a pick) | The list is in §13 |
 | R1 Review round | 🔶 2026-12-15, first batch done; discussions then switched off | Your second list is in §14 |
+| DILR clue rework | ✅ 2026-12-16 | Grids and arrangements needed reasoning only from the bottom up. Study of CAT 2017 to 2024 set types in `docs/DILR_CLUE_STUDY.md`. A human-style reasoner (`dilr/reason.js`) grades each set: L1 to L3 solve one clue at a time, L4 and L5 must stall and need one or two assumed cases, and the working shows the case split. Grids gained days and floors with comparison clues; circles gained if-then and either-or clues; L4 asks "which is true", L5 asks "suppose clue k is changed" (checked by the solver). New skill **Test a case** (`dilr-cases`). Grid and arrange L4/L5 pars now 180s and 240s. 536 unit tests |
 
 ## 12. Decision log (append new decisions here)
 
@@ -1617,6 +1641,11 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 - 2026-12-15 (later): **Discussions are switched off** for the MVP. Moderating posts and
   violations is too much this early; they come back once the app is more mature. The code and
   the posts are kept, the API is unmounted, and old addresses redirect.
+- 2026-12-16: **DILR sets must make you reason from level 4.** Difficulty is now measured, not
+  guessed from clue types: a reasoner that reads one clue at a time must stall on L4 and L5 and
+  need one or two assumed cases. A new skill, Test a case, drills that move on its own. Tournaments,
+  networks and missing-data tables stay post-MVP; the study in `docs/DILR_CLUE_STUDY.md` says how
+  they would fit.
 
 ## 13. R0: your first walk-through (15 Dec 2026)
 

@@ -61,6 +61,9 @@ const WORLDS = [
   { name: "a 3×3 grid", M: G, cfg: { n: 3, k: 3 }, seeds: 40 },
   { name: "a 4×2 grid", M: G, cfg: { n: 4, k: 2 }, seeds: 30 },
   { name: "a 4×3 grid", M: G, cfg: { n: 4, k: 3 }, seeds: 6 },
+  // comparisons on a day or floor, if-then and either-or seats (16 Dec)
+  { name: "a 4×2 grid with days or floors", M: G, cfg: { n: 4, k: 2, ordered: true }, seeds: 30 },
+  { name: "a 3×2 grid with days or floors", M: G, cfg: { n: 3, k: 2, ordered: true }, seeds: 30 },
 ];
 
 function setupWorld({ M, cfg }, seed) {
@@ -135,6 +138,8 @@ const BUILDS = [
   { W: WORLDS[0], lo: 2, hi: 4 },
   { W: WORLDS[3], lo: 2, hi: 4 },
   { W: WORLDS[7], lo: 2, hi: 4 },
+  { W: WORLDS[9], lo: 1, hi: 1 },
+  { W: WORLDS[9], lo: 2, hi: 4 },
 ];
 
 for (const { W, lo, hi } of BUILDS) {

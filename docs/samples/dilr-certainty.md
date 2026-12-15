@@ -2,13 +2,13 @@
 
 Real output of `server/skills/generators/dilr-certainty.js`, 2 per level, made by `npm run gen:dilr -- dilr-certainty --write`. Each one is rebuilt from its seed with `gen.generate(level, makeRng(seed))`. The highlighted line of the working is in bold, and ✓ marks the right option.
 
-| Level | Par | Average to make | Slowest of 100 |
+| Level | Par | Average to make | Slowest of 60 |
 | --- | --- | --- | --- |
-| 1 | 45s | 0.1ms | 0.6ms |
+| 1 | 45s | 0.1ms | 0.5ms |
 | 2 | 60s | 0.2ms | 0.3ms |
 | 3 | 75s | 0.1ms | 0.4ms |
 | 4 | 90s | 0.2ms | 0.3ms |
-| 5 | 120s | 1.2ms | 5.4ms |
+| 5 | 120s | 1.1ms | 3.7ms |
 
 ## Level 1
 
@@ -175,44 +175,43 @@ Six friends, Aditi, Bala, Chetan, Dolly, Eklavya and Farhan, sit around a round 
 
 ### L5, seed 151 (buckets)
 
-Four friends, Aman, Bela, Chirag and Divya, each have a different city and sport. The cities are Delhi, Kochi, Mumbai and Pune. The sports are badminton, cricket, hockey and tennis.
+Four friends, Arjun, Bhavna, Charu and Deepak, each have a different car colour. Each comes in to the library on a different day, Monday to Thursday. The car colours are blue, green, red and white.
 
-1. Bela plays neither hockey nor tennis.
-2. Aman doesn't live in Mumbai.
-3. The hockey player doesn't live in Pune.
-4. Chirag lives in neither Kochi nor Mumbai.
-5. Either Chirag lives in Pune or Aman lives in Delhi, but not both.
-6. Either Divya lives in Pune or Aman plays cricket, but not both.
+1. Either Arjun or Deepak drives the red car.
+2. Whoever comes in on Wednesday drives the white car.
+3. The owner of the green car comes in on a later day than the owner of the red car.
+4. Charu comes in the day after Bhavna.
+5. The owner of the blue car comes in on a later day than the owner of the white car.
 
 **Question:** The clues allow more than one possibility. For each statement, is it a must, a could, or a cannot?
 
-1. Whoever lives in Pune plays cricket
-2. The person who plays cricket lives in Kochi
-3. The tennis player lives in Mumbai
-4. The badminton player lives in Mumbai
+1. The owner of the red car comes in on an earlier day than Arjun
+2. The owner of the blue car comes in the day after the owner of the white car
+3. The owner of the red car comes in the day before Charu
+4. The owner of the white car comes in the day before Deepak
 
-**Answer:** 1. Cannot be true  2. Must be true  3. Cannot be true  4. Could be true
+**Answer:** 1. Could be true  2. Must be true  3. Cannot be true  4. Could be true
 
-**Working:** The clues leave two grids. Write them all out: **Case 1: Aman: Kochi, cricket. Bela: Delhi, badminton. Chirag: Pune, tennis. Divya: Mumbai, hockey. Case 2: Aman: Kochi, cricket. Bela: Mumbai, badminton. Chirag: Pune, tennis. Divya: Delhi, hockey.** Statement 1 holds in no case, so it cannot be true. Statement 2 holds in every case, so it must be true. Statement 3 holds in no case, so it cannot be true. Statement 4 holds in case 2 but not every case, so it could be true.
+**Working:** The clues leave four grids. Write them all out: **Case 1: Arjun: Monday, red. Bhavna: Tuesday, green. Charu: Wednesday, white. Deepak: Thursday, blue. Case 2: Arjun: Monday, red. Deepak: Tuesday, green. Bhavna: Wednesday, white. Charu: Thursday, blue. Case 3: Deepak: Monday, red. Arjun: Tuesday, green. Bhavna: Wednesday, white. Charu: Thursday, blue. Case 4: Deepak: Monday, red. Bhavna: Tuesday, green. Charu: Wednesday, white. Arjun: Thursday, blue.** Statement 1 holds in cases 3 and 4 but not every case, so it could be true. Statement 2 holds in every case, so it must be true. Statement 3 holds in no case, so it cannot be true. Statement 4 holds in case 1 but not every case, so it could be true.
 
 ### L5, seed 152 (buckets)
 
-Four friends, Anil, Bindu, Chandan and Dimple, each have a different subject and sport. The subjects are Economics, History, Maths and Physics. The sports are badminton, cricket, hockey and tennis.
+Four friends, Anil, Bindu, Chandan and Dimple, each have a different subject. Each comes in to the library on a different day, Monday to Thursday. The subjects are Economics, History, Maths and Physics.
 
-1. Bindu doesn't play badminton.
-2. Either Dimple or Chandan studies Maths.
-3. Either Bindu studies History or Anil studies Economics, but not both.
-4. The person who plays tennis studies Maths.
-5. Neither Bindu nor Dimple studies History.
+1. Bindu comes in on an earlier day than the Maths student.
+2. Dimple doesn't come in on Tuesday, and Bindu doesn't come in on Monday.
+3. The Economics student and the Maths student come in exactly two days apart.
+4. Anil doesn't study History, and Dimple doesn't come in on Monday.
+5. Neither Bindu nor Dimple comes in on Tuesday.
 
 **Question:** The clues allow more than one possibility. For each statement, is it a must, a could, or a cannot?
 
-1. Bindu studies Physics
-2. Anil plays cricket
-3. The person who studies Economics plays hockey
-4. Bindu plays badminton
+1. The History student comes in on a later day than the Physics student
+2. Chandan studies History
+3. Whoever comes in on Wednesday studies Economics
+4. The Economics student comes in on an earlier day than the Maths student
 
-**Answer:** 1. Must be true  2. Could be true  3. Could be true  4. Cannot be true
+**Answer:** 1. Could be true  2. Could be true  3. Cannot be true  4. Must be true
 
-**Working:** The clues leave four grids. Write them all out: **Case 1: Anil: Economics, badminton. Bindu: Physics, cricket. Chandan: History, hockey. Dimple: Maths, tennis. Case 2: Anil: Economics, badminton. Bindu: Physics, hockey. Chandan: History, cricket. Dimple: Maths, tennis. Case 3: Anil: Economics, cricket. Bindu: Physics, hockey. Chandan: History, badminton. Dimple: Maths, tennis. Case 4: Anil: Economics, hockey. Bindu: Physics, cricket. Chandan: History, badminton. Dimple: Maths, tennis.** Statement 1 holds in every case, so it must be true. Statement 2 holds in case 3 but not every case, so it could be true. Statement 3 holds in case 4 but not every case, so it could be true. Statement 4 holds in no case, so it cannot be true.
+**Working:** The clues leave three grids. Write them all out: **Case 1: Anil: Monday, Physics. Chandan: Tuesday, Economics. Bindu: Wednesday, History. Dimple: Thursday, Maths. Case 2: Chandan: Monday, Physics. Anil: Tuesday, Economics. Bindu: Wednesday, History. Dimple: Thursday, Maths. Case 3: Chandan: Monday, History. Anil: Tuesday, Economics. Bindu: Wednesday, Physics. Dimple: Thursday, Maths.** Statement 1 holds in cases 1 and 2 but not every case, so it could be true. Statement 2 holds in case 3 but not every case, so it could be true. Statement 3 holds in no case, so it cannot be true. Statement 4 holds in every case, so it must be true.
 

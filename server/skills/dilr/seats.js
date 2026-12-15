@@ -163,6 +163,33 @@ const TYPES = {
   },
 };
 
+// Compound clues join two simple ones ("atoms"): if-then, only-if and
+// either-or. An atom is a clue object of one of these types.
+const ATOMS = { atSeat: 1, atEnd: 1, notEnd: 1, adjacent: 1, notAdjacent: 1, opposite: 1, side: 1, faces: 1 };
+const atomText = (w, c) => TYPES[c.t].say(c, w)[0].replace(/[.]$/, "");
+Object.assign(TYPES, {
+  ifThen: {
+    who: (c, w) => [...new Set([...TYPES[c.f.t].who(c.f, w), ...TYPES[c.g.t].who(c.g, w)])],
+    facingOf: (c) => [...new Set([...(TYPES[c.f.t].facingOf || (() => []))(c.f), ...(TYPES[c.g.t].facingOf || (() => []))(c.g)])],
+    sem: (c, w) => {
+      const f = TYPES[c.f.t].sem(c.f, w);
+      const g = TYPES[c.g.t].sem(c.g, w);
+      return (pos, face) => !f(pos, face) || g(pos, face);
+    },
+    say: (c, w) => [`If ${atomText(w, c.f)}, then ${atomText(w, c.g)}.`, `${atomText(w, c.f)} only if ${atomText(w, c.g)}.`],
+  },
+  eitherOr: {
+    who: (c, w) => TYPES.ifThen.who(c, w),
+    facingOf: (c) => TYPES.ifThen.facingOf(c),
+    sem: (c, w) => {
+      const f = TYPES[c.f.t].sem(c.f, w);
+      const g = TYPES[c.g.t].sem(c.g, w);
+      return (pos, face) => f(pos, face) !== g(pos, face);
+    },
+    say: (c, w) => [`Either ${atomText(w, c.f)} or ${atomText(w, c.g)}, but not both.`],
+  },
+});
+
 const holds = (w, sol, c) => TYPES[c.t].sem(c, w)((i) => sol.pos[i], (i) => sol.face[i]);
 const text = (w, c) => {
   const forms = TYPES[c.t].say(c, w);
@@ -209,6 +236,30 @@ function candidates(w, sol, types, rng) {
       }
     }
   }
+  // compound clues: a sample of pairs of atoms about different people, kept
+  // when true (if-then also when its first half is false: that's the clue
+  // that only bites once you've ruled something out)
+  if ("ifThen" in types || "eitherOr" in types) {
+    const atoms = [];
+    const take = (c) => { if (c.t in ATOMS) atoms.push(c); };
+    for (const c of candidates(w, null, Object.fromEntries(Object.keys(ATOMS).map((t) => [t, 1])), rng)) take(c);
+    const people = (c) => new Set(TYPES[c.t].who(c, w).concat((TYPES[c.t].facingOf || (() => []))(c)));
+    for (let i = 0; i < 12 * w.n; i++) {
+      const f = rng.pick(atoms);
+      const g = rng.pick(atoms);
+      const pf = people(f);
+      if ([...people(g)].some((x) => pf.has(x))) continue;
+      add({ t: rng.chance(0.6) ? "ifThen" : "eitherOr", f: { ...f, ph: 0 }, g: { ...g, ph: 0 } });
+    }
+    // the same pair can come up twice
+    const seen = new Set();
+    return out.filter((c) => {
+      const k = JSON.stringify({ ...c, ph: 0 });
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }
   return out;
 }
 
@@ -220,7 +271,7 @@ function layout(w) {
   return { pv: (i) => (mixed ? w.n + i : i), fv: (i) => (mixed ? i : -1), size: mixed ? 2 * w.n : w.n };
 }
 
-function problem(w, clues) {
+function problem(w, clues, opts = {}) {
   const L = layout(w);
   const vars = new Array(L.size);
   const seats = [...Array(w.S).keys()];
@@ -231,13 +282,17 @@ function problem(w, clues) {
   const groups = [[...Array(w.n).keys()].map(L.pv)];
   const pos = (a) => (i) => a[L.pv(i)];
   const face = (a) => (i) => (w.facing === "mixed" ? a[L.fv(i)] : "in");
-  const cons = clues.map((c) => {
+  const cons = clues.map((c, ci) => {
     const T = TYPES[c.t];
     const f = T.sem(c, w);
     const vs = [...T.who(c, w).map(L.pv), ...(w.facing === "mixed" && T.facingOf ? T.facingOf(c).map(L.fv) : [])];
-    return { vars: vs, test: (a) => f(pos(a), face(a)) };
+    return { vars: vs, test: (a) => f(pos(a), face(a)), ci };
   });
-  if (w.facing === "mixed") {
+  if (w.facing === "mixed" && opts.whole) {
+    // for the reasoner: the facing count as one rule of the setup
+    const fvs = [...Array(w.n).keys()].map(L.fv);
+    cons.push({ vars: fvs, test: (a) => fvs.filter((v) => a[v] === "out").length === w.outCount, ci: -1 });
+  } else if (w.facing === "mixed") {
     // exactly outCount face out, checked as the facings fill in: never more
     // than outCount so far, and never too few left to reach it
     const fvs = [...Array(w.n).keys()].map(L.fv);
@@ -251,10 +306,61 @@ function problem(w, clues) {
           for (const v of upto) if (a[v] === "out") out++;
           return out <= w.outCount && out + left >= w.outCount;
         },
+        ci: -1,
       });
     });
   }
   return { vars, groups, cons };
+}
+
+// The reasoner's view (reason.js): already one constraint per clue.
+const reasonProblem = (w, clues) => problem(w, clues, { whole: true });
+
+// How the reasoner talks about cells. Round a table, seats are counted
+// clockwise from the first person's.
+function sayer(w) {
+  const L = layout(w);
+  const who = (v) => {
+    for (let i = 0; i < w.n; i++) if (L.pv(i) === v) return { i, pos: true };
+    for (let i = 0; i < w.n; i++) if (L.fv(i) === v) return { i, pos: false };
+    return null;
+  };
+  // facing the centre, clockwise is the first person's left, so seats read
+  // the way the clues do: "second to the left of Aman"
+  const place = (val) => {
+    if (w.shape === "row") return `seat ${val + 1}`;
+    if (val * 2 === w.S) return `opposite ${w.names[0]}`;
+    if (w.facing === "centre") {
+      const [k, side] = val * 2 < w.S ? [val, "left"] : [w.S - val, "right"];
+      return `${k === 1 ? "immediately" : ORD[k]} to the ${side} of ${w.names[0]}`;
+    }
+    return `${NUM[val]} seat${val > 1 ? "s" : ""} clockwise from ${w.names[0]}`;
+  };
+  const sits = (val) => (w.shape === "row" ? `sits in ${place(val)}` : `sits ${place(val)}`);
+  return {
+    fact: (v, val) => {
+      const x = who(v);
+      if (x.pos) return `${w.names[x.i]} ${sits(val)}`;
+      return `${w.names[x.i]} ${val === "out" ? "faces outward" : "faces the centre"}`;
+    },
+    not: (v, val) => {
+      const x = who(v);
+      if (x.pos) return `${w.names[x.i]} doesn't ${sits(val).replace(/^sits/, "sit")}`;
+      return `${w.names[x.i]} ${val === "out" ? "faces the centre" : "faces outward"}`;
+    },
+    owner: (v) => w.names[who(v).i],
+    clash: (u, v) => `${w.names[who(u).i]} and ${w.names[who(v).i]} would need the same seat`,
+    name: (v) => {
+      const x = who(v);
+      return x.pos ? `${w.names[x.i]}'s seat` : `the way ${w.names[x.i]} faces`;
+    },
+    value: (v, val) => {
+      const x = who(v);
+      if (!x.pos) return val === "out" ? "outward" : "towards the centre";
+      return place(val);
+    },
+    clue: (ci) => (ci < 0 ? "the setup" : `clue ${ci + 1}`),
+  };
 }
 
 function decode(w, a) {
@@ -298,6 +404,13 @@ function sidesNote(w) {
   if (w.shape === "row") return "";
   if (w.facing === "centre") return "Facing the centre, a person's right is the next seat anticlockwise. ";
   return "Facing the centre, your right is anticlockwise; facing out, it's clockwise. ";
+}
+
+// How the working starts round a table: where to put the first person.
+function startNote(w) {
+  if (w.shape !== "circle") return "";
+  const how = w.facing === "centre" ? "place everyone else from there" : "count the others clockwise from there";
+  return `${sidesNote(w)}Put ${w.names[0]} in any seat and ${how}. `;
 }
 
 // ── Questions ────────────────────────────────────────────────────────────
@@ -395,4 +508,4 @@ function givenAway(q, clues) {
   });
 }
 
-module.exports = { TYPES, makeWorld, randomSolution, candidates, holds, text, problem, decode, setup, board, describe, sidesNote, QUESTIONS, givenAway, rightOf, mod };
+module.exports = { TYPES, ATOMS, sayer, startNote, reasonProblem, layout, makeWorld, randomSolution, candidates, holds, text, problem, decode, setup, board, describe, sidesNote, QUESTIONS, givenAway, rightOf, mod };

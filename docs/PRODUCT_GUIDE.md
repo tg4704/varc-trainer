@@ -82,10 +82,14 @@ the answer it claims (or exactly the number of cases it claims).
 - **Find the anchor:** a puzzle with 5 to 7 clues, and you pick the clue to start with: the one that
   pins down the most on its own. The working says how many arrangements each option leaves.
 - **Grid deduction:** grouping and assignment, CAT's most common set. People, and two or three things
-  to match them with (city, drink, subject...), from 3 people and 2 things up to 4 people with
-  either-or and if-then clues. Two questions per puzzle.
+  to match them with (city, drink, subject...), from 3 people and 2 things up to 4 people on four
+  days or floors with comparison, either-or and if-then clues. Two questions per puzzle. From level
+  4 the clues you can use one at a time run out and you have to assume a case, as in a real CAT
+  set; level 5 also asks what changes if one clue is replaced.
 - **Arrangements:** seating in a row of 4 up to a round table of 8 with some people facing out. Two
-  questions per puzzle from level 2.
+  questions per puzzle from level 2. Levels 4 and 5 need a case split, like the grids.
+- **Test a case:** a set whose plain clues stall. You're told to suppose something and pick the
+  clue it breaks, then answer a question the stall left open.
 - **Cases and certainty:** the clues leave 2 to 4 possible arrangements, and you sort four
   statements into Must be true, Could be true and Cannot be true.
 - **Min-max reasoning:** the most or least a number can be: sharing marbles among boxes, people in
