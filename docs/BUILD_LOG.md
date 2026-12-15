@@ -671,3 +671,36 @@ Your 15 Dec list is MVP_PLAN.md §13. Ticked so far: 1, 2, 3, 6, 7, 8, 9, 13 and
   underline. That covers Cancel, Try again, Use a password instead, Send a new code, Report a
   problem and the rest in one go. Underlines remain only in the footer and inside legal prose.
 - Manual test 132.
+
+#### R0, Mock Doctor: ways to fill in a mock with AI (item 5, research only)
+
+Mock Doctor stays. Typing one row per lost question is the slow part, so these are ways to
+fill the rows for you. Nothing here is built yet; it waits for a decision.
+
+What the research found: the big mock platforms (IMS SimCAT, TIME, Cracku) show a per-question
+analysis page with each question's status and time, but none of them offers a download of it.
+Students copy it into spreadsheets by hand (Cracku even publishes an Excel sheet for this). Vision
+models read the text in table screenshots well, better than plain OCR, but they can misplace
+cells and invent plausible numbers, so any result has to be shown back for checking.
+
+1. Paste the analysis page (recommended first). Select all on the mock's analysis page, copy, paste
+   into one box on Graspr. A cheap text model turns it into rows (question number, section,
+   right/wrong/skipped, time) and Mock Doctor shows them filled in to check and fix before saving.
+   Works with any provider, costs a fraction of a paisa per mock, no images involved.
+2. Upload screenshots. Same flow, but from 1 to 4 phone screenshots of the analysis page, read by a
+   vision model. Easier on a phone; costs more per mock and needs the check step even more.
+3. Upload a PDF. Only some providers give one; text PDFs can be read cheaply in the browser and
+   then go through the same parser as option 1. Worth adding after 1, not before.
+4. Fill in the reason. After the rows exist, suggest a reason for each from the data (wrong after 4
+   minutes: "took too long"; skipped in the last 10 minutes: "didn't reach it") for the student to
+   accept or change. No AI needed for most of it.
+5. Logging in to the coaching portals and pulling results automatically. Not recommended: it needs
+   the student's IMS or TIME password, which we must not hold, and it breaks those sites' terms.
+
+Privacy, to explain before building: a pasted page or screenshot can carry the student's name and
+roll number. The plan would be to send only the text needed to the model, never store the image
+or pasted text, and say so on the page.
+
+Sources: cracku.in/cat-mock-analysis-guide, imsindore.com/blog/how-to-analyse-cat-mock,
+insideiim.com/how-to-analyze-your-cat-mocks, aclanthology.org/2025.xllm-1.2 (vision models vs OCR
+on tables), dev.to/aiengine/extract-pdf-tables-in-2026-hybrid-ocr-llm-beats-gpt-4o-vision-1dgm.
