@@ -530,7 +530,12 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
             <span className={cx("p-lrow__sw", PAPER[d.section], `p-sw--${d.section}`)} aria-hidden="true">{SECTION_LABEL[d.section]}</span>
             <span className="p-lrow__txt">
               <span className="sr-only">{SECTION_LABEL[SLOT_SECTION[d.slot]]}</span>
-              <span className="p-lrow__skill">{d.name}</span>
+              {/* the name opens the question: to answer it, or to look at it again once it's done */}
+              {items ? (
+                <Link className="p-lrow__skill p-lrow__link" to={d.done ? `/daily/today?open=${d.slot + 1}` : `/daily/${d.slot + 1}`}>{d.name}</Link>
+              ) : (
+                <span className="p-lrow__skill">{d.name}</span>
+              )}
               <span className="p-lrow__est">
                 {d.done
                   ? d.stats ? `${d.stats.pctRight}% got it right. Median ${fmtTime(d.stats.medianMs)}` : "Done"
@@ -540,10 +545,10 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
               </span>
             </span>
             {d.done ? (
-              <span className={cx("p-lrow__done", !d.correct && "is-no")}>
+              <Link className={cx("p-lrow__done", !d.correct && "is-no")} to={`/daily/today?open=${d.slot + 1}`} title="See the question again">
                 {d.correct ? <Tick fresh={fresh === d.slot} label="Right" /> : <Cross fresh={fresh === d.slot} label="Wrong" />}
                 <span aria-label={`Done in ${fmtTime(d.timeMs)}`}>{fmtTime(d.timeMs)}</span>
-              </span>
+              </Link>
             ) : (
               <Button size="sm" to={items ? `/daily/${d.slot + 1}` : undefined} disabled={!items || undefined}>Start</Button>
             )}

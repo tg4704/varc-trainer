@@ -8,7 +8,7 @@
 // working need an account (D5).
 import PointsIntro from "../points/PointsIntro.jsx";
 import { useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate, useParams } from "react-router-dom";
+import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Icon, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross, Ring } from "../../paper/marks.jsx";
@@ -314,6 +314,8 @@ function DailyDay({ which }) {
   const viewer = useViewer();
   const guest = viewer.kind === "guest";
   const habitState = useHabit();
+  const [params] = useSearchParams();
+  const openSlot = Number(params.get("open")) || null;
   const isToday = which === "today" || which === habitState.today?.date;
   const [past, setPast] = useState({ data: null, error: null });
 
@@ -351,6 +353,7 @@ function DailyDay({ which }) {
 
   const done = day.items.filter((i) => i.done).length;
   const right = day.items.filter((i) => i.correct).length;
+  // ?open=2 comes from a row in the Today panel: that question starts unfolded
   const streak = habitState.summary?.streak;
   const here = isToday ? "/daily/today" : `/daily/${day.date}`;
 
@@ -386,7 +389,7 @@ function DailyDay({ which }) {
 
           <ol className="p-ans">
             {day.items.map((it) => (
-              <DayRow key={it.slot} it={it} isToday={isToday} guest={guest} here={here} fresh={habitState.fresh === it.slot} />
+              <DayRow key={it.slot} it={it} isToday={isToday} guest={guest} here={here} fresh={habitState.fresh === it.slot} open={openSlot === it.slot + 1} />
             ))}
           </ol>
 
@@ -406,11 +409,15 @@ function DailyDay({ which }) {
   );
 }
 
-function DayRow({ it, isToday, guest, here, fresh }) {
+function DayRow({ it, isToday, guest, here, fresh, open }) {
   const own = SLOT_SECTION[it.slot];
   const q = it.question;
+  const ref = useRef(null);
+  useEffect(() => {
+    if (open) ref.current?.scrollIntoView({ block: "center", behavior: "smooth" });
+  }, [open]);
   return (
-    <li className={cx("p-ans__row p-dday__row", it.done ? (it.correct ? "is-ok" : "is-no") : "is-open")}>
+    <li ref={ref} className={cx("p-ans__row p-dday__row", it.done ? (it.correct ? "is-ok" : "is-no") : "is-open", open && "is-picked")}>
       <span className="p-ans__mark">
         {it.done ? (it.correct ? <Tick fresh={fresh} /> : <Cross fresh={fresh} />) : null}
         <span className="sr-only">{it.done ? (it.correct ? "Right" : "Wrong") : "Not done"}</span>
@@ -427,7 +434,7 @@ function DayRow({ it, isToday, guest, here, fresh }) {
         {it.stats ? <span>{statsLine(it.stats, fmtTime, { today: isToday })}</span> : isToday && !it.done ? <span>{it.est}. You'll see how everyone did once you've answered.</span> : <span>Nobody answered this one.</span>}
       </p>
       {q && (
-        <details className="p-ans__work">
+        <details className="p-ans__work" open={open || undefined}>
           <summary>{it.done ? "The question and answer" : "See the question and answer"}</summary>
           <ReviewQuestion q={q} />
         </details>
