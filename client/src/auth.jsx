@@ -87,6 +87,11 @@ export function AuthProvider({ children }) {
     // leftovers from the old app, which kept these in this browser
     localStorage.removeItem("varc_active_session");
     localStorage.removeItem("varc_active_coach_session");
+    // saved skill lists (screens/data.js) carry this person's progress
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && (k.startsWith("graspr_cache:") || k === "graspr_last_viewer")) localStorage.removeItem(k);
+    }
     setUser(null);
   }
 

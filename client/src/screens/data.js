@@ -13,21 +13,41 @@ export function useViewer() {
 
 // ── Skills ───────────────────────────────────────────────────
 // A small cache so moving between rooms doesn't flash empty cards. Keyed by
-// viewer too, so logging in never shows the guest's numbers.
+// viewer too, so logging in never shows the guest's numbers. It is also kept
+// in localStorage, so a reload or a visit tomorrow shows the last copy at once
+// while a fresh one loads (the server is a few hundred ms away from India).
 const cache = new Map();
+const STORE = "graspr_cache:";
+const LAST_VIEWER = "graspr_last_viewer";
+
+function readStored(key) {
+  if (cache.has(key)) return cache.get(key);
+  try {
+    const raw = localStorage.getItem(STORE + key);
+    if (!raw) return null;
+    const data = JSON.parse(raw);
+    cache.set(key, data);
+    return data;
+  } catch { return null; }
+}
+function store(key, data) {
+  cache.set(key, data);
+  try { localStorage.setItem(STORE + key, JSON.stringify(data)); } catch { /* full or blocked */ }
+}
 
 // key null = not ready to ask yet (auth still loading), so nothing is fetched.
+// peekKey is what to show meanwhile: the last viewer's saved copy.
 // The state remembers which key it belongs to, so the render right after the
 // key changes (a new skill in the URL) never hands back the old skill's data.
-function useCached(key, load) {
-  const cached = () => ({ key, data: (key && cache.get(key)) || null, error: null });
+function useCached(key, load, peekKey = null) {
+  const cached = () => ({ key, data: key ? readStored(key) : peekKey ? readStored(peekKey) : null, error: null });
   const [state, setState] = useState(cached);
   const reload = useCallback(() => {
     if (!key) return () => {};
     let live = true;
     load()
       .then((data) => {
-        cache.set(key, data);
+        store(key, data);
         if (live) setState({ key, data, error: null });
       })
       .catch((error) => live && setState((s) => ({ key, data: s.key === key ? s.data : null, error })));
@@ -42,25 +62,59 @@ function useCached(key, load) {
   return { data: now.data, error: now.error, reload };
 }
 
+// Who looked last on this browser, so the saved copy can be shown before the
+// sign-in check answers. Only ever used to show, never to fetch.
+function viewerTag(user, loading) {
+  if (loading) {
+    try { return localStorage.getItem(LAST_VIEWER) || "guest"; } catch { return "guest"; }
+  }
+  const tag = user?.id ? String(user.id) : "guest";
+  try { localStorage.setItem(LAST_VIEWER, tag); } catch { /* blocked */ }
+  return tag;
+}
+
+const SECTIONS = ["qa", "dilr", "varc"];
+let warmed = null;
+// The first room opened also fetches the other two, so switching is instant.
+function warmOtherSections(section, tag) {
+  if (warmed === tag) return;
+  warmed = tag;
+  for (const other of SECTIONS) {
+    if (other === section) continue;
+    api.getSkills(other).then((data) => store(`skills:${other}:${tag}`, data)).catch(() => {});
+  }
+}
+
 export function useSkills(section) {
   const { user, loading } = useAuth();
-  const key = `skills:${section || "all"}:${user?.id || "guest"}`;
+  const tag = viewerTag(user, loading);
+  const key = `skills:${section || "all"}:${tag}`;
   const load = useCallback(() => api.getSkills(section), [section]);
-  const r = useCached(loading ? null : key, load);
-  return loading ? { data: null, error: null, reload: r.reload } : r;
+  const r = useCached(loading ? null : key, load, key);
+  useEffect(() => {
+    if (!loading && SECTIONS.includes(section)) warmOtherSections(section, tag);
+  }, [loading, section, tag]);
+  return r;
 }
 
 export function useSkill(id) {
   const { user, loading } = useAuth();
-  const key = `skill:${id || "none"}:${user?.id || "guest"}`;
+  const tag = viewerTag(user, loading);
+  const key = `skill:${id || "none"}:${tag}`;
   const load = useCallback(() => (id ? api.getSkill(id) : Promise.resolve(null)), [id]);
-  const r = useCached(loading ? null : key, load);
-  return loading ? { data: null, error: null, reload: r.reload } : r;
+  return useCached(loading ? null : key, load, key);
 }
 
 // Rooms and results change after a drill, so their cached copies go.
 export function forgetSkills() {
   cache.clear();
+  warmed = null;
+  try {
+    for (let i = localStorage.length - 1; i >= 0; i--) {
+      const k = localStorage.key(i);
+      if (k && k.startsWith(STORE)) localStorage.removeItem(k);
+    }
+  } catch { /* blocked */ }
 }
 
 // "qa-squares" -> "qa". Every skill id starts with its section.

@@ -17,14 +17,12 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 
 ## Now / Next
 
-**Now:** R1's first batch (your second 15 Dec list, MVP_PLAN.md §14) is done: the admin rate
-limit, the two-tab Today pop-up with Earlier sets, and the Mock Doctor changes. Discussions were
-then switched off at your request (too much to moderate this early); the code is kept. Still waiting on your go-ahead to
-merge `revamp` into `main`, which deploys graspr.in; the Railway subscription lapsed on 15 Dec,
-so graspr.in serves nothing until it's renewed.
+**Now:** The revamp is live on www.graspr.in (16 Dec). `revamp` was merged into `main` with your
+go-ahead; the old app is kept on the `old-ui` branch (commit 9332272). The app and its database
+moved from Railway's San Francisco region to Singapore so pages load faster from India.
 
-**Next, once you say go:** run the test pass again, merge, and watch the deploy.
-Then R1, the review round. Nothing goes to graspr.in without your go-ahead.
+**Next:** feedback from your friends, then more written DILR sets (Arrangements, Test a case,
+Certainty). Every later deploy to `main` still waits for your go-ahead.
 
 Folded into the milestones above:
 
@@ -926,3 +924,19 @@ friends, a papers set with two answers, and a judges question with no answer at 
 
 Checks: unit tests 540 pass; the API suite passes after two drill tests were rewritten for the
 new level 1 (a grid-choice question, not a set). Client build OK.
+
+## 2026-12-16: Go-live
+
+- Railway renewed by you. Postgres restarted from its volume, data intact. Railway's manual backup
+  needs the Pro plan, so none was taken; the new app's schema changes only add tables and columns.
+- `main` fast-forwarded to `revamp` (aaf084c) and deployed. The old app is on branch `old-ui`.
+- First start logged two errors. The guest sweep ran before the new tables existed (one-off: it
+  starts at `listen`, while the schema is still being set up). The trash sweep failed on any trashed
+  question that had a flag, because `question_flags` has a foreign key to it; fixed by clearing the
+  flags first (`server/lib/trash.js`), tested against a flagged question trashed 11 days ago.
+- Slow tabs: the server answered in 10 to 80 ms, but each request took about 0.9 s from Bangalore
+  because the app ran in San Francisco. Moved the app and Postgres to Singapore
+  (`asia-southeast1-eqsg3a`). The skill lists are also saved in localStorage now
+  (`screens/data.js`): a reload shows the last copy at once while a fresh one loads, the saved copy
+  shows while the sign-in check is still running, and opening one section fetches the other two.
+  Logging out clears the saved copies.
