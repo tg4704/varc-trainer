@@ -625,7 +625,7 @@ a.p-lrow__done:hover { background: rgba(26, 33, 49, .06); }
 
 /* VARC device: a library catalogue card */
 .p-cc {
-  position: relative; padding: 16px 22px 34px;
+  position: relative; padding: 16px 22px 22px;
   background-color: #F8F1DE; background-image: var(--grain-soft), linear-gradient(transparent 46px, rgba(106, 35, 33, .35) 46px, rgba(106, 35, 33, .35) 47.2px, transparent 47.2px);
   border-radius: 3px; color: var(--sepia);
   box-shadow: 0 1px 1px rgba(80, 50, 20, .22), 0 10px 18px -12px rgba(80, 50, 20, .5);
@@ -643,7 +643,7 @@ a.p-lrow__done:hover { background: rgba(26, 33, 49, .06); }
 .p-dstamp:nth-child(3n) { transform: rotate(2.5deg); }
 .p-cc__rust { margin: 0; font-family: var(--vt-f); font-style: italic; font-size: 15px; color: #9A4A1C; }
 .p-cc__none { font-family: var(--vt-f); font-style: italic; font-size: 15px; color: #6B5843; }
-.p-cc__hole { position: absolute; left: 50%; bottom: 10px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: rgba(80, 55, 25, .28); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
+.p-cc__hole { position: absolute; left: 50%; top: 12px; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: rgba(80, 55, 25, .28); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .35); }
 .p-cc__go { margin-top: 14px; }
 /* skills whose questions aren't written yet: no button, a quiet line instead */
 .p-tb.is-soon .p-tb__foot p, .p-pz.is-soon .p-pz__stat { font-style: italic; }
