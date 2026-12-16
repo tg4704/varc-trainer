@@ -940,3 +940,7 @@ new level 1 (a grid-choice question, not a set). Client build OK.
   (`screens/data.js`): a reload shows the last copy at once while a fresh one loads, the saved copy
   shows while the sign-in check is still running, and opening one section fetches the other two.
   Logging out clears the saved copies.
+- After the move, requests still took about 0.5 s: Cloudflare's free plan routed Airtel traffic
+  through Paris (`colo=CDG`). You switched the `www` CNAME to DNS only, so browsers reach Railway's
+  Singapore edge directly: 0.05 to 0.1 s per request from Bangalore. The apex `graspr.in` records
+  stay proxied, since the redirect to www is a Cloudflare rule.
