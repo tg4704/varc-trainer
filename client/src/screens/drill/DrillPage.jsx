@@ -15,7 +15,7 @@
 // or a Venn diagram. The question parts (QHead, Mcq, Tita, YesNo, RoughPad)
 // are exported for the Daily Three, which asks its questions the same way.
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
-import { Navigate, useNavigate, useParams } from "react-router-dom";
+import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
@@ -78,7 +78,12 @@ function Round({ info, section, guest }) {
   const [said, setSaid] = useState(null); // yes-no
   const [err, setErr] = useState(null);
   const [elapsed, setElapsed] = useState(0);
-  const [level, setLevel] = useState(info.stats.unlocked);
+  // ?level=2 replays a level you've already passed (the skill page links
+  // each one). It can't go past what you've unlocked: the server caps it too.
+  const [params] = useSearchParams();
+  const asked0 = Number(params.get("level")) || null;
+  const picked0 = skill.kind === "levelled" && asked0 && asked0 >= 1 && asked0 < (info.stats.unlocked || 1) ? asked0 : null;
+  const [level, setLevel] = useState(picked0 || info.stats.unlocked);
   const [levelUp, setLevelUp] = useState(null);
   const [hidden, setHidden] = useState(null); // token of the question whose set has been read and hidden
   const levelUpRef = useRef(null);
@@ -98,11 +103,11 @@ function Round({ info, section, guest }) {
   const peeking = !!q?.prompt.peek && hidden !== q.token && phase === "answering";
 
   const fetchOne = useCallback(async () => {
-    const r = await api.drillNext(skill.id, { avoid: asked.current.keys.slice(-20), exclude: asked.current.items });
+    const r = await api.drillNext(skill.id, { avoid: asked.current.keys.slice(-20), exclude: asked.current.items, ...(picked0 ? { level: picked0 } : {}) });
     if (r.key) asked.current.keys.push(r.key);
     if (r.itemId) asked.current.items.push(r.itemId);
     return r;
-  }, [skill.id]);
+  }, [skill.id, picked0]);
 
   const show = useCallback((next) => {
     if (next.locked) {
@@ -180,6 +185,7 @@ function Round({ info, section, guest }) {
       guest,
       gated,
       levelUp: levelUpRef.current,
+      practiceLevel: picked0,
       kept: keptRef.current,
       sharp: sharpRef.current,
       answers: answers.current,
@@ -277,7 +283,7 @@ function Round({ info, section, guest }) {
       <div className="p-drillbar">
         <BackButton to={`/${section}`} icon="x">Exit</BackButton>
         <span className="p-drillbar__name" id="drill-name">{skill.name}</span>
-        {skill.kind === "levelled" && <span className="p-drillbar__lv">Level {level}</span>}
+        {skill.kind === "levelled" && <span className="p-drillbar__lv">Level {level}{picked0 ? " (practice)" : ""}</span>}
         {levelUp && <Stamp tone="green" fresh className="p-drillbar__stamp">Level {levelUp.to}</Stamp>}
         <span className="p-drillbar__n"><span className="p-hide-sm">Question </span>{idx + 1} of {size}</span>
       </div>

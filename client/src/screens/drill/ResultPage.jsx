@@ -195,7 +195,7 @@ function Result({ skillId }) {
             {outOfReps ? (
               <Button to={`/login?why=limit&then=${encodeURIComponent(here)}`}>Log in to keep practising</Button>
             ) : (
-              <Button to={`/drill/${skillId}`}>{more ? `${more} more` : "Play again"}</Button>
+              <Button to={`/drill/${skillId}${round?.practiceLevel ? `?level=${round.practiceLevel}` : ""}`}>{more ? `${more} more` : "Play again"}</Button>
             )}
             <Button variant="line" to={`/${section}`}>Try another skill</Button>
             {data?.technique && <Button variant="line" to={`/practice/${skillId}`}>How to do it</Button>}

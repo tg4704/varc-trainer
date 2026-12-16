@@ -1130,6 +1130,13 @@ html.paper-ui ::-webkit-scrollbar-thumb { background: rgba(26, 33, 49, .18); bac
 .p-tech__a b { color: var(--qa); font-weight: 650; }
 .p-tech__work { margin: 8px 0 0; max-width: 38em; font-size: 15px; line-height: 1.6; color: var(--ink-2); }
 .p-tech__work .p-hlx { -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+.p-tech__lock { width: 18px; height: 18px; align-self: center; color: var(--ink-3); }
+.is-locked .p-tech__n, .is-locked .p-tech__t { color: var(--ink-3); }
+.p-tech__go { margin: -4px 0 16px; }
+.p-tech__opens { margin: 0; font-size: 15px; color: var(--ink-3); }
+.p-tech__rules { margin: 0 0 22px; padding: 14px 18px; max-width: 40em; background: rgba(255, 255, 255, .7); border-left: 3px solid var(--hl); font-size: 15.5px; line-height: 1.55; color: var(--ink-2); }
+.p-tech__rules p { margin: 0; }
+.p-tech__rules p + p { margin-top: 8px; }
 .p-tech__none { margin: 0 0 8px; max-width: 34em; line-height: 1.5; }
 .p-tech__end { display: none; margin-top: 26px; }
 .p-tech__side { position: sticky; top: 92px; }

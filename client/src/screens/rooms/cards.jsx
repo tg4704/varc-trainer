@@ -15,6 +15,9 @@ const SOON = "Questions coming soon";
 // round comes after reading the method. Once you've played, "Continue"
 // goes straight into a drill.
 export const startPath = (s) => (s.method ? `/practice/${s.id}` : `/drill/${s.id}`);
+// Carrying on: a skill with levels opens its level page, where every level
+// you've reached has its own button. Others go straight into a round.
+export const goPath = (s) => (s.kind === "levelled" && s.method ? `/practice/${s.id}` : `/drill/${s.id}`);
 
 // The skill's name, as plain text: Start opens the skill page.
 const SkillName = ({ s }) => s.name;
@@ -57,12 +60,12 @@ export function TitleBlock({ s }) {
       <div className="p-tb__foot">
         {done ? (
           <>
-            {action && <Button variant={isRusty(st) ? "ink" : "line"} size="sm" to={`/drill/${s.id}`}>{isRusty(st) ? "Check it" : "Practise"}</Button>}
+            {action && <Button variant={isRusty(st) ? "ink" : "line"} size="sm" to={isRusty(st) ? `/drill/${s.id}` : goPath(s)}>{isRusty(st) ? "Check it" : "Practise"}</Button>}
             <p>{topLine(st, levelled) || (levelled ? "Level 5 reached" : st.masteredAt ? `Mastered on ${fmtDay(st.masteredAt)}` : "Mastered")}</p>
           </>
         ) : action ? (
           <>
-            <Button variant={action === "Continue" ? "ink" : "line"} size="sm" to={action === "Start" ? startPath(s) : `/drill/${s.id}`}>{action}</Button>
+            <Button variant={action === "Continue" ? "ink" : "line"} size="sm" to={action === "Start" ? startPath(s) : goPath(s)}>{action}</Button>
             <p>
               {action === "Continue"
                 ? levelled ? `Level ${st.unlocked} of 5` : `${st.bank.right} of ${st.bank.total} solved`
@@ -124,7 +127,7 @@ export function PuzzleCard({ s, n, of, here }) {
             </>
           ) : st.playable ? (
             <>
-              <Button variant={doing ? "ink" : "line"} size="sm" to={doing ? `/drill/${s.id}` : startPath(s)}>{doing ? "Continue" : "Start"}</Button>
+              <Button variant={doing ? "ink" : "line"} size="sm" to={doing ? goPath(s) : startPath(s)}>{doing ? "Continue" : "Start"}</Button>
               {doing && <span className="p-pz__stat">{stat}</span>}
             </>
           ) : (

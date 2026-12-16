@@ -8,7 +8,7 @@
 // and 3 worked examples whose answers stay folded until you open them.
 import { useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
-import { BackButton, Button, cx } from "../../paper/ui.jsx";
+import { BackButton, Button, Icon, cx } from "../../paper/ui.jsx";
 import { Tick, TenBoxes } from "../../paper/marks.jsx";
 import { SECTION_LABEL, fmtPar, sectionOf, useSkill, useViewer } from "../data.js";
 import { Working } from "../drill/DrillPage.jsx";
@@ -76,11 +76,14 @@ function Sheet({ data, section, guest }) {
           ) : technique?.kind === "guide" ? (
             <GuideCard t={technique} />
           ) : technique ? (
-            <ol className="p-tech__lvls">
-              {technique.levels.map((l) => (
-                <Level key={l.level} l={l} here={here} />
-              ))}
-            </ol>
+            <>
+              {levelled && <HowLevels rule={data.rule} />}
+              <ol className="p-tech__lvls">
+                {technique.levels.map((l) => (
+                  <Level key={l.level} l={l} here={here} drill={levelled && stats.playable && !outOfReps ? drill : null} rule={data.rule} />
+                ))}
+              </ol>
+            </>
           ) : (
             <p className="p-qhint p-tech__none">The write-up for this skill isn't ready yet. The questions still have the working after each answer.</p>
           )}
@@ -167,12 +170,15 @@ function TrickCard({ t }) {
 }
 
 // One level of the method. The level you're on is open; the rest fold away
-// but stay readable, even the ones you haven't reached.
-function Level({ l, here }) {
+// but stay readable, even the ones you haven't reached. Every level you've
+// reached has its own button, so you can go back and practise an easier one;
+// a locked level says what opens it.
+function Level({ l, here, drill, rule }) {
   const passed = here != null && l.level < here;
   const current = here === l.level;
+  const locked = here != null && l.level > here;
   return (
-    <li className={cx("p-tech__lv", current && "is-here", passed && "is-done")}>
+    <li className={cx("p-tech__lv", current && "is-here", passed && "is-done", locked && "is-locked")}>
       <details open={current || here == null}>
         <summary>
           <span className="p-tech__n">Level {l.level}</span>
@@ -180,13 +186,45 @@ function Level({ l, here }) {
           <span className="p-tech__par">par {fmtPar(l.par)}</span>
           {passed && <Tick className="p-tech__tick" label="Passed" />}
           {current && <span className="p-tech__you p-pencil">you're here</span>}
+          {locked && <Icon name="lock" className="p-tech__lock" />}
         </summary>
         <p className="p-tech__how">{together(l.how)}</p>
         {l.examples.map((e, i) => (
           <Example key={i} e={e} />
         ))}
       </details>
+      {drill && (
+        <div className="p-tech__go">
+          {locked ? (
+            <p className="p-tech__opens">
+              Opens when you get {rule?.need ?? 8} of your last {rule?.window ?? 10} right at level {l.level - 1}, at par or faster.
+            </p>
+          ) : (
+            <Button size="sm" variant={current ? "ink" : "line"} to={current ? drill : `${drill}?level=${l.level}`}>
+              {current ? `Practise level ${l.level}` : `Practise level ${l.level} again`}
+            </Button>
+          )}
+        </div>
+      )}
     </li>
+  );
+}
+
+// How the levels work, said once above the list.
+function HowLevels({ rule }) {
+  const need = rule?.need ?? 8;
+  const of = rule?.window ?? 10;
+  return (
+    <div className="p-tech__rules">
+      <p>
+        This skill has five levels, each a bit harder than the one before. You start at level 1. Get {need} of your
+        last {of} right at your level, with a median time at par or faster, and the next level opens.
+      </p>
+      <p>
+        Levels you've opened stay open, so you can go back and practise an easier one whenever you like. Practising a
+        lower level doesn't move you up or down.
+      </p>
+    </div>
   );
 }
 
