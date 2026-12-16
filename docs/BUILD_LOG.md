@@ -944,3 +944,8 @@ new level 1 (a grid-choice question, not a set). Client build OK.
   through Paris (`colo=CDG`). You switched the `www` CNAME to DNS only, so browsers reach Railway's
   Singapore edge directly: 0.05 to 0.1 s per request from Bangalore. The apex `graspr.in` records
   stay proxied, since the redirect to www is a Cloudflare rule.
+- Blank screen on load: until the app's script ran (~0.9 s on a first visit), the page showed the
+  old app's dark canvas, because `paper-ui` was only added by PaperLayout. `index.html` now adds
+  it in an inline script (skipped under /admin) with an inline paper background, so the first
+  frame is paper. The paper fonts went from `display=block` (text hidden up to 3 s) to
+  `display=fallback`.
