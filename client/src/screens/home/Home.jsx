@@ -38,6 +38,8 @@ export default function Home() {
   const byId = new Map((data?.skills || []).map((x) => [x.id, x]));
   const pick = (section) => BAND[section].map((id) => byId.get(id)).filter(Boolean);
   const dilrAll = (data?.skills || []).filter((x) => x.section === "dilr");
+  // counts come from the skill list, so the copy can't drift from it again
+  const count = (section) => (data?.skills || []).filter((x) => x.section === section).length || COUNTS[section];
   return (
     <>
       <PageMeta
@@ -73,11 +75,11 @@ export default function Home() {
               <div className="p-dim"><span>22 questions, 40 minutes</span></div>
               <p className="p-rt-sub p-rt-sub--qa">Quantitative Aptitude</p>
               <p className="p-band__p">
-                29 skills in two groups. Mental Gym builds raw speed with numbers, like squaring anything up to 50 or
-                telling a prime from a look-alike. Shortcuts covers the 17 tricks that past CAT papers reward, and you
+                {count("qa")} skills in two groups. Mental Gym builds raw speed with numbers, like squaring two-digit
+                numbers in your head or telling a prime from a look-alike. Shortcuts covers the 17 tricks that past CAT papers reward, and you
                 practise each one on real past questions.
               </p>
-              <Button variant="ink" to="/qa">See all 29 QA skills</Button>
+              <Button variant="ink" to="/qa">See all {count("qa")} QA skills</Button>
             </div>
             <div className="p-band__items">
               {pick("qa").map((s) => <TitleBlock key={s.id} s={s} />)}
@@ -91,11 +93,11 @@ export default function Home() {
               <h2 className="p-rt p-rt--dilr" id="b-dilr">DILR</h2>
               <p className="p-rt-sub p-rt-sub--dilr">Data Interpretation &amp; Logical Reasoning</p>
               <p className="p-band__p">
-                Nine skills, meant to be done in order. You start by turning a clue into a rule, then learn to find the
-                clue that fixes the most, then run full grids and arrangements. The puzzles start small and grow to the
+                {count("dilr")} skills, meant to be done in order. You start by turning a clue into a rule, then learn to
+                find the clue that fixes the most, then work through grids, arrangements, cases and full sets. The puzzles start small and grow to the
                 size of a real CAT set.
               </p>
-              <Button variant="ink" to="/dilr">See the 9 DILR skills</Button>
+              <Button variant="ink" to="/dilr">See the {count("dilr")} DILR skills</Button>
             </div>
             <div className="p-band__items">
               <div className="p-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
@@ -113,11 +115,11 @@ export default function Home() {
               <h2 className="p-rt p-rt--varc" id="b-varc">VARC</h2>
               <p className="p-rt-sub p-rt-sub--varc">Verbal Ability &amp; Reading Comprehension</p>
               <p className="p-band__p">
-                14 skills, most of them about reading. Each one trains a single move, such as finding a paragraph's main
+                {count("varc")} skills, most of them about reading. Each one trains a single move, such as finding a paragraph's main
                 point or telling the author's view apart from one the author is only reporting. Para jumbles and
                 vocabulary have skills of their own.
               </p>
-              <Button variant="ink" to="/varc">See the 14 VARC skills</Button>
+              <Button variant="ink" to="/varc">See the {count("varc")} VARC skills</Button>
             </div>
             <div className="p-band__items">
               <div className="p-grid" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}>
@@ -154,7 +156,7 @@ export default function Home() {
               </p>
               <TitleBlock s={EXAMPLE} />
               <p className="p-callout p-co-last">
-                your last ten answers.<br />8 right means mastered
+                your last ten answers.<br />8 right opens the next level
                 <svg viewBox="0 0 40 124" aria-hidden="true"><path d="M36 120C20 104 12 64 14 10M8 18l6-9 7 8" /></svg>
               </p>
             </div>
@@ -183,11 +185,13 @@ export default function Home() {
   );
 }
 
+const COUNTS = { qa: 29, dilr: 10, varc: 14 };
+
 const STEPS = [
-  ["Learn the move", "A short card tells you when the move applies and how to do it, with three worked examples. You can read all of it without an account."],
-  ["Drill it against par", "Questions come in short rounds. A thin line shows your time against par. Going over doesn't cost you anything; it only holds back your next level."],
-  ["Level up", "Many skills have five levels. Do well at one and the next opens, with bigger numbers or bigger puzzles."],
-  ["Master it", "Get 8 of your last 10 right, close to par, and the skill is marked mastered. Your progress page shows which skills are done and which still need work."],
+  ["Learn the move", "A short card tells you when the move applies and how to do it. Most cards come with a worked example or two. You can read them without an account."],
+  ["Drill it against par", "Questions come in short rounds, and each one has a par time. Going over doesn't cost you anything. It only holds back your next level."],
+  ["Level up", "The Mental Gym and most DILR skills have five levels. Get 8 of your last 10 right at a level, at par or faster, and the next one opens."],
+  ["Master it", "Reach level 5 and the skill is mastered. Skills without levels are mastered when you get 12 of your last 15 right at par (8 of 10 for the Shortcuts). Your progress page shows what's done and what still needs work."],
 ];
 
 // Three pieces of paper dropped onto the desk: a QA sheet you can answer,
