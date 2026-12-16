@@ -2166,3 +2166,77 @@ the discussion under each daily" (no "later").
 
 - [ ] Pass
 
+## Test 143: a level-up answer goes through
+
+1. Get 7 of your last 9 right at par on a levelled QA skill, then answer the 10th right and fast.
+   The answer is marked, and a Level 2 stamp shows. No error.
+2. Reload and answer the same question again from the browser's history. You see your saved result,
+   not "already answered".
+
+- [ ] Pass
+
+## Test 144: the level page
+
+1. Open a QA Mental Gym skill's page. Levels above yours show a lock and say what opens them.
+2. With level 3 reached, "Practise level 1 again" opens a drill that says "Level 1 (practice)".
+   Finishing it doesn't change your level. "Play again" stays on level 1.
+
+- [ ] Pass
+
+## Test 145: today's questions after you've done them
+
+1. Answer today's first question, go home, open the Today panel. Click the done question's name.
+   The day's page opens with that question unfolded and scrolled to.
+
+- [ ] Pass
+
+## Test 146: activity grid and flame
+
+1. Progress shows a grid of the last 26 weeks, darker on days with more questions, with a
+   "Fewer ... More" key and totals above.
+2. The top bar flame is orange and red. A 30-day streak shows a bigger flame than a 3-day one.
+   With reduced motion on, it doesn't move.
+
+- [ ] Pass
+
+## Test 147: Updates
+
+1. As an admin, post a bulletin. As a student, reload: a note drops in at the top right. Close it:
+   it flies into your menu button, which gets a red dot.
+2. Open the menu: Updates shows "1 new". Open it; the note is there and the dot is gone. Reload:
+   the note doesn't drop in again.
+
+- [ ] Pass
+
+## Test 148: VARC flashcards
+
+1. Open Vocab cloze's page. The write-up shows one point per card. Click the card, Next, or the
+   right arrow to go on; Back or the left arrow to go back. The dots show where you are.
+2. "Read it all on one page" shows the full list; "Back to the cards" returns.
+
+- [ ] Pass
+
+## Test 149: Points shop
+
+1. Menu, Points shop. Your balance, a freeze and a repair with prices, and a list of ways to earn.
+2. Buy a freeze: points drop by 50 and "You have 1 of 2" shows. With 2 held, the button says so.
+3. The Today panel shows points and freezes with a Points shop button and nothing to buy.
+4. As a guest, the shop asks you to log in and has no buy buttons.
+
+- [ ] Pass
+
+## Test 150: small things
+
+1. The browser tab icon is a paper tile, not yellow.
+2. VARC cards have the punched hole at the top.
+3. "Report a problem" under an answer is an underlined text link.
+4. The home page says 29 QA, 10 DILR and 14 VARC skills.
+
+- [ ] Pass
+
+## Test 151: sections open from the tab
+
+1. On a laptop, from QA click DILR. The page grows out of the DILR tab in about half a second.
+2. Clicking the tab you're already on does nothing. With reduced motion on, pages just appear.
+
+- [ ] Pass

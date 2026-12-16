@@ -1177,6 +1177,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | R0 Your first walk-through | ✅ 2026-12-15, all 16 done (Mock Doctor AI waits on a pick) | The list is in §13 |
 | R1 Review round | 🔶 2026-12-15, first batch done; discussions then switched off | Your second list is in §14 |
 | DILR clue rework | ✅ 2026-12-16 | Grids and arrangements needed reasoning only from the bottom up. Study of CAT 2017 to 2024 set types in `docs/DILR_CLUE_STUDY.md`. A human-style reasoner (`dilr/reason.js`) grades each set: L1 to L3 solve one clue at a time, L4 and L5 must stall and need one or two assumed cases, and the working shows the case split. Grids gained days and floors with comparison clues; circles gained if-then and either-or clues; L4 asks "which is true", L5 asks "suppose clue k is changed" (checked by the solver). New skill **Test a case** (`dilr-cases`). Grid and arrange L4/L5 pars now 180s and 240s. 536 unit tests |
+| R2 Friend feedback | 🔶 2026-12-17, built on `revamp`, not on `main` yet; timer and DILR table wait on a pick | Live 500 on level-up fixed (Postgres 42P08, `::smallint` casts; a repeat answer now returns the saved result instead of 409). Home counts from data and fact-checked copy. Level page: locked levels with how to open them, replay any reached level (`?level=N`). Today panel rows open the day's question even when done. GitHub-style activity grid on Progress. Updates page (`/updates`): a new bulletin drops in once and files itself into the menu. Fire flame that grows with the streak. Paper favicon. VARC card hole at the top. VARC write-ups as flashcards. Points shop (`/shop`); Today panel no longer sells. Report a problem as a text link. Sections open out of the clicked tab. Manual tests 143 to 151. |
 
 ## 12. Decision log (append new decisions here)
 
@@ -1752,3 +1753,8 @@ Ticked as they land.
     over all arrangements; a test fails if any key is wrong. To add a set, write it in the skill's
     file with its clues as small checks too, and run `npm run test:unit`.
 
+
+- 2026-12-17: Friend feedback round (R2). Buying freezes and repairs moved to a Points shop at `/shop`;
+  the Today panel shows the balance and links there, except the repair offer, which stays because it
+  ends at midnight. "Report a problem" is a plain text link, an exception to the pills-not-links rule
+  because it's a side door. VARC write-ups are a deck of cards with "Read it all on one page".

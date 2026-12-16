@@ -949,3 +949,28 @@ new level 1 (a grid-choice question, not a set). Client build OK.
   it in an inline script (skipped under /admin) with an inline paper background, so the first
   frame is paper. The paper fonts went from `display=block` (text hidden up to 3 s) to
   `display=fallback`.
+
+## 2026-12-17: Friend feedback (R2)
+
+- **The live 500.** Railway's logs showed `inconsistent types deduced for parameter $3` (Postgres
+  42P08) from the level-up UPDATE in `server/routes/drill.js`: `$3` was compared with a smallint
+  column and with an int. Every answer that should have raised a level failed, and the retry got
+  409 "already answered", so anyone at 8 of 10 was stuck. Fixed with `::smallint` casts; the steps
+  after an answer (points, level, badges) can no longer fail the answer itself; a repeat of a
+  saved answer returns that result. New API test for the tenth good answer.
+- Home page counts come from the skill lists; copy checked line by line (the "9 DILR skills" was 10).
+- Level page: locked levels with the rule that opens them, "Practise level N again" for reached
+  levels (`/drill/:id?level=N`, practice only, saves no level change).
+- Today panel: done questions are links to `/daily/today?open=N`, which unfolds that question.
+- Progress: an activity grid (reps per IST day, 26 weeks, five shades) replaces the streak calendar.
+- Updates: `/updates` lists all bulletins; a new one drops in once, and closing it flies it into
+  the menu (red dot until read). The home strip is gone.
+- Flame: an orange and red SVG that grows at 3, 7, 14 and 30 days, flickers gently, still with
+  reduced motion.
+- Favicon on paper; `favicon.ico` and the Apple icon rendered from the SVG with Playwright.
+- VARC: card hole at the top; guide write-ups as flashcards with "Read it all on one page".
+- Points shop at `/shop` (menu): buy freezes and repairs, every way to earn with the server's amounts.
+- "Report a problem" is a text link. Sections grow out of the clicked tab (Web Animations, 460 ms).
+- Waiting on a pick: the drill timer (four options) and the DILR table look (four options).
+
+Checks: unit 540 pass; API 93 pass, 9 skipped; client build OK; each change checked in the browser.
