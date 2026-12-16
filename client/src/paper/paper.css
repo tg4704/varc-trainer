@@ -1119,6 +1119,38 @@ html.paper-ui ::-webkit-scrollbar-thumb { background: rgba(26, 33, 49, .18); bac
   .p-me.has-pts { padding: 0 8px; }
 }
 
+/* ── Flashcards: a VARC write-up, one point per card ──────────────── */
+.p-fc { margin: 4px 0 8px; max-width: 560px; }
+.p-fc__stack { position: relative; padding: 0 10px 14px 0; }
+.p-fc__under { position: absolute; inset: 7px 3px 7px 7px; background: #F6F0DF; border: 1.3px solid rgba(58, 42, 26, .35); border-radius: 12px; transform: rotate(1.4deg); }
+.p-fc__under--2 { inset: 14px 0 0 14px; transform: rotate(-1.2deg); background: #EFE6CF; }
+.p-fc__card {
+  position: relative; display: flex; flex-direction: column; gap: 12px; width: 100%; min-height: 230px; padding: 22px 24px 18px;
+  text-align: left; font: inherit; color: var(--ink); cursor: pointer;
+  background: #FFFDF6; border: 1.5px solid var(--ink); border-radius: 12px;
+  background-image: repeating-linear-gradient(transparent 0 31px, rgba(79, 123, 211, .16) 31px 32px);
+  background-position: 0 58px;
+  box-shadow: 3px 4px 0 rgba(26, 33, 49, .14);
+}
+.p-fc__card:focus-visible { outline: 2px solid var(--pen); outline-offset: 3px; }
+.p-fc__h { font-size: 13px; font-weight: 700; letter-spacing: .02em; color: var(--varc, #6A2321); }
+.p-fc__n { font-weight: 500; color: var(--ink-3); }
+.p-fc__text { flex: 1; font-family: var(--qt-f); font-size: calc(20px * var(--qt-s)); line-height: 1.6; }
+.p-fc__lead { display: block; margin-bottom: 4px; font-family: var(--qh-f); font-size: calc(24px * var(--qh-s2)); font-weight: var(--qh-w2); background: linear-gradient(transparent 55%, var(--hl) 55%, var(--hl) 92%, transparent 92%); width: fit-content; padding: 0 3px; margin-left: -3px; }
+.p-fc__hint { font-size: 13px; color: var(--ink-3); }
+.p-fc__bar { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+.p-fc__dots { flex: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.p-fc__dot { width: 8px; height: 8px; border-radius: 50%; background: rgba(26, 33, 49, .18); transition: transform .2s, background .2s; }
+.p-fc__dot.is-seen { background: rgba(26, 33, 49, .45); }
+.p-fc__dot.is-on { background: var(--ink); transform: scale(1.35); }
+.p-fc__all { margin-top: 12px; }
+@media (prefers-reduced-motion: no-preference) {
+  .p-fc__card.is-fwd { animation: p-fc-in .38s cubic-bezier(.2, .9, .3, 1.1) both; }
+  .p-fc__card.is-back { animation: p-fc-back .38s cubic-bezier(.2, .9, .3, 1.1) both; }
+}
+@keyframes p-fc-in { from { transform: translateX(46px) rotate(3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes p-fc-back { from { transform: translateX(-46px) rotate(-3deg); opacity: 0; } to { transform: none; opacity: 1; } }
+
 /* ── Skill page: the technique card, level by level ─────── */
 .p-skill { grid-template-columns: minmax(0, 1fr) 340px; }
 .p-tech { padding: 30px 36px 32px; }

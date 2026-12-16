@@ -6,6 +6,7 @@
 // GET /api/skills/:id, so the working here matches what a drill shows. A QA
 // Shortcut has a trick card instead: how to spot it, the method in 3 steps
 // and 3 worked examples whose answers stay folded until you open them.
+import { useEffect, useRef, useState } from "react";
 import { useParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton, Button, Icon, cx } from "../../paper/ui.jsx";
@@ -101,22 +102,101 @@ function Sheet({ data, section, guest }) {
 
 // A write-up without levels or worked examples (Set selection, M7).
 function GuideCard({ t }) {
+  const [all, setAll] = useState(false);
   return (
     <div className="p-trick">
-      {t.sections.map((sec) => {
-        const List = sec.ordered ? "ol" : "ul";
-        return (
-          <section key={sec.h}>
-            <h2 className="p-trick__h">{sec.h}</h2>
-            <List className={sec.ordered ? "p-trick__how" : "p-trick__spot"}>
-              {sec.items.map((s) => (
-                <li key={s}>{together(s)}</li>
-              ))}
-            </List>
-          </section>
-        );
-      })}
+      {all ? (
+        <>
+          {t.sections.map((sec) => {
+            const List = sec.ordered ? "ol" : "ul";
+            return (
+              <section key={sec.h}>
+                <h2 className="p-trick__h">{sec.h}</h2>
+                <List className={sec.ordered ? "p-trick__how" : "p-trick__spot"}>
+                  {sec.items.map((s) => (
+                    <li key={s}>{together(s)}</li>
+                  ))}
+                </List>
+              </section>
+            );
+          })}
+          <Button size="sm" variant="line" onClick={() => setAll(false)}>Back to the cards</Button>
+        </>
+      ) : (
+        <Flashcards sections={t.sections} onAll={() => setAll(true)} />
+      )}
       {t.note && <p className="p-qhint p-trick__note">{t.note}</p>}
+    </div>
+  );
+}
+
+// The write-up as a deck: one point per card, so there's one thing to take
+// in at a time. Click the card (or Next, or the right arrow key) to go on.
+// "Read it all on one page" shows the whole write-up as a list instead.
+function Flashcards({ sections, onAll }) {
+  const cards = sections.flatMap((sec) =>
+    sec.items.map((text, i) => {
+      // "Grammar: the blank may need a noun" → a short lead in bold
+      const m = /^([^:]{2,26}):\s(.+)$/.exec(text);
+      const rest = m ? m[2].charAt(0).toUpperCase() + m[2].slice(1) : text;
+      return { h: sec.h, ordered: sec.ordered, i, of: sec.items.length, lead: m ? m[1] : null, text: rest };
+    })
+  );
+  const [at, setAt] = useState(0);
+  const [dir, setDir] = useState(1);
+  const deck = useRef(null);
+  const go = (to) => {
+    if (to < 0 || to >= cards.length) return;
+    setDir(to > at ? 1 : -1);
+    setAt(to);
+  };
+  useEffect(() => {
+    const el = deck.current;
+    if (!el) return;
+    const onKey = (e) => {
+      if (e.key === "ArrowRight") { e.preventDefault(); go(at + 1); }
+      if (e.key === "ArrowLeft") { e.preventDefault(); go(at - 1); }
+    };
+    el.addEventListener("keydown", onKey);
+    return () => el.removeEventListener("keydown", onKey);
+  });
+  const c = cards[at];
+  const last = at === cards.length - 1;
+  return (
+    <div className="p-fc" ref={deck}>
+      <div className="p-fc__stack">
+        <span className="p-fc__under p-fc__under--2" aria-hidden="true" />
+        <span className="p-fc__under" aria-hidden="true" />
+        <button
+          key={at}
+          type="button"
+          className={cx("p-fc__card", dir > 0 ? "is-fwd" : "is-back")}
+          onClick={() => (last ? onAll() : go(at + 1))}
+          aria-label={`Card ${at + 1} of ${cards.length}. ${last ? "Show it all on one page" : "Next card"}`}
+        >
+          <span className="p-fc__h">{c.h}{c.of > 1 ? <span className="p-fc__n">{c.ordered ? ` · step ${c.i + 1} of ${c.of}` : ` · ${c.i + 1} of ${c.of}`}</span> : null}</span>
+          <span className="p-fc__text">
+            {c.lead && <b className="p-fc__lead">{c.lead}</b>}
+            {together(c.text)}
+          </span>
+          <span className="p-fc__hint" aria-hidden="true">{last ? "That's all of it. Click to read it on one page" : "Click for the next card"}</span>
+        </button>
+      </div>
+      <div className="p-fc__bar">
+        <Button size="sm" variant="line" onClick={() => go(at - 1)} disabled={at === 0 || undefined}>Back</Button>
+        <span className="p-fc__dots" aria-hidden="true">
+          {cards.map((_, k) => (
+            <span key={k} className={cx("p-fc__dot", k === at && "is-on", k < at && "is-seen")} />
+          ))}
+        </span>
+        <span className="sr-only" aria-live="polite">Card {at + 1} of {cards.length}</span>
+        {last ? (
+          <Button size="sm" variant="ink" onClick={onAll}>Read it all</Button>
+        ) : (
+          <Button size="sm" variant="ink" onClick={() => go(at + 1)}>Next</Button>
+        )}
+      </div>
+      {!last && <Button size="sm" variant="line" className="p-fc__all" onClick={onAll}>Read it all on one page</Button>}
     </div>
   );
 }
