@@ -69,6 +69,20 @@ function calendarFrom(days, today) {
   return out.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 
+// Questions answered per IST day over the calendar's 26 weeks, for the
+// activity grid (more questions, a darker square, like GitHub's).
+async function activityFor(owner, today) {
+  const w = ownerWhere(owner, 1);
+  const from = streaks.addDays(today, -(CALENDAR_DAYS - 1));
+  const rows = await db.all(
+    `SELECT to_char((created_at AT TIME ZONE 'Asia/Kolkata')::date, 'YYYY-MM-DD') AS date, COUNT(*)::int AS n
+     FROM reps WHERE ${w.sql} AND created_at >= ($2::date)::timestamp AT TIME ZONE 'Asia/Kolkata'
+     GROUP BY 1 ORDER BY 1`,
+    [w.param, from]
+  );
+  return rows.map((r) => ({ date: r.date, n: Number(r.n) }));
+}
+
 router.get("/", identify, async (req, res, next) => {
   try {
     const owner = req.owner;
@@ -109,17 +123,19 @@ router.get("/", identify, async (req, res, next) => {
         ...base,
         streak: { current: 0, longest: 0 },
         calendar: [],
+        activity: [],
         badges: { earned: [], toEarn: badges.FIXED },
         points: { balance: 0, earned: 0, spent: 0, weeks: [], from: { practice: 0, daily: 0, streaks: 0, levels: 0, sprints: 0, mocks: 0 } },
       });
     }
     const summary = await streaks.summary(owner, today); // settles any freezes first
-    const [days, earned, points] = await Promise.all([streaks.loadDays(owner), badges.list(owner), pointsFor(owner)]);
+    const [days, earned, points, activity] = await Promise.all([streaks.loadDays(owner), badges.list(owner), pointsFor(owner), activityFor(owner, today)]);
     const have = new Set(earned.map((b) => b.id));
     res.json({
       ...base,
       streak: { current: summary.current, longest: summary.longest },
       calendar: calendarFrom(days, today),
+      activity,
       badges: { earned, toEarn: badges.FIXED.filter((b) => !have.has(b.id)) },
       points,
     });

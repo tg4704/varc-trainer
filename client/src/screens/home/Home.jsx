@@ -6,6 +6,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { bulletins } from "../../api.js";
+import Flame from "../../paper/Flame.jsx";
 import PageMeta from "../../components/PageMeta.jsx";
 import { useToday } from "../../paper/PaperLayout.jsx";
 import { Band, Button, Icon, Stamp, Torn, cx } from "../../paper/ui.jsx";
@@ -162,7 +163,7 @@ export default function Home() {
             </div>
           </div>
           <div className="p-aside-daily">
-            <Icon name="flame" />
+            <Flame streak={7} still />
             <p>
               There's also a daily set: one question from each section, the same for everyone. It sits behind the Today
               button at the top. Finish all three on a day and your streak goes up.{" "}

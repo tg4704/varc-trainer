@@ -77,7 +77,7 @@ export default function ProgressPage() {
       {data && (
         <>
           <Totals data={data} />
-          <Calendar today={data.today} days={data.calendar} streak={data.streak} />
+          <Calendar today={data.today} activity={data.activity} streak={data.streak} />
           <Leaks leaks={data.leaks} />
           <BadgeRow badges={data.badges} />
           <Points points={data.points} />
@@ -233,21 +233,25 @@ function SkillMap({ data }) {
   );
 }
 
-// ── Streak calendar: 26 weeks, Monday to Sunday ─────────────────
+// ── Activity: 26 weeks, Monday to Sunday ─────────────────────────
+// Like GitHub's grid: each square is a day, and the more questions you
+// answered that day, the darker it is. The streak has its own flame up top.
 const DAY_MS = 864e5;
 const toUTC = (iso) => Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10));
 const isoOf = (t) => new Date(t).toISOString().slice(0, 10);
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const CAL_LABEL = { done: "Daily Three or a Keep sharp check done", frozen: "Kept by a freeze", repaired: "Repaired with points" };
+// steps of the grid: 1 to 4 questions, 5 to 9, 10 to 19, 20 or more
+const stepOf = (n) => (n >= 20 ? 4 : n >= 10 ? 3 : n >= 5 ? 2 : n >= 1 ? 1 : 0);
+const KEY = ["None", "1 to 4", "5 to 9", "10 to 19", "20 or more"];
 
-function Calendar({ today, days, streak }) {
+function Calendar({ today, activity = [], streak }) {
   // on a narrow screen the grid scrolls; start at the recent end
   const scroller = useRef(null);
   useEffect(() => {
     const el = scroller.current;
     if (el) el.scrollLeft = el.scrollWidth;
   }, []);
-  const byDate = new Map(days.map((d) => [d.date, d.state]));
+  const byDate = new Map(activity.map((d) => [d.date, d.n]));
   const t = toUTC(today);
   const dow = (new Date(t).getUTCDay() + 6) % 7; // Monday 0
   const start = t - (dow + 25 * 7) * DAY_MS;
@@ -268,18 +272,21 @@ function Calendar({ today, days, streak }) {
   });
   const firstLabel = months.findIndex(Boolean);
   if (firstLabel === -1 || firstLabel >= 3) months[0] = MONTHS[+weeks[0][0].iso.slice(5, 7) - 1];
-  const counts = { done: 0, frozen: 0, repaired: 0 };
-  days.forEach((d) => { counts[d.state]++; });
+  const total = activity.reduce((a, d) => a + d.n, 0);
+  const active = activity.filter((d) => d.n > 0).length;
+  const best = activity.reduce((m, d) => (d.n > (m?.n || 0) ? d : m), null);
   return (
     <section className="p-prog__sec p-cal" aria-labelledby="cal-h">
-      <h2 className="p-pg__h2" id="cal-h">Streak</h2>
+      <h2 className="p-pg__h2" id="cal-h">Activity</h2>
       <p className="p-pg__lede">
-        {streak.current ? `${streak.current} day${streak.current === 1 ? "" : "s"} running` : "No streak running"}
-        {` (your longest is ${streak.longest} day${streak.longest === 1 ? "" : "s"}).`}
-        {" "}In the last 26 weeks you finished the Daily Three on {counts.done} day{counts.done === 1 ? "" : "s"}.
+        {total
+          ? `${total} question${total === 1 ? "" : "s"} in the last 26 weeks, on ${active} day${active === 1 ? "" : "s"}.`
+          : "Nothing answered in the last 26 weeks yet. Each question you answer darkens that day's square."}
+        {best && best.n > 1 ? ` Your busiest day was ${fmtDay(best.date)}, with ${best.n}.` : ""}
+        {streak.longest ? ` Your longest streak is ${streak.longest} day${streak.longest === 1 ? "" : "s"}.` : ""}
       </p>
       <div className="p-cal__scroll" ref={scroller}>
-        <div className="p-cal__grid" role="img" aria-label={`${counts.done} days done, ${counts.frozen} kept by a freeze and ${counts.repaired} repaired in the last 26 weeks`}>
+        <div className="p-cal__grid" role="img" aria-label={`${total} questions answered on ${active} days in the last 26 weeks`}>
           <div className="p-cal__months" aria-hidden="true">
             {months.map((m, i) => <span key={i}>{m}</span>)}
           </div>
@@ -290,12 +297,12 @@ function Calendar({ today, days, streak }) {
             {weeks.map((col, i) => (
               <div key={i} className="p-cal__col">
                 {col.map((c) => {
-                  const st = byDate.get(c.iso);
+                  const n = byDate.get(c.iso) || 0;
                   return (
                     <span
                       key={c.iso}
-                      className={cx("p-cal__d", st && `is-${st}`, c.future && "is-future", c.iso === today && "is-today")}
-                      title={c.future ? undefined : `${fmtDay(c.iso)}: ${st ? CAL_LABEL[st] : "missed"}`}
+                      className={cx("p-cal__d", `is-s${stepOf(n)}`, c.future && "is-future", c.iso === today && "is-today")}
+                      title={c.future ? undefined : `${fmtDay(c.iso)}: ${n ? `${n} question${n === 1 ? "" : "s"}` : "no questions"}`}
                     />
                   );
                 })}
@@ -304,11 +311,13 @@ function Calendar({ today, days, streak }) {
           </div>
         </div>
       </div>
-      <ul className="p-cal__key">
-        {Object.entries(CAL_LABEL).map(([k, label]) => (
-          <li key={k}><span className={cx("p-cal__d", `is-${k}`)} aria-hidden="true" />{label}</li>
+      <div className="p-cal__key" aria-label="Questions in a day">
+        <span>Fewer</span>
+        {KEY.map((label, k) => (
+          <span key={k} className={cx("p-cal__d", `is-s${k}`)} title={label} aria-hidden="true" />
         ))}
-      </ul>
+        <span>More</span>
+      </div>
     </section>
   );
 }

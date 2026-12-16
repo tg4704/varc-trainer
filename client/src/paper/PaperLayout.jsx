@@ -10,6 +10,7 @@ import Sprite from "./Sprite.jsx";
 import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
 import { Tick, Cross } from "./marks.jsx";
+import Flame from "./Flame.jsx";
 import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, sprintPhase, useHabit } from "../screens/habit.js";
 import * as api from "../api.js";
@@ -424,7 +425,7 @@ function TodayButton({ open, onClick, items, n, streak, sprintOpen, stickerPop, 
       </span>
       <span className="p-daily__sep" aria-hidden="true" />
       <span className="p-daily__streak" aria-hidden="true">
-        <Icon name="flame" className="p-flame" />
+        <Flame streak={streak} className="p-flame" />
         {streak}
       </span>
       {sprintOpen && (
