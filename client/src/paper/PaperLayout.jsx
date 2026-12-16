@@ -11,6 +11,7 @@ import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
 import { Tick, Cross } from "./marks.jsx";
 import Flame from "./Flame.jsx";
+import { markDropped, useUpdates } from "../screens/updates/updates.js";
 import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, sprintPhase, useHabit } from "../screens/habit.js";
 import * as api from "../api.js";
@@ -227,6 +228,7 @@ function TopBar({ open, setOpen }) {
         </div>
       </div>
       {open && <TodayPanel viewer={viewer} items={items} n={n} summary={summary} side={side} setSide={setSide} />}
+      <UpdateDrop />
     </header>
   );
 }
@@ -248,6 +250,7 @@ const MENU = [
 
 function MeMenu({ viewer, points }) {
   const [open, setOpen] = useState(false);
+  const { unread } = useUpdates();
   const { user, logout } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -283,9 +286,10 @@ function MeMenu({ viewer, points }) {
         type="button"
         aria-expanded={open}
         aria-controls="me-menu"
-        aria-label={user_ ? `Your menu (${viewer.name}${showPts ? `, ${points} points` : ""})` : "Menu"}
+        aria-label={`${user_ ? `Your menu (${viewer.name}${showPts ? `, ${points} points` : ""})` : "Menu"}${unread ? `. ${unread} new update${unread === 1 ? "" : "s"}` : ""}`}
         onClick={() => setOpen((o) => !o)}
       >
+        {unread > 0 && <span className="p-me__dot" aria-hidden="true" />}
         {/* Your points show by default; hovering (or opening the menu) turns
             it back into your initial. */}
         {user_ && showPts ? (
@@ -326,6 +330,12 @@ function MeMenu({ viewer, points }) {
                 </Link>
               </li>
             ))}
+            <li>
+              <Link to="/updates" aria-current={location.pathname === "/updates" ? "page" : undefined}>
+                <span className="p-menu__l">Updates{unread > 0 && <span className="p-menu__new">{unread} new</span>}</span>
+                <span className="p-menu__n">New skills, changes and fixes</span>
+              </Link>
+            </li>
             {user_ && (
               <li>
                 <Link to="/profile" aria-current={location.pathname === "/profile" ? "page" : undefined}>
@@ -353,6 +363,60 @@ function MeMenu({ viewer, points }) {
         </div>
       )}
     </div>
+  );
+}
+
+// ── A new update drops in once ───────────────────────────────────
+// The newest bulletin slides down under the bar, once. Closing it sends it
+// flying into the menu button, where Updates keeps it, and the button gets
+// a dot until /updates has been opened.
+function UpdateDrop() {
+  const { drop } = useUpdates();
+  const location = useLocation();
+  const card = useRef(null);
+  const [gone, setGone] = useState(false);
+  const hideHere = location.pathname === "/updates" || location.pathname.startsWith("/drill/") || location.pathname.startsWith("/sprint");
+  useEffect(() => { setGone(false); }, [drop?.id]);
+  if (!drop || gone || hideHere) return null;
+
+  function close() {
+    const el = card.current;
+    const target = document.querySelector(".p-me");
+    const done = () => {
+      markDropped(drop.id);
+      setGone(true);
+      target?.classList.remove("is-catch");
+      void target?.offsetWidth; // restart the catch animation
+      target?.classList.add("is-catch");
+    };
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    if (!el || !target || still || !el.animate) return done();
+    const a = el.getBoundingClientRect();
+    const b = target.getBoundingClientRect();
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    el.animate(
+      [
+        { transform: "translate(0, 0) scale(1)", opacity: 1, borderRadius: "14px" },
+        { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 30}px) scale(.45)`, opacity: 0.9, offset: 0.55 },
+        { transform: `translate(${dx}px, ${dy}px) scale(.06)`, opacity: 0.2, borderRadius: "50%" },
+      ],
+      { duration: 620, easing: "cubic-bezier(.5, 0, .75, .4)", fill: "forwards" }
+    ).onfinish = done;
+  }
+
+  return (
+    <aside className="p-drop" ref={card} role="status" aria-label="New update">
+      <span className="p-drop__tag">New</span>
+      <div className="p-drop__txt">
+        <b className="p-drop__t">{drop.title}</b>
+        {drop.body && <span className="p-drop__b">{drop.body}</span>}
+        <Link className="p-drop__more" to="/updates" onClick={() => markDropped(drop.id)}>All updates</Link>
+      </div>
+      <button className="p-drop__x" type="button" aria-label="Close. It stays in Updates, in the menu" onClick={close}>
+        <Icon name="x" />
+      </button>
+    </aside>
   );
 }
 

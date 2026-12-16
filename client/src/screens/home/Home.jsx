@@ -5,7 +5,6 @@
 // streak live in the top bar, not here.
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { bulletins } from "../../api.js";
 import Flame from "../../paper/Flame.jsx";
 import PageMeta from "../../components/PageMeta.jsx";
 import { useToday } from "../../paper/PaperLayout.jsx";
@@ -65,8 +64,6 @@ export default function Home() {
           <Collage />
         </div>
       </section>
-
-      <WhatsNew />
 
       <div id="rooms">
         <Band seed={23} className="p-band p-band--qa p-graph" aria-labelledby="b-qa">
@@ -287,40 +284,3 @@ function MiniDrill() {
 }
 
 // The newest active bulletin, until this browser hides it.
-const HIDDEN_KEY = "graspr_news_hidden";
-function WhatsNew() {
-  const [item, setItem] = useState(null);
-  useEffect(() => {
-    let live = true;
-    bulletins.list().then(
-      (r) => {
-        const hidden = Number(localStorage.getItem(HIDDEN_KEY)) || 0;
-        const top = r.bulletins?.[0];
-        if (live && top && top.id !== hidden) setItem(top);
-      },
-      () => {}
-    );
-    return () => { live = false; };
-  }, []);
-  if (!item) return null;
-  return (
-    <aside className="p-news" aria-label="What's new">
-      <p className="p-news__text">
-        <span className="p-news__tag">New</span>
-        <b>{item.title}</b>
-        {item.body ? <span className="p-news__body"> {item.body}</span> : null}
-      </p>
-      <button
-        type="button"
-        className="p-news__x"
-        aria-label="Hide this news"
-        onClick={() => {
-          localStorage.setItem(HIDDEN_KEY, String(item.id));
-          setItem(null);
-        }}
-      >
-        <Icon name="x" />
-      </button>
-    </aside>
-  );
-}

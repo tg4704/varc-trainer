@@ -103,7 +103,7 @@ export default function AdminBulletins() {
       <div>
         <h1 className="text-xl font-bold text-foreground">Bulletins</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Post news for the "what's new" strip on the home page. Everyone sees the newest active one, guests too, until they hide it.
+          Post updates: new skills, changes and fixes. The newest active one drops in once for everyone, guests too, and closing it files it under Updates in the menu. Every active one is listed at /updates.
         </p>
       </div>
 

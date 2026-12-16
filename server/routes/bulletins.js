@@ -2,9 +2,9 @@ const express = require("express");
 const router = express.Router();
 const db = require("../db");
 
-// GET /api/bulletins - active bulletins, newest first, for the "what's new"
-// strip on the home page (MVP_PLAN.md §3.21). Public: they're announcements,
-// and guests see the home page too.
+// GET /api/bulletins - active bulletins, newest first: the newest drops in
+// as a note on any page once, and /updates lists them all (release notes,
+// new features). Public: they're announcements, and guests see them too.
 router.get("/", async (req, res, next) => {
   try {
     const rows = await db.all(
@@ -12,7 +12,7 @@ router.get("/", async (req, res, next) => {
          FROM bulletins
         WHERE is_active = TRUE
         ORDER BY created_at DESC
-        LIMIT 5`
+        LIMIT 100`
     );
     res.json({ bulletins: rows });
   } catch (e) { next(e); }

@@ -28,6 +28,7 @@ import { MockFormPage, MockReportPage, MockSamplePage, MocksHome } from "./scree
 import { SprintLobby, SprintRoom } from "./screens/sprint/SprintPage.jsx";
 import DailyPast from "./screens/daily/DailyPast.jsx";
 import ProgressPage, { ProgressBadges } from "./screens/progress/ProgressPage.jsx";
+import UpdatesPage from "./screens/updates/UpdatesPage.jsx";
 import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
 import ProfilePage from "./screens/profile/ProfilePage.jsx";
 
@@ -168,6 +169,7 @@ function AppShell() {
         <Route path="/mocks/:id" element={<MockReportPage />} />
         <Route path="/mocks/:id/edit" element={<MockFormPage />} />
         <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/updates" element={<UpdatesPage />} />
         <Route path="/progress/badges" element={<ProgressBadges />} />
         <Route path="/leaderboard" element={<LeaderboardPage />} />
         <Route path="/profile" element={<ProfilePage />} />
