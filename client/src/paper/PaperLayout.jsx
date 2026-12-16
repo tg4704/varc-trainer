@@ -41,8 +41,40 @@ const TodayContext = createContext({ openToday: () => {} });
 // Anything on a page can open the Today panel ("Open today's set").
 export const useToday = () => useContext(TodayContext);
 
+// A section opens out of the tab that was clicked, the way a Mac window
+// grows out of its Dock icon: the tab notes where it is, and the page
+// scales up from that point. Only for a click on a section tab, and never
+// with reduced motion.
+let tabOrigin = null;
+function noteTabOrigin(e) {
+  const r = e.currentTarget.getBoundingClientRect();
+  tabOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2, at: performance.now() };
+}
+function useOpenFromTab(ref) {
+  const { pathname } = useLocation();
+  useLayoutEffect(() => {
+    const o = tabOrigin;
+    tabOrigin = null;
+    const el = ref.current;
+    if (!o || !el || !el.animate || performance.now() - o.at > 1500) return;
+    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    const r = el.getBoundingClientRect();
+    const origin = `${o.x - r.left}px ${o.y - r.top}px`;
+    el.animate(
+      [
+        { transformOrigin: origin, transform: "scale(.04, .015)", opacity: 0, borderRadius: "40px" },
+        { transformOrigin: origin, transform: "scale(.55, .3)", opacity: 1, borderRadius: "24px", offset: 0.4 },
+        { transformOrigin: origin, transform: "none", opacity: 1, borderRadius: "0px" },
+      ],
+      { duration: 460, easing: "cubic-bezier(.25, .8, .25, 1)" }
+    );
+  }, [pathname, ref]);
+}
+
 export default function PaperLayout() {
   usePaperRoot();
+  const mainRef = useRef(null);
+  useOpenFromTab(mainRef);
   const [open, setOpen] = useState(false);
   const openToday = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -52,7 +84,7 @@ export default function PaperLayout() {
     <TodayContext.Provider value={{ openToday }}>
       <Sprite />
       <TopBar open={open} setOpen={setOpen} />
-      <main>
+      <main ref={mainRef} className="p-main">
         <Outlet />
       </main>
       <BottomBar />
@@ -189,6 +221,7 @@ function TopBar({ open, setOpen }) {
               to={`/${t.key}`}
               className={cx("p-tab", `p-tab--${t.key}`, t.paper)}
               aria-current={section === t.key ? "page" : undefined}
+              onClick={section === t.key ? undefined : noteTabOrigin}
             >
               {t.label}
             </Link>
@@ -845,7 +878,7 @@ function BottomBar() {
         Home
       </Link>
       {TABS.map((t) => (
-        <Link key={t.key} to={`/${t.key}`} className={cx(`p-tab--${t.key}`, t.paper)} aria-current={section === t.key ? "page" : undefined}>
+        <Link key={t.key} to={`/${t.key}`} className={cx(`p-tab--${t.key}`, t.paper)} aria-current={section === t.key ? "page" : undefined} onClick={section === t.key ? undefined : noteTabOrigin}>
           {t.label}
         </Link>
       ))}
