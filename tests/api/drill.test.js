@@ -212,3 +212,33 @@ test("vocab cloze: four blanks in the passage, four parts back", { skip }, async
   assert.equal(res.status, 200);
   assert.equal(res.body.parts.length, 4);
 });
+
+// Live bug, 2026-12-16: the level-up UPDATE sent $3 as both smallint and
+// integer, so Postgres refused it the moment someone earned level 2. The rep
+// was saved first, so every retry said "already answered" and the person was
+// stuck. Nine good reps are seeded, the tenth is answered through the API.
+test("the tenth good answer moves a skill up a level, and a repeat gets the saved result", { skip }, async () => {
+  const uid = user.id;
+  await query("DELETE FROM reps WHERE user_id = $1 AND skill_id = 'qa-squares'", [uid]);
+  await query("DELETE FROM user_skills WHERE user_id = $1 AND skill_id = 'qa-squares'", [uid]);
+  for (let i = 0; i < 9; i++) {
+    await query(
+      "INSERT INTO reps (user_id, skill_id, level, context, is_correct, time_ms, token_nonce) VALUES ($1, 'qa-squares', 1, 'practice', true, 1000, $2)",
+      [uid, `lvltest-${uid}-${i}-${crypto.randomUUID()}`]
+    );
+  }
+  const q = await api.post("/api/drill/qa-squares/next", { ...asU, body: {} });
+  assert.equal(q.status, 200);
+  const response = q.body.format === "mcq" ? { index: 0 } : { value: "1" };
+  const body = { token: q.body.token, response, timeMs: 1000 };
+  const res = await api.post("/api/drill/answer", { ...asU, body });
+  assert.equal(res.status, 200, JSON.stringify(res.body));
+  assert.deepEqual(res.body.levelUp, { from: 1, to: 2 });
+  const row = await query("SELECT unlocked_level FROM user_skills WHERE user_id = $1 AND skill_id = 'qa-squares'", [uid]);
+  assert.equal(row.rows[0].unlocked_level, 2);
+
+  const again = await api.post("/api/drill/answer", { ...asU, body });
+  assert.equal(again.status, 200);
+  assert.equal(again.body.repeat, true);
+  assert.equal(again.body.repId, res.body.repId);
+});

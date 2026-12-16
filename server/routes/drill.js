@@ -186,14 +186,38 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
        RETURNING id`,
       [u, g, skill.id, p.l, p.i, p.r, p.c || "practice", JSON.stringify(result.response), result.ok, timeMs, p.n]
     );
-    if (!ins) return res.status(409).json({ error: "That question was already answered" });
+    if (!ins) {
+      // Answered already (a retry after a dropped reply, or a double click):
+      // send back what was saved so the screen can carry on, instead of an
+      // error the person can't get past.
+      const w = ownerWhere(owner, 2);
+      const prev = await db.get(
+        `SELECT id, is_correct, time_ms FROM reps WHERE token_nonce = $1 AND ${w.sql}`,
+        [p.n, w.param]
+      );
+      if (!prev) return res.status(409).json({ error: "That question was already answered" });
+      const again = { repId: Number(prev.id), correct: prev.is_correct, timeMs: prev.time_ms, level: null, levelUp: null, mastered: false, kept: null, sharp: false, points: 0, badges: [], repeat: true };
+      if (result.parts) again.parts = result.parts;
+      if (owner.kind === "user") Object.assign(again, solution(item));
+      return res.json(again);
+    }
     const repId = Number(ins.id);
     funnel.noteFirstRep(owner);
 
-    let earned = result.ok ? await points.awardRep(owner, repId) : 0;
-    const progress = await afterRep(owner, skill, p.l);
-    earned += progress.points;
-    const newBadges = await badges.award(owner, ["rep"], { section: skill.section });
+    // The rep is saved now. If the bookkeeping after it fails, still send the
+    // answer back: a 500 here makes the client retry, and the retry can only
+    // say "already answered", which leaves the person stuck on the question.
+    let earned = 0;
+    let progress = { level: null, levelUp: null, mastered: false, points: 0 };
+    let newBadges = [];
+    try {
+      earned = result.ok ? await points.awardRep(owner, repId) : 0;
+      progress = await afterRep(owner, skill, p.l);
+      earned += progress.points;
+      newBadges = await badges.award(owner, ["rep"], { section: skill.section });
+    } catch (err) {
+      console.error("[drill] after-answer step failed", { repId, skill: skill.id, level: p.l }, err);
+    }
 
     const body = {
       repId,
@@ -246,9 +270,9 @@ async function afterRep(owner, skill, repLevel) {
     const to = repLevel + 1;
     // guarded so two answers landing together can't both level up
     const up = await db.run(
-      `UPDATE user_skills SET unlocked_level = $3, level = $3, updated_at = NOW(),
-         fresh_at = CASE WHEN $3 >= ${MAX_LEVEL} THEN NOW() ELSE fresh_at END
-       WHERE ${w.sql} AND skill_id = $2 AND unlocked_level = $4`,
+      `UPDATE user_skills SET unlocked_level = $3::smallint, level = $3::smallint, updated_at = NOW(),
+         fresh_at = CASE WHEN $3::smallint >= ${MAX_LEVEL} THEN NOW() ELSE fresh_at END
+       WHERE ${w.sql} AND skill_id = $2 AND unlocked_level = $4::smallint`,
       [w.param, skill.id, to, repLevel]
     );
     if (up.rowCount) {
