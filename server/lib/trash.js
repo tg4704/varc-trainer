@@ -19,6 +19,8 @@ async function purgeExpiredTrash() {
 
   // Trashed drill questions past the TTL - safe to hard-delete (attempts.question_id
   // is a plain TEXT column with no FK, so attempt history survives the row going away).
+  // Flags point at questions with a foreign key, so clear a question's flags first.
+  await db.run(`DELETE FROM question_flags WHERE question_id IN (SELECT id FROM questions WHERE ${cutoffSql})`);
   const qInfo = await db.run(`DELETE FROM questions WHERE ${cutoffSql}`);
 
   // Trashed passages past the TTL, EXCEPT any with Coach history. Delete each
@@ -37,6 +39,10 @@ async function purgeExpiredTrash() {
     skippedPassages = ids.length - deletable.length;
     if (deletable.length) {
       await db.transaction(async (client) => {
+        await client.query(
+          "DELETE FROM question_flags WHERE question_id IN (SELECT id FROM questions WHERE passage_id = ANY($1))",
+          [deletable]
+        );
         await client.query("DELETE FROM questions WHERE passage_id = ANY($1)", [deletable]);
         const info = await client.query("DELETE FROM passages WHERE id = ANY($1)", [deletable]);
         passagesPurged = info.rowCount;
