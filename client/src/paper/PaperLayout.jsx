@@ -244,6 +244,7 @@ const fmtPtsShort = (n) => (n >= 1000 ? `${Math.floor(n / 100) / 10}k` : String(
 
 const MENU = [
   { to: "/progress", label: "Progress", note: "Your skill map, streak and badges" },
+  { to: "/shop", label: "Points shop", note: "Streak freezes and repairs, and how points work" },
   { to: "/leaderboard", label: "Leaderboard", note: "This week, all time and streaks" },
   { to: "/mocks", label: "Mock Doctor", note: "Log a mock and see where the marks went" },
 ];
@@ -636,7 +637,7 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
           ))}
         </ol>
         <KeepSharp keep={summary?.keepSharp} />
-        <Bank viewer={viewer} summary={summary} keepFocus={keepFocus} />
+        <Bank viewer={viewer} summary={summary} />
         <div className="p-leaf__links">
           <Button size="sm" variant="line" to="/daily/today">Today's results</Button>
           <Button size="sm" variant="line" to="/daily/past">Earlier sets</Button>
@@ -704,10 +705,8 @@ const WEEK_TITLE = {
 };
 
 // Points, freezes and repairs. Guests are told what logging in keeps.
-function Bank({ viewer, summary, keepFocus }) {
+function Bank({ viewer, summary }) {
   const location = useLocation();
-  const [busy, setBusy] = useState(null);
-  const [msg, setMsg] = useState(null);
   if (!summary) return null;
   const { streak, points } = summary;
   if (viewer.kind === "guest") {
@@ -720,45 +719,26 @@ function Bank({ viewer, summary, keepFocus }) {
       </div>
     );
   }
+  // Buying happens in the points shop (/shop); here there's the balance,
+  // the freezes held, and the repair offer when there's one, since that one
+  // runs out at midnight.
   const f = streak.freezes;
-  async function spend(kind) {
-    setBusy(kind);
-    setMsg(null);
-    try {
-      await (kind === "repair" ? api.buyRepair() : api.buyFreeze());
-      await refreshHabit();
-      setMsg(kind === "repair" ? "Repaired. Yesterday counts now." : "Bought. It covers the next day you miss.");
-    } catch (e) {
-      setMsg(e.message || "That didn't go through.");
-    } finally {
-      setBusy(null);
-      keepFocus();
-    }
-  }
   return (
     <div className="p-bank">
       {streak.repair && (
         <div className="p-bank__row p-bank__row--repair">
           <p className="p-bank__t">
-            You missed yesterday. Repair your {streak.repair.streak}-day streak for {streak.repair.cost} points before midnight.
+            You missed yesterday. You can repair your {streak.repair.streak}-day streak for {streak.repair.cost} points before midnight.
           </p>
-          <Button size="sm" variant="ink" disabled={busy !== null || points.balance < streak.repair.cost} onClick={() => spend("repair")}>
-            {busy === "repair" ? "Repairing…" : "Repair it"}
-          </Button>
+          <Button size="sm" variant="ink" to="/shop">Repair it</Button>
         </div>
       )}
       <div className="p-bank__row">
         <p className="p-bank__t">
-          <b>{points.balance}</b> points. Streak freezes: {f.held} of {f.max}
-          {f.held < f.max && `. A freeze costs ${f.cost} and covers a day you miss.`}
+          <b>{points.balance}</b> points. Streak freezes: {f.held} of {f.max}.
         </p>
-        {f.held < f.max && (
-          <Button size="sm" variant="line" disabled={busy !== null || points.balance < f.cost} onClick={() => spend("freeze")}>
-            {busy === "freeze" ? "Buying…" : "Buy a freeze"}
-          </Button>
-        )}
+        <Button size="sm" variant="line" to="/shop">Points shop</Button>
       </div>
-      {msg && <p className="p-bank__msg" role="status">{msg}</p>}
     </div>
   );
 }

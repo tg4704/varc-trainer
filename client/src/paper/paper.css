@@ -2047,7 +2047,9 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 
 /* report a problem: a quiet link under the question, opening a small form */
 .p-rep__open { margin: 14px 0 0; }
-.p-rep__link { min-height: 30px; font-size: 13.5px; font-weight: 600; color: var(--ink-2); border-color: rgba(26, 33, 49, .22); }
+/* a plain text link, not a pill: it's a side door, it shouldn't compete with Next */
+.p-rep__link.p-linkbtn { min-height: 0; padding: 2px 0; border: 0; border-radius: 2px; background: none; font-size: 13.5px; font-weight: 500; color: var(--ink-3); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.p-rep__link.p-linkbtn:hover { color: var(--ink); }
 .p-rep__done { margin: 14px 0 0; font-size: 14.5px; color: var(--qa); }
 .p-rep {
   margin: 16px 0 0; padding: 14px 16px 16px; max-width: 34em;
@@ -2077,6 +2079,34 @@ select.p-sel, select.p-inp { appearance: none; -webkit-appearance: none; padding
 .p-cb__p { margin: 0; font-size: 15px; color: #4A3E14; }
 .p-cb .p-fb__act { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .p-cb { transform: none; } }
+
+/* ── /shop: what points are for ────────────────────────────────────── */
+.p-shop { max-width: 820px; }
+.p-shop__top { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; flex-wrap: wrap; }
+.p-shop__lede { margin: 6px 0 0; max-width: 32em; }
+.p-shop__bal { display: flex; flex-direction: column; align-items: center; padding: 10px 18px; background: var(--hl); border: 1.5px solid var(--ink); border-radius: 14px; box-shadow: 3px 3px 0 rgba(26, 33, 49, .16); }
+.p-shop__bal b { font-family: var(--f-h, inherit); font-size: 34px; line-height: 1; font-variant-numeric: tabular-nums; }
+.p-shop__bal span { font-size: 13px; font-weight: 600; }
+.p-shop__guest { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 18px 0 0; padding: 12px 16px; border: 1.3px dashed rgba(26, 33, 49, .4); border-radius: 12px; }
+.p-shop__guest p { margin: 0; flex: 1 1 16em; font-size: 15px; color: var(--ink-2); }
+.p-shop__h { margin: 30px 0 12px; font-size: 20px; font-weight: 700; }
+.p-shop__items { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.p-shop__item { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; padding: 18px 18px 16px; background: #fff; border: 1.5px solid var(--ink); border-radius: 14px; box-shadow: 3px 4px 0 rgba(26, 33, 49, .12); }
+.p-shop__item h3 { margin: 4px 0 0; font-size: 18px; }
+.p-shop__ic { width: 30px; height: 30px; }
+.p-shop__ic--freeze { color: #2F6FC4; }
+.p-shop__ic--repair { color: #B87A14; }
+.p-shop__price { margin: 0; font-weight: 700; color: var(--pen); }
+.p-shop__what { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+.p-shop__have { margin: 2px 0 8px; font-size: 14px; font-weight: 600; }
+.p-shop__item .p-btn { margin-top: auto; }
+.p-shop__msg { margin: 12px 0 0; font-weight: 600; }
+.p-shop__earn { list-style: none; margin: 0; padding: 0; border-top: 1px solid rgba(58, 62, 68, .22); }
+.p-shop__earn li { display: flex; justify-content: space-between; gap: 16px; padding: 11px 0; border-bottom: 1px solid rgba(58, 62, 68, .22); font-size: 15.5px; }
+.p-shop__earn b { text-align: right; font-weight: 650; }
+.p-shop__streak { display: flex; align-items: center; gap: 14px; margin-top: 24px; padding: 14px 16px; background: rgba(255, 166, 43, .1); border-radius: 12px; }
+.p-shop__streak p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--ink-2); }
+@media (max-width: 560px) { .p-shop__earn li { flex-direction: column; gap: 2px; } .p-shop__earn b { text-align: left; } }
 
 /* ── Updates: the note that drops in, the menu dot, /updates ────────── */
 .p-drop {
