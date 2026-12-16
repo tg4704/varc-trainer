@@ -100,3 +100,40 @@ function choice({ key, level, lead, text, figure, q, explanation }) {
 
 module.exports.set = set;
 module.exports.choice = choice;
+
+// Cases and certainty: statements sorted into Must, Could and Cannot be
+// true. The checker files each statement by how many of the cases left it
+// holds in: all of them, some, or none.
+const BUCKETS = ["Must be true", "Could be true", "Cannot be true"];
+function sort(def) {
+  if (def.rules.length !== def.clues.length) throw new Error(`${def.key}: ${def.clues.length} clues, ${def.rules.length} rules`);
+  return {
+    key: def.key,
+    level: def.level,
+    format: "buckets",
+    prompt: {
+      text: def.text || "The clues leave more than one case open. For each statement, is it a must, a could, or a cannot?",
+      statements: def.statements.map((s) => s.text),
+      buckets: BUCKETS,
+      figure: {
+        kind: "puzzle",
+        setup: def.setup,
+        clues: def.clues,
+        ...(def.state ? { state: def.state } : {}),
+        ...(def.board ? { board: def.board } : {}),
+      },
+    },
+    answer: { buckets: def.statements.map((s) => s.box) },
+    explanation: def.explanation,
+    verify() {
+      const sols = def.world().filter((w) => def.rules.every((r) => r(w)));
+      const indices = def.statements.map((s) => {
+        const n = sols.filter(s.f).length;
+        return n === sols.length ? 0 : n === 0 ? 2 : 1;
+      });
+      return { solutions: sols.length, unique: false, indices, cases: sols.length };
+    },
+  };
+}
+module.exports.sort = sort;
+module.exports.BUCKETS = BUCKETS;

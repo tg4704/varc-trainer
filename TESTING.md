@@ -2149,3 +2149,20 @@ the discussion under each daily" (no "later").
    points don't change from anything done on this page.
 
 - [ ] Pass
+
+## Test 142: Written DILR sets
+
+1. As an admin, open Try a level, pick Grid deduction, level 1. It says the level has written
+   sets and shows them all. Each asks which grid to draw, with a small picture of a grid on
+   every option. Pick a wrong one and check: Not quite, with the right grid and the reason.
+2. Pick Arrangements, level 4. The last question's options are seat pictures, with a mark on
+   anyone facing away from the centre.
+3. Pick Cases and certainty, level 3. Each statement has Must, Could and Cannot buttons. "Show
+   the answer" lists all five verdicts and the working.
+4. In the admin Items page, find a set with a `dilrw:` key and switch it off. As a student at
+   that level, you no longer get it.
+5. As a guest, open Grid deduction from the DILR page. You get a "which grid" question, not a
+   set made by code.
+
+- [ ] Pass
+

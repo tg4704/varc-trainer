@@ -1741,4 +1741,14 @@ Ticked as they land.
     skill whose questions are made by code (QA and DILR), a level from 1 to 5 and how many (1, 5
     or 10), and the page makes fresh ones shown exactly as students see them. Answer one to check
     it, or show its answer and working. Nothing is saved: no reps, points or progress.
+16. [x] **Written DILR sets** (16 Dec). Five DILR skills now serve hand-made sets instead of
+    code-made ones: Grid deduction (16), Min-max (14), Arrangements (7), Test a case (5) and Cases
+    and certainty (5), 47 in all, in `server/skills/dilr/written/`. They live in the items table
+    (`dilrw:` keys, difficulty L1 to L5), so admins can switch any off, and a drill at level n
+    serves one you haven't seen at that level. Each set starts partway through, the way a student
+    gets stuck in a real set: which grid to draw (picked from pictures), a partly filled table to
+    push with min-max, cases left open by the clues, a case to test until a clue breaks, or
+    statements to sort into must, could and cannot. Every answer key is checked by brute force
+    over all arrangements; a test fails if any key is wrong. To add a set, write it in the skill's
+    file with its clues as small checks too, and run `npm run test:unit`.
 

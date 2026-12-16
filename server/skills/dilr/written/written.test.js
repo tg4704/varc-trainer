@@ -15,7 +15,11 @@ test("written sets: answer keys match the checker", () => {
     const v = s.verify();
     const label = `${skill}/${s.key}`;
     if (v.unique && v.solutions !== null) assert.equal(v.solutions, 1, `${label}: ${v.solutions} solutions`);
-    const want = s.format === "mcq" ? [s.answer.index] : s.answer.indices;
+    const want = s.format === "mcq" ? [s.answer.index] : s.format === "buckets" ? s.answer.buckets : s.answer.indices;
+    if (s.format === "buckets") {
+      assert.ok(v.cases >= 2, `${label}: a certainty set needs at least two cases open, has ${v.cases}`);
+      assert.ok(new Set(want).size >= 2, `${label}: every statement lands in the same box`);
+    }
     v.indices.forEach((got, k) => {
       if (got !== null) assert.equal(got, want[k], `${label}: question ${k + 1} checker says ${got}, key says ${want[k]}`);
     });
@@ -40,7 +44,12 @@ test("written sets: shapes, figures, levels and keys", () => {
         if (q.optionFigs) assert.equal(q.optionFigs.length, q.options.length, `${label}: q${k + 1} pictures`);
       });
     }
-    const right = check(s.format, s.answer, s.format === "mcq" ? { index: s.answer.index } : { indices: s.answer.indices });
+    if (s.format === "buckets") {
+      assert.ok(p.statements.length >= 3 && p.statements.length <= 6, `${label}: statements`);
+      assert.equal(new Set(p.statements).size, p.statements.length, `${label}: repeated statement`);
+    }
+    const response = s.format === "mcq" ? { index: s.answer.index } : s.format === "buckets" ? { buckets: s.answer.buckets } : { indices: s.answer.indices };
+    const right = check(s.format, s.answer, response);
     assert.equal(right.ok, true, `${label}: the key doesn't check as right`);
     assert.ok(answerText(s.format, p, s.answer), `${label}: answer text`);
     assert.ok(Array.isArray(s.explanation) && s.explanation.length, `${label}: working`);

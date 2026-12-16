@@ -912,7 +912,17 @@ friends, a papers set with two answers, and a judges question with no answer at 
 - **Min-max, 14 sets.** Each starts with a partly filled table: room guests, runs, judges'
   scores, seats, test marks, votes, goals, shelves, hostel and fest tables, league and quiz
   points, scores with a median and mode, and delivery riders where a new fact settles it.
-- Still to write: Arrangements, Test a case, and Cases and certainty.
+- **Arrangements, 7 sets.** A bench, a round table of five, a ticket queue, a six-sided table,
+  floors with pets, a table where some face out, and eight at a table taken clue by clue. The
+  questions are the moves you make when stuck: how many cases are left, which fact settles it,
+  how many cases a new clue removes, and which seat picture is right.
+- **Test a case, 5 sets.** A relay, an exam timetable, cabins, runs scored and a points table.
+  Each stalls on one fork; the question names the branch and asks which clue it breaks.
+- **Cases and certainty, 5 sets.** Parking, a shelf, a committee of three, marks and a points
+  table, each with two to four cases open and statements to sort into must, could and cannot.
+- The other DILR skills (Translate, Anchor, Venn, DI calc) still use code-made questions. Levels
+  with only one written set repeat it once you've done it, so more sets per level is the next
+  job; the checker makes adding them safe.
 
 Checks: unit tests 540 pass; the API suite passes after two drill tests were rewritten for the
 new level 1 (a grid-choice question, not a set). Client build OK.
