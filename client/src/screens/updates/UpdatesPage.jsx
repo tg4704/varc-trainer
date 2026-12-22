@@ -4,7 +4,7 @@
 import { useEffect } from "react";
 import PageMeta from "../../components/PageMeta.jsx";
 import { BackButton } from "../../paper/ui.jsx";
-import { fmtDay } from "../data.js";
+import Notice from "./Notice.jsx";
 import { markAllRead, useUpdates } from "./updates.js";
 
 export default function UpdatesPage() {
@@ -30,13 +30,7 @@ export default function UpdatesPage() {
           ) : (
             <ol className="p-upd__list">
               {items.map((b) => (
-                <li key={b.id} className="p-upd__item">
-                  <time className="p-upd__date" dateTime={b.created_at}>{fmtDay(b.created_at)}</time>
-                  <div>
-                    <h2 className="p-upd__t">{b.title}</h2>
-                    {b.body && <p className="p-upd__b">{b.body}</p>}
-                  </div>
-                </li>
+                <li key={b.id}><Notice b={b} /></li>
               ))}
             </ol>
           )}

@@ -17,14 +17,14 @@
 import { forwardRef, useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
-import { BackButton, Button, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
+import { BackButton, Button, ParRing, Stamp, cx } from "../../paper/ui.jsx";
 import { Tick, Cross } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
 import { track } from "../../analytics.js";
 import { ReportProblem, countRound } from "../feedback/Feedback.jsx";
 import { Figure, OptionPic } from "./figures.jsx";
 import { Multi, Buckets, Pick, Peek, Tap, Sequence } from "./sets.jsx";
-import { SECTION_LABEL as LABEL, forgetSkills, fmtPar, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
+import { SECTION_LABEL as LABEL, forgetSkills, saveRound, sectionOf, useSkill, useViewer } from "../data.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
@@ -160,7 +160,7 @@ function Round({ info, section, guest }) {
     }
   }, [phase, last, fetchOne]);
 
-  // the par line: seconds on this question, frozen once answered
+  // the par ring: seconds on this question, frozen once answered
   useEffect(() => {
     if (phase !== "answering") return;
     const t = setInterval(() => setElapsed((performance.now() - shownAt.current) / 1000), rapid ? 100 : 500);
@@ -285,15 +285,10 @@ function Round({ info, section, guest }) {
         <span className="p-drillbar__name" id="drill-name">{skill.name}</span>
         {skill.kind === "levelled" && <span className="p-drillbar__lv">Level {level}{picked0 ? " (practice)" : ""}</span>}
         {levelUp && <Stamp tone="green" fresh className="p-drillbar__stamp">Level {levelUp.to}</Stamp>}
-        <span className="p-drillbar__n"><span className="p-hide-sm">Question </span>{idx + 1} of {size}</span>
-      </div>
-      <div className="p-parline" aria-label={`${fmtClock(elapsed)} on this question. Par is ${fmtPar(par)}.`}>
-        <span aria-hidden="true">{rapid ? `${elapsed.toFixed(1)}s` : fmtClock(elapsed)}</span>
-        <div className="p-parline__track" aria-hidden="true">
-          <div className="p-parline__fill" style={{ width: `${Math.min(100, (elapsed / par) * 75)}%` }} />
-          <div className="p-parline__par" />
-        </div>
-        <span aria-hidden="true">par {fmtPar(par)}</span>
+        <span className="p-drillbar__n">
+          <ParRing elapsed={elapsed} par={par} done={checked} tenths={rapid} />
+          <span><span className="p-hide-sm">Question </span>{idx + 1} of {size}</span>
+        </span>
       </div>
 
       <div className={cx("p-drill", rapid && "p-drill--solo")}>

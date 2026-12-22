@@ -11,6 +11,7 @@ import { installPaperTextures } from "./textures.js";
 import { Button, Icon, Stamp, Art, cx } from "./ui.jsx";
 import { Tick, Cross } from "./marks.jsx";
 import Flame from "./Flame.jsx";
+import Notice from "../screens/updates/Notice.jsx";
 import { markDropped, useUpdates } from "../screens/updates/updates.js";
 import { SECTION_LABEL, fmtTime, sectionOf, useViewer } from "../screens/data.js";
 import { PAPER, SLOT_SECTION, habit, refreshHabit, sprintPhase, useHabit } from "../screens/habit.js";
@@ -41,40 +42,8 @@ const TodayContext = createContext({ openToday: () => {} });
 // Anything on a page can open the Today panel ("Open today's set").
 export const useToday = () => useContext(TodayContext);
 
-// A section opens out of the tab that was clicked, the way a Mac window
-// grows out of its Dock icon: the tab notes where it is, and the page
-// scales up from that point. Only for a click on a section tab, and never
-// with reduced motion.
-let tabOrigin = null;
-function noteTabOrigin(e) {
-  const r = e.currentTarget.getBoundingClientRect();
-  tabOrigin = { x: r.left + r.width / 2, y: r.top + r.height / 2, at: performance.now() };
-}
-function useOpenFromTab(ref) {
-  const { pathname } = useLocation();
-  useLayoutEffect(() => {
-    const o = tabOrigin;
-    tabOrigin = null;
-    const el = ref.current;
-    if (!o || !el || !el.animate || performance.now() - o.at > 1500) return;
-    if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
-    const r = el.getBoundingClientRect();
-    const origin = `${o.x - r.left}px ${o.y - r.top}px`;
-    el.animate(
-      [
-        { transformOrigin: origin, transform: "scale(.04, .015)", opacity: 0, borderRadius: "40px" },
-        { transformOrigin: origin, transform: "scale(.55, .3)", opacity: 1, borderRadius: "24px", offset: 0.4 },
-        { transformOrigin: origin, transform: "none", opacity: 1, borderRadius: "0px" },
-      ],
-      { duration: 460, easing: "cubic-bezier(.25, .8, .25, 1)" }
-    );
-  }, [pathname, ref]);
-}
-
 export default function PaperLayout() {
   usePaperRoot();
-  const mainRef = useRef(null);
-  useOpenFromTab(mainRef);
   const [open, setOpen] = useState(false);
   const openToday = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -84,7 +53,7 @@ export default function PaperLayout() {
     <TodayContext.Provider value={{ openToday }}>
       <Sprite />
       <TopBar open={open} setOpen={setOpen} />
-      <main ref={mainRef} className="p-main">
+      <main className="p-main">
         <Outlet />
       </main>
       <BottomBar />
@@ -221,7 +190,6 @@ function TopBar({ open, setOpen }) {
               to={`/${t.key}`}
               className={cx("p-tab", `p-tab--${t.key}`, t.paper)}
               aria-current={section === t.key ? "page" : undefined}
-              onClick={section === t.key ? undefined : noteTabOrigin}
             >
               {t.label}
             </Link>
@@ -401,7 +369,7 @@ function MeMenu({ viewer, points }) {
 }
 
 // ── A new update drops in once ───────────────────────────────────
-// The newest bulletin slides down under the bar, once. Closing it sends it
+// The newest bulletin drops in as a pinned notice, once. Closing it sends it
 // flying into the menu button, where Updates keeps it, and the button gets
 // a dot until /updates has been opened.
 function UpdateDrop() {
@@ -431,7 +399,7 @@ function UpdateDrop() {
     const dy = b.top + b.height / 2 - (a.top + a.height / 2);
     el.animate(
       [
-        { transform: "translate(0, 0) scale(1)", opacity: 1, borderRadius: "14px" },
+        { transform: "translate(0, 0) scale(1)", opacity: 1 },
         { transform: `translate(${dx * 0.55}px, ${dy * 0.55 - 30}px) scale(.45)`, opacity: 0.9, offset: 0.55 },
         { transform: `translate(${dx}px, ${dy}px) scale(.06)`, opacity: 0.2, borderRadius: "50%" },
       ],
@@ -440,17 +408,12 @@ function UpdateDrop() {
   }
 
   return (
-    <aside className="p-drop" ref={card} role="status" aria-label="New update">
-      <span className="p-drop__tag">New</span>
-      <div className="p-drop__txt">
-        <b className="p-drop__t">{drop.title}</b>
-        {drop.body && <span className="p-drop__b">{drop.body}</span>}
-        <Link className="p-drop__more" to="/updates" onClick={() => markDropped(drop.id)}>All updates</Link>
+    <Notice b={drop} as="aside" heading="b" ref={card} className="p-drop" role="status" aria-label="New notice">
+      <div className="p-ntc__act">
+        <Button size="sm" onClick={close}>Got it</Button>
+        <Button size="sm" variant="line" to="/updates" onClick={() => markDropped(drop.id)}>All updates</Button>
       </div>
-      <button className="p-drop__x" type="button" aria-label="Close. It stays in Updates, in the menu" onClick={close}>
-        <Icon name="x" />
-      </button>
-    </aside>
+    </Notice>
   );
 }
 
@@ -878,7 +841,7 @@ function BottomBar() {
         Home
       </Link>
       {TABS.map((t) => (
-        <Link key={t.key} to={`/${t.key}`} className={cx(`p-tab--${t.key}`, t.paper)} aria-current={section === t.key ? "page" : undefined} onClick={section === t.key ? undefined : noteTabOrigin}>
+        <Link key={t.key} to={`/${t.key}`} className={cx(`p-tab--${t.key}`, t.paper)} aria-current={section === t.key ? "page" : undefined}>
           {t.label}
         </Link>
       ))}

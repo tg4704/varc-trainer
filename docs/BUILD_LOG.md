@@ -971,6 +971,23 @@ new level 1 (a grid-choice question, not a set). Client build OK.
 - VARC: card hole at the top; guide write-ups as flashcards with "Read it all on one page".
 - Points shop at `/shop` (menu): buy freezes and repairs, every way to earn with the server's amounts.
 - "Report a problem" is a text link. Sections grow out of the clicked tab (Web Animations, 460 ms).
-- Waiting on a pick: the drill timer (four options) and the DILR table look (four options).
 
 Checks: unit 540 pass; API 93 pass, 9 skipped; client build OK; each change checked in the browser.
+
+## 2026-12-23: Timer, tables, notices (R3)
+
+- **Drill timer** (pick C, then asked for more colour and the time so far): the moving bar is gone.
+  `ParRing` in `paper/ui.jsx` is a small ring by the question number with "14s, par 45s". Pen blue
+  until par, brown after. Used by drills, the daily questions and the practice round.
+- **DILR tables** (pick 2): white sheet, Inter, one ink rule under the header. The tick-and-cross
+  grid and the small grid previews use the same font on white.
+- **"Level 1, then level 3":** the server opened level 2 correctly. The result page's heading said
+  "Towards level 3" right after passing level 1. It now says "Level 2 is open", and that level 3
+  stays locked until 8 of 10 at level 2.
+- **Bulletins look like a notice:** pinned sheet with a number, a date, NOTICE, a signature and a
+  stamp (`screens/updates/Notice.jsx`), on the drop-in and on `/updates`. "Got it" replaces the x.
+- **Tab animation removed:** QA, DILR and VARC open normally again.
+- Home: "Open today's set" is a centred button on its own row. Privacy, Terms and Cookies are text
+  links, on the login page too.
+
+Checks: unit 540 pass; client build OK; no server changes, so the API suite wasn't rerun.

@@ -163,9 +163,9 @@ export default function Home() {
             <Flame streak={7} still />
             <p>
               There's also a daily set: one question from each section, the same for everyone. It sits behind the Today
-              button at the top. Finish all three on a day and your streak goes up.{" "}
-              <Button size="sm" variant="line" data-open-daily onClick={openToday}>Open today's set</Button>
+              button at the top. Finish all three on a day and your streak goes up.
             </p>
+            <Button className="p-aside-daily__go" data-open-daily onClick={openToday}>Open today's set</Button>
           </div>
         </Band>
       </div>
@@ -174,9 +174,9 @@ export default function Home() {
         <button className="p-foot__big p-f-h" type="button" onClick={() => scrollTo("rooms")}><span>Pick a skill</span></button>
         <div className="p-foot__row">
           <span>Graspr, for CAT aspirants</span>
-          <Link className="p-minibtn" to="/privacy">Privacy</Link>
-          <Link className="p-minibtn" to="/terms">Terms</Link>
-          <Link className="p-minibtn" to="/cookies">Cookies</Link>
+          <Link to="/privacy">Privacy</Link>
+          <Link to="/terms">Terms</Link>
+          <Link to="/cookies">Cookies</Link>
         </div>
       </footer>
     </>

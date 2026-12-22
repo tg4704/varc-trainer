@@ -235,13 +235,13 @@ function Progress({ levelled, stats, rule, levelUp, kept, sharp }) {
     const top = stats.unlocked >= 5;
     return (
       <div className="p-lvlup">
-        <h2 className="p-lvlup__t">{top ? "Top level" : `Towards level ${stats.unlocked + 1}`}</h2>
+        <h2 className="p-lvlup__t">{top ? "Top level" : levelUp ? `Level ${stats.unlocked} is open` : `You're on level ${stats.unlocked}`}</h2>
         <TenBoxes last={stats.last10} />
         <p>
-          {levelUp && `You moved up to level ${levelUp.to} this round. `}
+          {levelUp && `You passed level ${levelUp.from}. `}
           {top
             ? `This is the last level. ${keepLine(stats, kept, sharp)}`
-            : `You need ${rule.need} of your last ${rule.window} right at level ${stats.unlocked}, with a median under ${fmtPar(stats.par)}. You're on ${onWindow}.`}
+            : `Level ${stats.unlocked + 1} stays locked until you get ${rule.need} of your last ${rule.window} right at level ${stats.unlocked}, with a median under ${fmtPar(stats.par)}. You have ${onWindow} so far.`}
         </p>
       </div>
     );

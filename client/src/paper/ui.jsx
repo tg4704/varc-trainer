@@ -95,3 +95,23 @@ export function fmtClock(sec) {
   const s = Math.max(0, Math.floor(sec));
   return s < 60 ? `${s}s` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
+
+// The drill timer: a small ring by the question number and the time so far.
+// The ring fills once in pen blue, is full at par, then stays full and turns
+// brown. Rapid skills count whole seconds while you think and show tenths
+// once you've answered, so no digit flickers.
+const RING = 2 * Math.PI * 8;
+export function ParRing({ elapsed, par, done = false, tenths = false }) {
+  const at = tenths && done ? `${elapsed.toFixed(1)}s` : fmtClock(elapsed);
+  const left = RING * (1 - Math.min(1, elapsed / par));
+  const label = done ? `You took ${at}. Par is ${fmtClock(par)}.` : `Par is ${fmtClock(par)}`;
+  return (
+    <span className={cx("p-parring", elapsed > par && "is-over")} title={label}>
+      <svg viewBox="0 0 22 22" role="img" aria-label={label}>
+        <circle className="p-parring__track" cx="11" cy="11" r="8" />
+        <circle className="p-parring__fill" cx="11" cy="11" r="8" strokeDasharray={RING} strokeDashoffset={left} transform="rotate(-90 11 11)" />
+      </svg>
+      <span className="p-parring__t" aria-hidden="true"><b>{at}</b>, par {fmtClock(par)}</span>
+    </span>
+  );
+}

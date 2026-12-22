@@ -163,8 +163,9 @@ question, which until M8 was a QA stand-in.
 ## A drill
 
 A drill is a round of 5 questions, or 10 for rapid-fire skills (the ones with a par of a few
-seconds). Each question shows a **par line**: the time a well-practised student would take. Going
-over par is fine; it just shows on your result.
+seconds). Each question has a **par**: the time a well-practised student would take. A small ring by the
+question number shows your time so far and fills up to par; past par it turns brown. Going over
+par is fine; it just shows on your result.
 
 Answering:
 

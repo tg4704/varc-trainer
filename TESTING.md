@@ -2234,9 +2234,45 @@ the discussion under each daily" (no "later").
 
 - [ ] Pass
 
-## Test 151: sections open from the tab
+## Test 151: sections open normally
 
-1. On a laptop, from QA click DILR. The page grows out of the DILR tab in about half a second.
-2. Clicking the tab you're already on does nothing. With reduced motion on, pages just appear.
+1. Click QA, DILR and VARC in the top bar. Each page just appears, with no growing or sliding.
+
+- [ ] Pass
+
+## Test 152: the timer ring
+
+1. Start any drill. By "Question 1 of 5" a blue ring fills, next to the time so far and par.
+2. Wait past par: the ring is full and turns brown. Nothing else happens; you can still answer.
+3. Answer: the time stops. On a phone the time sits under the question count.
+
+- [ ] Pass
+
+## Test 153: DILR tables
+
+1. DI quick calc, until a table comes up: white background, plain font, one dark line under the
+   header, numbers lined up on the right.
+
+- [ ] Pass
+
+## Test 154: passing level 1
+
+1. As a guest, get 8 of 10 right in Squares and roots, at par. The result says "Level 2 is open"
+   and that level 3 stays locked.
+2. Open the skill's page: you're on level 2, and level 3 has a lock.
+
+- [ ] Pass
+
+## Test 155: notices
+
+1. Post a bulletin as admin, then reload as a student: a pinned NOTICE with its number and date
+   drops in. "Got it" sends it to the menu. Updates shows every notice in the same style.
+
+- [ ] Pass
+
+## Test 156: home page links
+
+1. "Open today's set" is a button on its own row, in the centre. Privacy, Terms and Cookies in the
+   footer are underlined links. Same on the login page.
 
 - [ ] Pass

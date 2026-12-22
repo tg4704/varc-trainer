@@ -174,10 +174,9 @@ export default function Login() {
             )}
             <SignInPanel then={then} initialError={initialError} onSignedIn={signedIn} />
             <p className="p-wall__legal">
-              By continuing, you confirm you're 18 or older and agree to the Terms and the Privacy
-              Policy.{" "}
-              <a className="p-minibtn" href="/terms" target="_blank" rel="noreferrer">Terms</a>{" "}
-              <a className="p-minibtn" href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>
+              By continuing, you confirm you're 18 or older and agree to the{" "}
+              <a href="/terms" target="_blank" rel="noreferrer">Terms</a> and the{" "}
+              <a href="/privacy" target="_blank" rel="noreferrer">Privacy Policy</a>.
             </p>
           </div>
         </div>

@@ -10,12 +10,12 @@ import PointsIntro from "../points/PointsIntro.jsx";
 import { useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import PageMeta from "../../components/PageMeta.jsx";
-import { BackButton, Button, Icon, Stamp, fmtClock, cx } from "../../paper/ui.jsx";
+import { BackButton, Button, Icon, ParRing, Stamp, cx } from "../../paper/ui.jsx";
 import { Tick, Cross, Ring } from "../../paper/marks.jsx";
 import * as api from "../../api.js";
 import { track } from "../../analytics.js";
 import { ReportProblem } from "../feedback/Feedback.jsx";
-import { SECTION_LABEL, fmtDay, fmtPar, fmtTime, useViewer } from "../data.js";
+import { SECTION_LABEL, fmtDay, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Figure } from "../drill/figures.jsx";
 import { Multi, Buckets, Tap, Sequence, answerAsText } from "../drill/sets.jsx";
@@ -161,15 +161,10 @@ function DailyItem({ n }) {
         <span className="p-drillbar__name" id="drill-name">
           <span className="p-hide-sm">{slotTitle(item)}: </span>{item.name}
         </span>
-        <span className="p-drillbar__n">{n} of 3</span>
-      </div>
-      <div className="p-parline" aria-label={`${fmtClock(elapsed)} on this question. Par is ${fmtPar(par)}.`}>
-        <span aria-hidden="true">{fmtClock(elapsed)}</span>
-        <div className="p-parline__track" aria-hidden="true">
-          <div className="p-parline__fill" style={{ width: `${Math.min(100, (elapsed / par) * 75)}%` }} />
-          <div className="p-parline__par" />
-        </div>
-        <span aria-hidden="true">par {fmtPar(par)}</span>
+        <span className="p-drillbar__n">
+          <ParRing elapsed={elapsed} par={par} done={checked} />
+          <span>{n} of 3</span>
+        </span>
       </div>
 
       <div className="p-drill">

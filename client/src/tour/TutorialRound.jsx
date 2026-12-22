@@ -5,7 +5,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import PageMeta from "../components/PageMeta.jsx";
-import { Button, cx } from "../paper/ui.jsx";
+import { Button, ParRing, cx } from "../paper/ui.jsx";
 import { Mcq, Tita } from "../screens/drill/DrillPage.jsx";
 import { startTour } from "./Tour.jsx";
 
@@ -48,7 +48,6 @@ const QUESTIONS = [
   },
 ];
 
-const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
 export default function TutorialRound() {
   const navigate = useNavigate();
@@ -125,18 +124,13 @@ export default function TutorialRound() {
       <div className="p-drillbar">
         <span className="p-drillbar__name">Practice round</span>
         <span className="p-drillbar__lv">Doesn't count</span>
-        <span className="p-drillbar__n"><span className="p-hide-sm">Question </span>{idx + 1} of {QUESTIONS.length}</span>
-      </div>
-      <div className="p-parline" aria-label={`${fmtClock(elapsed)} on this question. Par is ${PAR} seconds.`}>
-        <span aria-hidden="true">{fmtClock(elapsed)}</span>
-        <div className="p-parline__track" aria-hidden="true">
-          <div className="p-parline__fill" style={{ width: `${Math.min(100, (elapsed / PAR) * 75)}%` }} />
-          <div className="p-parline__par" />
-        </div>
-        <span aria-hidden="true">par 0:45</span>
+        <span className="p-drillbar__n">
+          <ParRing elapsed={elapsed} par={PAR} done={checked} />
+          <span><span className="p-hide-sm">Question </span>{idx + 1} of {QUESTIONS.length}</span>
+        </span>
       </div>
       {idx === 0 && !checked && (
-        <p className="p-tutor__tip">The line above fills as you think. The mark on it is par, the time to aim for. Take as long as you need here.</p>
+        <p className="p-tutor__tip">The ring at the top right shows your time. It's full when you reach par, the time to aim for. Take as long as you need here.</p>
       )}
       <div className="p-drill p-drill--solo">
         <div className="p-qsheet">
