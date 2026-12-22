@@ -991,3 +991,28 @@ Checks: unit 540 pass; API 93 pass, 9 skipped; client build OK; each change chec
   links, on the login page too.
 
 Checks: unit 540 pass; client build OK; no server changes, so the API suite wasn't rerun.
+
+## 2026-12-23: Safety fixes and the first visit (R4)
+
+Safety and cheating fixes are in 66a5113. This part is what people see, checked as a guest and as
+accounts that are new, 10 days old and 6 months old, at 375px and 1280px.
+
+- **First visit:** the cookie question, the old-news drop-in, its red dot and the tour all used to
+  show at once. Now nothing does. `screens/visit.js` counts finished rounds and first sight, and
+  each of them waits for it.
+- **Guests** get answers and working on the first skill they try. The client goes by what the server
+  sent, so the rule lives in one place.
+- **Home when logged in** is `screens/home/Desk.jsx`. `pick.js` chooses the weakest and next skill.
+- **Tour:** 16 steps to 3, only for accounts under 3 days old, ends when you leave the page. "How
+  this page works" replaces the "?" that sat over a card on laptops.
+- **Phones:** no top bar or tabs during a round. On the result page the summary and the next button
+  come before the answers (they were about 1,900px down). Guest home 6,900px to 4,600px.
+- **Leaderboard:** under 5 people this week, last week's top 10 shows below.
+- **Fonts:** 11 files and 527 KB to 9 files and 262 KB. Figtree replaces Hanken Grotesk and Inter;
+  the stencil face only loads the letters it draws; admin fonts load in the admin.
+- **Also fixed:** Progress was 41px wider than a phone (chart tooltips), the VARC drawing touched its
+  text, profile badges were cut off, the login page now keeps the paper of the section you came from,
+  and `X-App-Version` reports the real commit.
+
+Checks: unit 544 pass; API 102 pass, 9 skipped (discussions are switched off); browser tests 6
+pass; client build OK.

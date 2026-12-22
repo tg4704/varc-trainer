@@ -158,9 +158,12 @@ export default function Login() {
 
   if (arrivedIn.current) return <Navigate to={then} replace />;
   const peek = wall.peek?.(skill);
+  // the section they came from, so the page doesn't change colour under them
+  const from = then.match(/(?:drill|practice)\/(qa|dilr|varc)-|^\/(qa|dilr|varc)\b/);
+  const paper = { dilr: "p-manila", varc: "p-page" }[from?.[1] || from?.[2]] || "p-graph";
 
   return (
-    <section className="p-graph" aria-labelledby="wall-h" style={{ minHeight: "calc(100vh - 68px)" }}>
+    <section className={paper} aria-labelledby="wall-h" style={{ minHeight: "calc(100vh - 68px)" }}>
       <PageMeta title={`${wall.h} · Graspr`} description="Log in or sign up to Graspr with Google or an email code." />
       <div className="p-wall">
         <div className="p-wall__stack">

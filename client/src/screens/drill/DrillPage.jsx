@@ -4,9 +4,9 @@
 // The server hands out one question at a time with a signed rep token and
 // checks every answer (§3.5). The next question is fetched while you answer
 // this one, so the only wait is the tick or cross. A round is 5 questions, or
-// 10 for rapid-fire skills. Guests see right or wrong only (D5) and get 4
-// questions per skill, or one round of 10 for rapid fire (D6); then the
-// result screen offers the login wall.
+// 10 for rapid-fire skills. Guests get the answers on the first skill they
+// try and right or wrong only after that (D5), with 4 questions per skill, or
+// one round of 10 for rapid fire (D6); then the result screen offers a login.
 //
 // Formats: mcq (with option pictures for seat diagrams), tita-number (typed
 // numbers), yes-no, from M6 the DILR set's multi and buckets, and from M7 Set
@@ -226,8 +226,8 @@ function Round({ info, section, guest }) {
         ahead.current = null; // it was made at the old level
       }
       // rapid fire keeps moving: straight on after a right answer, and after
-      // a wrong one for guests (who aren't shown the answer anyway)
-      if (rapid && (r.correct || guest)) setTimeout(() => advanceRef.current(), r.correct ? 450 : 900);
+      // a wrong one when the answer is held back
+      if (rapid && (r.correct || r.answerText == null)) setTimeout(() => advanceRef.current(), r.correct ? 450 : 900);
     } catch (e) {
       if (e.body?.gated) return finish(true);
       if (e.body?.expired) return load(false);
@@ -277,6 +277,8 @@ function Round({ info, section, guest }) {
   const par = q?.par ?? info.stats.par;
   const ok = res?.correct;
   const checked = phase === "checked";
+  // the server decides who's shown the answer, and leaves it out otherwise
+  const held = guest && checked && res?.answerText == null;
 
   return (
     <>
@@ -311,11 +313,11 @@ function Round({ info, section, guest }) {
                 <QHead key={`h${q.token}`} prompt={q.prompt} />
               )}
               {!peeking && <>
-              {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={guest} />}
-              {q.format === "pick" && <Pick key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
-              {q.format === "multi" && <Multi key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
-              {q.format === "buckets" && <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
-              {q.format === "tap" && <Tap key={`a${q.token}`} q={q} res={res} phase={phase} guest={guest} onSubmit={submit} />}
+              {q.format === "mcq" && <Mcq q={q} picked={picked} setPicked={setPicked} res={res} phase={phase} guest={held} />}
+              {q.format === "pick" && <Pick key={`a${q.token}`} q={q} res={res} phase={phase} guest={held} onSubmit={submit} />}
+              {q.format === "multi" && <Multi key={`a${q.token}`} q={q} res={res} phase={phase} guest={held} onSubmit={submit} />}
+              {q.format === "buckets" && <Buckets key={`a${q.token}`} q={q} res={res} phase={phase} guest={held} onSubmit={submit} />}
+              {q.format === "tap" && <Tap key={`a${q.token}`} q={q} res={res} phase={phase} guest={held} onSubmit={submit} />}
               {q.format === "sequence" && <Sequence key={`a${q.token}`} q={q} res={res} phase={phase} onSubmit={submit} />}
               {q.format === "tita-number" && (
                 <Tita q={q} typed={typed} setTyped={setTyped} res={res} phase={phase} inputRef={inputRef} onSubmit={() => submit({ value: typed })} />
@@ -338,27 +340,27 @@ function Round({ info, section, guest }) {
               ) : (
                 <div className={cx("p-feedback", rapid && "p-feedback--rapid")} role="status">
                   <p className={cx("p-feedback__v", ok ? "ok" : "bad")}>{ok ? "Right." : "Not quite."}</p>
-                  {!guest && res?.explanation && (!rapid || !ok) && (
+                  {!held && res?.explanation && (!rapid || !ok) && (
                     <p>
                       {q.format === "tita-number" && !ok && <>The answer is <b>{res.answerText}</b>. </>}
                       <Working parts={res.explanation} />
                     </p>
                   )}
-                  {!guest && q.prompt.src && (
+                  {!held && q.prompt.src && (
                     <p className="p-qsrc__link">
                       <a className="p-minibtn" href={q.prompt.src.url} target="_blank" rel="noopener noreferrer">
                         See the original in the solved paper on Cracku
                       </a>
                     </p>
                   )}
-                  {guest && !ok && <p>Log in after this round to see the answer and how to get it.</p>}
+                  {held && !ok && <p>Log in after this round to see the answer and how to get it.</p>}
                   {q.prompt.peek && (
                     <details className="p-setagain">
                       <summary>See the set again</summary>
                       <Figure fig={q.prompt.figure} rough={false} />
                     </details>
                   )}
-                  {!(rapid && (ok || guest)) && (
+                  {!(rapid && (ok || held)) && (
                     <p style={{ marginTop: 20 }}>
                       <Button ref={nextRef} onClick={advance}>{last ? "See how you did" : "Next question"}</Button>
                     </p>
@@ -549,6 +551,7 @@ export const RoughPad = forwardRef(function RoughPad(_, ref) {
     const c = cv.current;
     const ctx = c.getContext("2d");
     const size = () => {
+      if (!pad.current) return; // the page changed under it
       const r = pad.current.getBoundingClientRect();
       const d = window.devicePixelRatio || 1;
       if (!r.width) return;

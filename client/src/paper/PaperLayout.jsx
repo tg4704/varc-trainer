@@ -49,14 +49,20 @@ export default function PaperLayout() {
     window.scrollTo({ top: 0, behavior: "smooth" });
     setOpen(true);
   }, []);
+  // While a question is up, phones drop both bars so it gets the whole
+  // screen (.is-focus in paper.css). The page's own bar has Exit on it.
+  const { pathname } = useLocation();
+  const focus = /^\/(drill\/[^/]+|daily\/[1-3]|tour\/practice)\/?$/.test(pathname);
   return (
     <TodayContext.Provider value={{ openToday }}>
       <Sprite />
-      <TopBar open={open} setOpen={setOpen} />
-      <main className="p-main">
-        <Outlet />
-      </main>
-      <BottomBar />
+      <div className={cx("p-shell", focus && "is-focus")}>
+        <TopBar open={open} setOpen={setOpen} />
+        <main className="p-main">
+          <Outlet />
+        </main>
+        <BottomBar />
+      </div>
       <FeedbackTab />
       <Tour />
     </TodayContext.Provider>
@@ -258,7 +264,7 @@ function MeMenu({ viewer, points }) {
   const navigate = useNavigate();
   const wrap = useRef(null);
   const user_ = viewer.kind === "user";
-  const showPts = user_ && typeof points === "number";
+  const showPts = user_ && points > 0; // your initial until you have some
   useEffect(() => { setOpen(false); }, [location.pathname]);
   useEffect(() => {
     if (!open) return;
@@ -525,9 +531,6 @@ function TodayPanel({ viewer, items, n, summary, side, setSide }) {
     setSide(to);
     ref.current?.querySelector(`#leaftab-${to}`)?.focus();
   };
-  // "Enter the Sprint" and the freeze buttons change once pressed, so keep
-  // focus in the panel rather than letting it fall back to the page
-  const keepFocus = () => ref.current?.focus({ preventScroll: true });
   return (
     <div className="p-leaf-pop" id="today-panel" ref={ref} tabIndex={-1} role="region" aria-label="Today">
       <div className="p-leaftabs" role="tablist" aria-label="Show">
@@ -543,7 +546,7 @@ function TodayPanel({ viewer, items, n, summary, side, setSide }) {
       </div>
       <div id="leafpane" role="tabpanel" aria-labelledby={`leaftab-${side}`}>
         {side === "today"
-          ? <Leaf viewer={viewer} items={items} n={n} summary={summary} keepFocus={keepFocus} />
+          ? <Leaf viewer={viewer} items={items} n={n} summary={summary} />
           : <SprintLeaf viewer={viewer} />}
       </div>
     </div>
@@ -552,7 +555,8 @@ function TodayPanel({ viewer, items, n, summary, side, setSide }) {
 
 const DOW = ["M", "T", "W", "T", "F", "S", "S"];
 
-function Leaf({ viewer, items, n, summary, keepFocus }) {
+// compact: on the home page, where Keep sharp and the points have their own places
+export function Leaf({ viewer, items, n, summary, compact = false }) {
   const { fresh, today } = useHabit();
   const t = istNow();
   const s = summary?.streak;
@@ -561,6 +565,8 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
   // while the set loads (or if it fails), the panel keeps its shape
   const rows = items || BLANK.map((b) => ({ ...b, name: "Loading…", est: "" }));
   const left = rows.filter((d) => !d.done).map((d) => SECTION_LABEL[SLOT_SECTION[d.slot]]);
+
+  const nextUp = rows.find((d) => !d.done)?.slot; // the one yellow button
 
   let msg;
   if (!items) msg = "Getting today's set…";
@@ -612,7 +618,7 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
                 <span aria-label={`Done in ${fmtTime(d.timeMs)}`}>{fmtTime(d.timeMs)}</span>
               </Link>
             ) : (
-              <Button size="sm" to={items ? `/daily/${d.slot + 1}` : undefined} disabled={!items || undefined}>Start</Button>
+              <Button size="sm" variant={d.slot === nextUp ? "hl" : "line"} to={items ? `/daily/${d.slot + 1}` : undefined} disabled={!items || undefined}>Start</Button>
             )}
           </li>
         ))}
@@ -632,10 +638,10 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
             </li>
           ))}
         </ol>
-        <KeepSharp keep={summary?.keepSharp} />
-        <Bank viewer={viewer} summary={summary} />
+        {!compact && <KeepSharp keep={summary?.keepSharp} />}
+        {!compact && <Bank viewer={viewer} summary={summary} />}
         <div className="p-leaf__links">
-          <Button size="sm" variant="line" to="/daily/today">Today's results</Button>
+          {n > 0 && <Button size="sm" variant="line" to="/daily/today">Today's results</Button>}
           <Button size="sm" variant="line" to="/daily/past">Earlier sets</Button>
         </div>
       </div>
@@ -646,7 +652,7 @@ function Leaf({ viewer, items, n, summary, keepFocus }) {
 
 // Keep sharp (server/skills/sharpness.js): skills at the top go rusty 7
 // days after their last check. The most urgent three, then today's checks.
-function KeepSharp({ keep }) {
+export function KeepSharp({ keep }) {
   if (!keep || !keep.atTop) return null;
   const { due, checkedToday, dueCount } = keep;
   const line = (d) =>
@@ -769,7 +775,7 @@ function SprintLeaf({ viewer }) {
   );
 }
 
-function Ticket({ viewer, flat }) {
+export function Ticket({ viewer, flat }) {
   const { sprint, fresh } = useHabit();
   const phase = sprintPhase(sprint);
   const id = sprint?.open?.id;

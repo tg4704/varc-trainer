@@ -71,6 +71,7 @@ function Sheet({ data, section, guest }) {
         <article className="p-qsheet p-tech">
           <h1 className="p-res__h" id="skill-h">{skill.name}</h1>
           <p className="p-tech__intro">{together(technique ? technique.intro : skill.desc)}</p>
+          {start && <div className="p-tech__top">{start}</div>}
 
           {technique?.kind === "trick" ? (
             <TrickCard t={technique} />
@@ -78,7 +79,7 @@ function Sheet({ data, section, guest }) {
             <GuideCard t={technique} />
           ) : technique ? (
             <>
-              {levelled && <HowLevels rule={data.rule} />}
+              {levelled && stats.unlocked === 1 && <HowLevels rule={data.rule} />}
               <ol className="p-tech__lvls">
                 {technique.levels.map((l) => (
                   <Level key={l.level} l={l} here={here} drill={levelled && stats.playable && !outOfReps ? drill : null} rule={data.rule} />

@@ -18,6 +18,7 @@ import { useLocation } from "react-router-dom";
 import { Button, cx } from "../../paper/ui.jsx";
 import * as api from "../../api.js";
 import { track } from "../../analytics.js";
+import { addRound, roundsDone } from "../visit.js";
 
 const OPEN_EVENT = "graspr:feedback";
 export const openFeedback = () => window.dispatchEvent(new Event(OPEN_EVENT));
@@ -313,21 +314,14 @@ export function ReportProblem({ repId, className }) {
 }
 
 // ── The one-time question after the third drill ─────────────────
-const ROUNDS_KEY = "graspr_rounds_done";
 const ASKED_KEY = "graspr_comeback";
 
 // Called when a drill round ends (DrillPage).
-export function countRound() {
-  try {
-    localStorage.setItem(ROUNDS_KEY, String((Number(localStorage.getItem(ROUNDS_KEY)) || 0) + 1));
-  } catch {
-    // private mode: no question, which is fine
-  }
-}
+export const countRound = addRound;
 
 function shouldAsk() {
   try {
-    return (Number(localStorage.getItem(ROUNDS_KEY)) || 0) >= 3 && !localStorage.getItem(ASKED_KEY);
+    return roundsDone() >= 3 && !localStorage.getItem(ASKED_KEY);
   } catch {
     return false;
   }

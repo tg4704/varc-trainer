@@ -4,6 +4,7 @@
 import { useState } from "react";
 import PageMeta from "../../components/PageMeta.jsx";
 import { Art, Button, Icon, cx } from "../../paper/ui.jsx";
+import { startTour } from "../../tour/Tour.jsx";
 import { useSkills, useViewer } from "../data.js";
 import { TitleBlock, PuzzleCard, CatalogueCard, Note, startPath } from "./cards.jsx";
 
@@ -84,6 +85,7 @@ export default function Room({ section }) {
             {r.dim && <div className="p-dim"><span>{r.dim}</span></div>}
             <p className={cx("p-rt-sub", `p-rt-sub--${section}`)}>{r.sub}</p>
             <p className="p-room__p">{r.p}</p>
+            <Button size="sm" variant="line" className="p-room__help" onClick={() => startTour(section)}>How this page works</Button>
           </div>
           <Art name={r.art} className={cx("p-room__art", `p-room__art--${section}`)} />
           <div>{data && <Note {...note} />}</div>

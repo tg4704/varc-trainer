@@ -19,7 +19,7 @@
 | D2 | **All three sections in the MVP**, with the main skills of each | Build order: QA → DILR → VARC |
 | D3 | **No spaced repetition** | `sr_cards` table stays in the DB, unused. No review queue anywhere |
 | D4 | **Guests can use the app without logging in** | See the gating matrix in §3.2 |
-| D5 | **Guests see right/wrong only.** The correct answer, explanation and discussion need login | |
+| D5 | **Guests see right/wrong only**, except on the first skill they try, where they get the answers and working too (changed 2026-12-23). After that the correct answer, explanation and discussion need login | |
 | D6 | **Guest limit: 4 reps per skill.** Rapid-fire skills give one 10-item round instead | Then a "log in to keep practising" page. Guests can still try other skills |
 | D7 | **Daily streaks and points stay** | Points buy **streak freezes and streak repairs** only |
 | D8 | **A streak day = finishing the Daily Three** (one QA, one DILR, one VARC item) | |
@@ -1179,6 +1179,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | DILR clue rework | ✅ 2026-12-16 | Grids and arrangements needed reasoning only from the bottom up. Study of CAT 2017 to 2024 set types in `docs/DILR_CLUE_STUDY.md`. A human-style reasoner (`dilr/reason.js`) grades each set: L1 to L3 solve one clue at a time, L4 and L5 must stall and need one or two assumed cases, and the working shows the case split. Grids gained days and floors with comparison clues; circles gained if-then and either-or clues; L4 asks "which is true", L5 asks "suppose clue k is changed" (checked by the solver). New skill **Test a case** (`dilr-cases`). Grid and arrange L4/L5 pars now 180s and 240s. 536 unit tests |
 | R2 Friend feedback | 🔶 2026-12-17, built on `revamp`, not on `main` yet | Live 500 on level-up fixed (Postgres 42P08, `::smallint` casts; a repeat answer now returns the saved result instead of 409). Home counts from data and fact-checked copy. Level page: locked levels with how to open them, replay any reached level (`?level=N`). Today panel rows open the day's question even when done. GitHub-style activity grid on Progress. Updates page (`/updates`): a new bulletin drops in once and files itself into the menu. Fire flame that grows with the streak. Paper favicon. VARC card hole at the top. VARC write-ups as flashcards. Points shop (`/shop`); Today panel no longer sells. Report a problem as a text link. Manual tests 143 to 151. |
 | R3 Timer, tables, notices | 🔶 2026-12-23, built on `revamp`, not on `main` yet | Timer ring with the time so far instead of the bar. DILR tables on white in Inter. Result page says which level opened. Bulletins as pinned notices. Tab animation removed. Legal links as text, daily set button on its own row. Manual tests 151 to 156. |
+| R4 Safety fixes and first-visit UX | 🔶 2026-12-23, built on `revamp`, not on `main` yet | Account and cheating holes closed, Vite and React Router updated (66a5113). Own home page when logged in, 3-step tour, answers on a guest's first skill, clear screen during a round on phones, last week's leaderboard in a thin week, half the font weight |
 
 ## 12. Decision log (append new decisions here)
 
@@ -1648,6 +1649,14 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   need one or two assumed cases. A new skill, Test a case, drills that move on its own. Tournaments,
   networks and missing-data tables stay post-MVP; the study in `docs/DILR_CLUE_STUDY.md` says how
   they would fit.
+
+- 2026-12-23: **Database backups wait** until there are users.
+- 2026-12-23: **Guests see the full working on their first skill** (D5), decided by the server.
+- 2026-12-23: **Logged-in users get their own home page**, and the first-login tour is three steps on
+  it. The floating "?" is replaced by a "How this page works" button on each page. This changes §13
+  item 2.
+- 2026-12-23: **One new thing at a time.** The cookie question waits for a finished round or a later
+  visit, old notices don't drop in on someone new, and points are explained from the second round.
 
 ## 13. R0: your first walk-through (15 Dec 2026)
 

@@ -1,8 +1,7 @@
-// / : the landing page, skills first (MVP_PLAN.md §3.17). A hero about
-// training the small skills CAT is made of, the newest admin bulletin as a
-// "what's new" strip (§3.21), then one torn band per section
-// with two of its skill cards, then how a skill works. The daily and the
-// streak live in the top bar, not here.
+// / : for guests, the landing page (MVP_PLAN.md §3.17): what Graspr is, one
+// question to try on the spot, one torn band per section with some of its
+// skill cards, then how a skill works. Phones get a shorter cut of it.
+// Someone who's logged in gets their own page instead (Desk.jsx).
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import Flame from "../../paper/Flame.jsx";
@@ -10,8 +9,10 @@ import PageMeta from "../../components/PageMeta.jsx";
 import { useToday } from "../../paper/PaperLayout.jsx";
 import { Band, Button, Icon, Stamp, Torn, cx } from "../../paper/ui.jsx";
 import { Tick, Ring } from "../../paper/marks.jsx";
-import { useSkills } from "../data.js";
-import { TitleBlock, PuzzleCard, CatalogueCard } from "../rooms/cards.jsx";
+import * as api from "../../api.js";
+import { useSkills, useViewer } from "../data.js";
+import { TitleBlock, PuzzleCard, CatalogueCard, goPath } from "../rooms/cards.jsx";
+import Desk from "./Desk.jsx";
 
 // The cards shown in each band: the playable ones first.
 const BAND = {
@@ -33,6 +34,14 @@ const EXAMPLE = {
 const scrollTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
 
 export default function Home() {
+  const viewer = useViewer();
+  // a saved login is nearly always still good, so don't flash the landing
+  // page while it's checked
+  if (viewer.kind === "user" || (viewer.loading && api.getToken())) return <Desk viewer={viewer} />;
+  return <Landing />;
+}
+
+function Landing() {
   const { openToday } = useToday();
   const { data } = useSkills();
   const byId = new Map((data?.skills || []).map((x) => [x.id, x]));
@@ -40,6 +49,9 @@ export default function Home() {
   const dilrAll = (data?.skills || []).filter((x) => x.section === "dilr");
   // counts come from the skill list, so the copy can't drift from it again
   const count = (section) => (data?.skills || []).filter((x) => x.section === section).length || COUNTS[section];
+  // a guest who's already practised gets their skill back as the main button
+  const last = Object.values(data?.resume || {}).filter(Boolean).sort((a, b) => new Date(b.at) - new Date(a.at))[0];
+  const lastSkill = last && byId.get(last.skillId);
   return (
     <>
       <PageMeta
@@ -50,15 +62,20 @@ export default function Home() {
         <div>
           <h1 className="p-hero__h p-f-h" id="hero-h">Train the<br /> small skills<br /> CAT is made of.</h1>
           <p className="p-hero__sub">
-            Most CAT questions come down to a handful of small moves, like turning a percent change into a multiplier or
-            spotting the clue that pins down a puzzle. Graspr gives each move its own short drill, and you keep at it until
-            it's automatic.
+            Most CAT questions come down to a few small moves, like turning a percent change into a multiplier or spotting
+            the clue that pins down a puzzle. Graspr gives each one a short drill, and you repeat it until it's automatic.
           </p>
           <div className="p-hero__cta">
-            <Button onClick={() => scrollTo("rooms")}>Pick a skill</Button>
-            <Button variant="line" onClick={() => scrollTo("how")}>How a skill works</Button>
+            {lastSkill ? (
+              <Button to={goPath(lastSkill)}>Carry on with {last.name}</Button>
+            ) : (
+              <Button to="/drill/qa-squares">Try a one-minute round</Button>
+            )}
+            <Button variant="line" onClick={() => scrollTo("rooms")}>See the skills</Button>
           </div>
-          <p className="p-hero__small">It's free, and you don't need an account to start.</p>
+          <p className="p-hero__small">
+            {lastSkill ? "Log in when you like, and your progress comes with you." : "Ten squares and roots, with the answers. It's free and you don't need an account."}
+          </p>
         </div>
         <div className="p-hero__art">
           <Collage />
@@ -73,9 +90,8 @@ export default function Home() {
               <div className="p-dim"><span>22 questions, 40 minutes</span></div>
               <p className="p-rt-sub p-rt-sub--qa">Quantitative Aptitude</p>
               <p className="p-band__p">
-                {count("qa")} skills in two groups. Mental Gym builds raw speed with numbers, like squaring two-digit
-                numbers in your head or telling a prime from a look-alike. Shortcuts covers the 17 tricks that past CAT papers reward, and you
-                practise each one on real past questions.
+                {count("qa")} skills in two groups. Mental Gym builds speed with numbers, like squaring two-digit numbers in
+                your head. Shortcuts covers 17 tricks that past CAT papers reward, practised on past questions.
               </p>
               <Button variant="ink" to="/qa">See all {count("qa")} QA skills</Button>
             </div>
@@ -91,9 +107,8 @@ export default function Home() {
               <h2 className="p-rt p-rt--dilr" id="b-dilr">DILR</h2>
               <p className="p-rt-sub p-rt-sub--dilr">Data Interpretation &amp; Logical Reasoning</p>
               <p className="p-band__p">
-                {count("dilr")} skills, meant to be done in order. You start by turning a clue into a rule, then learn to
-                find the clue that fixes the most, then work through grids, arrangements, cases and full sets. The puzzles start small and grow to the
-                size of a real CAT set.
+                {count("dilr")} skills, meant to be done in order. You start by turning one clue into a rule, and the puzzles
+                grow from there to the size of a real CAT set.
               </p>
               <Button variant="ink" to="/dilr">See the {count("dilr")} DILR skills</Button>
             </div>
@@ -113,9 +128,8 @@ export default function Home() {
               <h2 className="p-rt p-rt--varc" id="b-varc">VARC</h2>
               <p className="p-rt-sub p-rt-sub--varc">Verbal Ability &amp; Reading Comprehension</p>
               <p className="p-band__p">
-                {count("varc")} skills, most of them about reading. Each one trains a single move, such as finding a paragraph's main
-                point or telling the author's view apart from one the author is only reporting. Para jumbles and
-                vocabulary have skills of their own.
+                {count("varc")} skills, most of them about reading, such as finding a paragraph's main point or spotting the
+                trap in an option. Para jumbles and vocabulary have skills of their own.
               </p>
               <Button variant="ink" to="/varc">See the {count("varc")} VARC skills</Button>
             </div>
@@ -162,8 +176,8 @@ export default function Home() {
           <div className="p-aside-daily">
             <Flame streak={7} still />
             <p>
-              There's also a daily set: one question from each section, the same for everyone. It sits behind the Today
-              button at the top. Finish all three on a day and your streak goes up.
+              There's also a daily set: one question from each section, the same for everyone. The button with
+              the flame at the top opens it. Finish all three on a day and your streak goes up.
             </p>
             <Button className="p-aside-daily__go" data-open-daily onClick={openToday}>Open today's set</Button>
           </div>
@@ -186,10 +200,10 @@ export default function Home() {
 const COUNTS = { qa: 29, dilr: 10, varc: 14 };
 
 const STEPS = [
-  ["Learn the move", "A short card tells you when the move applies and how to do it. Most cards come with a worked example or two. You can read them without an account."],
-  ["Drill it against par", "Questions come in short rounds, and each one has a par time. Going over doesn't cost you anything. It only holds back your next level."],
-  ["Level up", "The Mental Gym and most DILR skills have five levels. Get 8 of your last 10 right at a level, at par or faster, and the next one opens."],
-  ["Master it", "Reach level 5 and the skill is mastered. Skills without levels are mastered when you get 12 of your last 15 right at par (8 of 10 for the Shortcuts). Your progress page shows what's done and what still needs work."],
+  ["Learn the move", "A short card shows when to use it and how, with a worked example."],
+  ["Drill it against par", "Short rounds, and each question has a time to aim for. Going over costs you nothing. It only holds back your next level."],
+  ["Level up", "Get 8 of your last 10 right, at par or faster, and a harder level opens. Most skills have five."],
+  ["Master it", "Your progress page shows which skills are done and which still need work."],
 ];
 
 // Three pieces of paper dropped onto the desk: a QA sheet you can answer,
@@ -198,6 +212,8 @@ const STEPS = [
 function Collage() {
   const wrap = useRef(null);
   const [scale, setScale] = useState(1);
+  // a phone gets just the question, at a size you can tap
+  const small = scale < 0.8;
   useLayoutEffect(() => {
     const el = wrap.current;
     if (!el) return;
@@ -207,6 +223,15 @@ function Collage() {
     ro.observe(el);
     return () => ro.disconnect();
   }, []);
+  if (small) {
+    return (
+      <div className="p-collage-one" ref={wrap}>
+        <Torn sides="top,right" amp={9} seed={7} className="p-sheet-a p-graph">
+          <MiniDrill />
+        </Torn>
+      </div>
+    );
+  }
   return (
     <div className="p-collage-wrap" ref={wrap} style={{ height: Math.ceil(660 * scale) }}>
       <div className="p-collage" style={{ transform: scale < 1 ? `scale(${scale})` : undefined }}>
@@ -283,4 +308,3 @@ function MiniDrill() {
   );
 }
 
-// The newest active bulletin, until this browser hides it.

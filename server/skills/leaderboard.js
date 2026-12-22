@@ -18,16 +18,26 @@ const { FREEZE_MAX } = require("./streaks");
 
 const TABS = ["week", "all", "streak"];
 const TOP = 50;
+// With fewer people than this so far this week, the page shows last week's
+// board under it, so a Monday morning isn't an empty page.
+const THIN = 5;
 const TTL_MS = 60 * 1000;
 
 const WEEK_START = "date_trunc('week', NOW() AT TIME ZONE 'Asia/Kolkata') AT TIME ZONE 'Asia/Kolkata'";
 
-async function pointsBoard(sinceMonday) {
+// since: "all", "week" (this Monday on) or "last" (the week before it)
+const SINCE = {
+  all: "",
+  week: `AND p.created_at >= ${WEEK_START}`,
+  last: `AND p.created_at < ${WEEK_START} AND p.created_at >= ${WEEK_START} - INTERVAL '7 days'`,
+};
+
+async function pointsBoard(since) {
   const rows = await db.all(
     `SELECT u.id, u.username, SUM(p.delta) AS value
      FROM points_ledger p JOIN users u ON u.id = p.user_id
      WHERE p.delta > 0 AND NOT u.hide_from_leaderboards
-       ${sinceMonday ? `AND p.created_at >= ${WEEK_START}` : ""}
+       ${SINCE[since]}
      GROUP BY u.id, u.username
      ORDER BY value DESC, u.username`
   );
@@ -78,7 +88,7 @@ const cache = new Map();
 async function board(tab) {
   const hit = cache.get(tab);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.rows;
-  const rows = tab === "streak" ? await streakBoard() : await pointsBoard(tab === "week");
+  const rows = tab === "streak" ? await streakBoard() : await pointsBoard(tab);
   cache.set(tab, { at: Date.now(), rows });
   return rows;
 }
@@ -101,12 +111,9 @@ async function view(tab, userId) {
       me = mine ? { rank: mine.rank, value: mine.value } : { rank: null, value: 0 };
     }
   }
-  return {
-    tab,
-    total: rows.length,
-    rows: rows.slice(0, TOP).map((r) => ({ rank: r.rank, username: r.username, value: r.value, me: r.id === userId })),
-    me,
-  };
+  const shown = (list, n) => list.slice(0, n).map((r) => ({ rank: r.rank, username: r.username, value: r.value, me: r.id === userId }));
+  const last = tab === "week" && rows.length < THIN ? await board("last") : [];
+  return { tab, total: rows.length, rows: shown(rows, TOP), me, lastWeek: last.length ? shown(last, 10) : null };
 }
 
 module.exports = { TABS, TOP, view, clearCache };

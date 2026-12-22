@@ -1,19 +1,25 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
+import { settledIn } from "../screens/visit.js";
 import { getAnalyticsConsent, grantAnalyticsConsent, denyAnalyticsConsent } from "../analytics.js";
 
 // Analytics consent banner, in the paper style (MVP_PLAN.md §3.18). On phones
-// it sits above the bottom nav bar rather than covering it.
+// it sits above the bottom nav bar rather than covering it. It waits until
+// someone has finished a round or come back another time, and never comes up
+// over a question. Nothing is collected before they answer it.
 export default function CookieConsent() {
+  const { pathname } = useLocation();
+  const [asked, setAsked] = useState(false); // opened from the Privacy page
   const [visible, setVisible] = useState(() => getAnalyticsConsent() === null);
 
   useEffect(() => {
-    function reopen() { setVisible(true); }
+    function reopen() { setAsked(true); setVisible(true); }
     window.addEventListener("graspr:reopen-cookie-banner", reopen);
     return () => window.removeEventListener("graspr:reopen-cookie-banner", reopen);
   }, []);
 
   if (!visible) return null;
+  if (!asked && (!settledIn() || /^\/(drill|daily|sprint|login|tour)\b/.test(pathname))) return null;
 
   return (
     <div

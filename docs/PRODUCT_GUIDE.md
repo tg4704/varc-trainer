@@ -26,13 +26,29 @@ The top bar has the same parts on every page:
   For a guest the first item is "Log in or sign up". On a wide screen guests also see a Log in
   button next to it; on a phone the menu is the way in.
 
+## The home page
+
+**Logged out**, it says what Graspr is, gives you one question to answer on the spot and a "Try a
+one-minute round" button, then shows a skill or more from each section and how a skill works.
+
+**Logged in**, it's your own page: today's set, the skill you left off on, your weakest skill, a
+skill you haven't tried, what needs a Keep sharp check, a streak repair if you missed yesterday, and how
+far you are in each section. A card only shows when there's something in it, so a new account sees
+two things and a six-month one sees more.
+
+A new account gets a three-step tour of this page once. Going to another page ends it. Each section
+page and your home page have a "How this page works" button that runs a short tour of that page.
+
+During a round on a phone, the top bar and the bottom tabs go away. Exit is at the top left.
+
 ## You don't need an account to start
 
 Anyone can practise as a guest. Graspr keeps a random guest id in your browser, and everything you
 do is saved against it: answers, levels, points, streak days and badges.
 
-A guest gets 4 questions per skill (or one round of 10 for rapid-fire skills) and sees right or
-wrong, but not the answers or the working. Logging in is free and takes an email code or a Google
+A guest gets 4 questions per skill (or one round of 10 for rapid-fire skills). On
+the first skill they try they see every answer with its working. After that they see right or wrong
+only. Logging in is free and takes an email code or a Google
 account. When you log in, everything you did as a guest moves into your account, including your
 streak and points. The login page tells you what you'll keep.
 

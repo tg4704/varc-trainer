@@ -29,10 +29,9 @@ if (process.env.SENTRY_DSN) {
 
 const app = express();
 
-// Build/version marker so we can confirm exactly which backend code is live
-// (Railway "Redeploy" can rebuild a stale deployment instead of the latest
-// commit; this header makes the running version externally verifiable).
-const APP_VERSION = "streak-navguard-1";
+// Which commit is live. Railway's "Redeploy" can rebuild an older deployment,
+// and this header is how to tell from outside.
+const APP_VERSION = (process.env.RAILWAY_GIT_COMMIT_SHA || "dev").slice(0, 7);
 app.use((req, res, next) => {
   res.setHeader("X-App-Version", APP_VERSION);
   next();

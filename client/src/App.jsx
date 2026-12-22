@@ -101,7 +101,15 @@ function ScrollToTop() {
 
 // The admin keeps the old dark look (shadcn components on the dark tokens).
 // Its own bar replaces the old app's TopNav, whose links are gone.
+const ADMIN_FONTS =
+  "https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,400..600&family=Instrument+Sans:wght@400..700&family=IBM+Plex+Mono:wght@400;500;600&display=swap";
 function AdminShell() {
+  useEffect(() => {
+    if (document.querySelector("link[data-admin-fonts]")) return;
+    const l = Object.assign(document.createElement("link"), { rel: "stylesheet", href: ADMIN_FONTS });
+    l.dataset.adminFonts = "";
+    document.head.append(l);
+  }, []);
   return (
     <div className="min-h-screen bg-background text-foreground">
       <header className="border-b border-border">

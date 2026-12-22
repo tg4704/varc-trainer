@@ -45,6 +45,46 @@ test.describe("smoke", () => {
       await deleteUser(user);
     }
   });
+
+  // The first visit is kept quiet: no cookie question, no old news dropping in
+  // and no tour until there's a reason for them.
+  test("a first visit has nothing popping up over it", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("link", { name: "Try a one-minute round" })).toBeVisible();
+    await page.waitForTimeout(2500);
+    await expect(page.locator(".p-consent, .p-drop, .p-tour__card")).toHaveCount(0);
+  });
+
+  test("a guest's first round shows the working after a wrong answer", async ({ page }) => {
+    test.skip(!hasDb(), "needs DATABASE_URL");
+    await page.goto("/drill/qa-squares");
+    await page.locator(".p-rapid__in").fill("1");
+    await page.waitForTimeout(700);
+    await page.keyboard.press("Enter");
+    await expect(page.getByText("The answer is")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Next question" })).toBeVisible();
+  });
+
+  test("a new account gets its own home page and a tour that lets go", async ({ page }) => {
+    test.skip(!hasDb(), "needs DATABASE_URL");
+    const user = await createVerifiedUser({ skip: () => {} });
+    try {
+      await page.addInitScript((token) => localStorage.setItem("varc_token", token), user.token);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
+      await expect(page.locator(".p-tour__card")).toContainText("1 of 3");
+      // going to another page ends the tour, and it isn't started again
+      await page.evaluate(() => document.querySelector('a[href="/dilr"]').click());
+      await expect(page).toHaveURL(/\/dilr$/);
+      await expect(page.locator(".p-tour__card")).toHaveCount(0);
+      await page.goto("/");
+      await expect(page.getByRole("heading", { level: 1 })).toContainText("Hello");
+      await page.waitForTimeout(1500);
+      await expect(page.locator(".p-tour__card")).toHaveCount(0);
+    } finally {
+      await deleteUser(user);
+    }
+  });
 });
 
 test.afterAll(async () => {

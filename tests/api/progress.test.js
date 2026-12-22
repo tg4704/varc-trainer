@@ -54,6 +54,28 @@ test("leaderboard: three tabs anyone can read, usernames only", async () => {
   assert.equal(bad.body.tab, "week");
 });
 
+test("a thin week shows last week's board under it, and a full one doesn't", { skip }, async () => {
+  await query("INSERT INTO points_ledger (user_id, delta, reason, ref, created_at) VALUES ($1, 5000000, 'rep', 'test-last', NOW() - INTERVAL '7 days')", [user.id]);
+  try {
+    // the switch clears the cached boards
+    await api.patch("/api/me/settings", { token: user.token, body: { hideFromLeaderboards: false } });
+    const week = (await api.get("/api/leaderboard?tab=week", { token: user.token })).body;
+    if (week.total >= 5) assert.equal(week.lastWeek, null);
+    else {
+      assert.ok(week.lastWeek.length <= 10);
+      assert.deepEqual(week.lastWeek[0], { rank: 1, username: user.username, value: 5000000, me: true });
+      // and someone who has taken themselves off isn't on last week's either
+      await api.patch("/api/me/settings", { token: user.token, body: { hideFromLeaderboards: true } });
+      const hidden = (await api.get("/api/leaderboard?tab=week")).body;
+      assert.ok(!(hidden.lastWeek || []).some((r) => r.username === user.username));
+    }
+    assert.equal((await api.get("/api/leaderboard?tab=all")).body.lastWeek, null);
+  } finally {
+    await query("DELETE FROM points_ledger WHERE user_id = $1 AND ref = 'test-last'", [user.id]);
+    await api.patch("/api/me/settings", { token: user.token, body: { hideFromLeaderboards: false } });
+  }
+});
+
 test("settings need an account and a true or false", async () => {
   const guest = await api.patch("/api/me/settings", { body: { hideFromLeaderboards: true } });
   assert.equal(guest.status, 401);

@@ -2,17 +2,15 @@
 // spotlight on one element and a card that explains it, with Back, Next and
 // Skip. Steps are in tours.js.
 //
-// - The full tour starts by itself the first time a logged-in user lands in
-//   the app (remembered per user in localStorage).
-// - The "?" button at the bottom left replays the part for the current page.
-// - A run survives moving between pages (sessionStorage), so the tour can go
-//   from the home page to /qa and on, and pause for the practice round.
+// - A new account gets the three-step home tour once, the first time it's on
+//   the home page (remembered per user in localStorage).
+// - "How this page works" on a page plays that page's part (startTour).
+// - Going to another page ends it. A tour never pulls anyone back.
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth.jsx";
-import { useToday } from "../paper/PaperLayout.jsx";
 import { Button } from "../paper/ui.jsx";
-import { TOURS, tourForPath } from "./tours.js";
+import { TOURS } from "./tours.js";
 
 const RUN_KEY = "graspr_tour_run";
 const seenKey = (userId) => `graspr_tour_seen_${userId}`;
@@ -26,8 +24,10 @@ const store = {
   },
 };
 
-// Anyone can start a run: the "?" button, or the tutorial round picking the
-// tour back up.
+// Only new accounts are shown round without asking.
+const NEW_FOR = 3 * 24 * 60 * 60 * 1000;
+const isNewAccount = (user) => !user.createdAt || Date.now() - new Date(user.createdAt).getTime() < NEW_FOR;
+
 export function startTour(name, step = 0) {
   store.set(RUN_KEY, { name, step });
   window.dispatchEvent(new Event("graspr:tour"));
@@ -48,7 +48,6 @@ const findTarget = (sels = []) => {
 
 export default function Tour() {
   const { user } = useAuth();
-  const { openToday } = useToday();
   const navigate = useNavigate();
   const location = useLocation();
   const [run, setRun] = useState(() => store.get(RUN_KEY));
@@ -64,7 +63,7 @@ export default function Tour() {
     return () => window.removeEventListener("graspr:tour", on);
   }, []);
 
-  // the first time a logged-in user lands on the home page: the full tour, once
+  // the first time a new account lands on the home page
   useEffect(() => {
     if (!user?.id || run) return;
     // only from the home page: someone opening a link to a skill or their
@@ -72,8 +71,8 @@ export default function Tour() {
     if (location.pathname !== "/") return;
     if (store.get(seenKey(user.id), localStorage)) return;
     store.set(seenKey(user.id), true, localStorage);
-    startTour("full");
-  }, [user?.id, run, location.pathname]);
+    if (isNewAccount(user)) startTour("home");
+  }, [user, run, location.pathname]);
 
   const finish = useCallback(() => {
     store.set(RUN_KEY, null);
@@ -89,14 +88,13 @@ export default function Tour() {
     setRun(nextRun);
   }, [run, steps.length, finish]);
 
-  // move to the step's page, open the Today panel, then find the element
+  // find the step's element; a run ends when the person leaves the page
   useEffect(() => {
-    if (!step) return;
-    if (step.route && location.pathname !== step.route) {
-      navigate(step.route);
+    if (!step) {
+      if (run) finish(); // a tour that no longer has this step
       return;
     }
-    if (step.today) openToday();
+    if (step.route && location.pathname !== step.route) return finish();
     if (!step.target) {
       setBox(null);
       return;
@@ -115,7 +113,7 @@ export default function Tour() {
       else go(run.step + 1);
     };
     setBox(null);
-    timer = setTimeout(look, step.today ? 250 : 60);
+    timer = setTimeout(look, 60);
     return () => clearTimeout(timer);
   }, [step, location.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -150,7 +148,7 @@ export default function Tour() {
     if (step) cardRef.current?.focus({ preventScroll: true });
   }, [step, box]);
 
-  if (!step || (step.target && !box)) return <HelpButton />;
+  if (!step || (step.target && !box)) return null;
 
   const pad = 8;
   const hole = box && { top: box.top - pad, left: box.left - pad, width: box.width + pad * 2, height: box.height + pad * 2 };
@@ -158,9 +156,8 @@ export default function Tour() {
   const n = run.step + 1;
 
   function practice() {
-    store.set(RUN_KEY, null);
-    setRun(null);
-    navigate("/tour/practice", { state: { resume: { name: run.name, step: run.step + 1 } } });
+    finish();
+    navigate("/tour/practice");
   }
 
   return (
@@ -182,11 +179,11 @@ export default function Tour() {
         <p className="p-tour__p">{step.body}</p>
         <div className="p-tour__btns">
           {step.practice && <Button size="sm" onClick={practice}>Try a practice round</Button>}
-          {run.step > 0 && !step.first && <Button size="sm" variant="line" onClick={() => go(run.step - 1)}>Back</Button>}
+          {run.step > 0 && <Button size="sm" variant="line" onClick={() => go(run.step - 1)}>Back</Button>}
           <Button size="sm" variant={step.practice ? "line" : "hl"} onClick={() => go(run.step + 1)}>
-            {step.first ? "Show me round" : step.last || n === steps.length ? "Done" : "Next"}
+            {n === steps.length ? "Done" : "Next"}
           </Button>
-          {!step.last && n < steps.length && (
+          {n < steps.length && (
             <button className="p-tour__skip" type="button" onClick={finish}>Skip the tour</button>
           )}
         </div>
@@ -208,18 +205,8 @@ function cardPosition(hole) {
   const below = hole.top + hole.height + 14;
   if (below + H < vh) return { top: below, left, width: W };
   if (hole.top - 14 - H > 0) return { bottom: vh - hole.top + 14, left, width: W };
+  const right = hole.left + hole.width + 14;
+  if (right + W < vw) return { top: Math.max(76, Math.min(hole.top, vh - H - 12)), left: right, width: W };
   if (hole.left - 14 - W > 0) return { top: Math.max(12, Math.min(hole.top, vh - H - 12)), left: hole.left - 14 - W, width: W };
   return { bottom: 12, left: (vw - W) / 2, width: W };
-}
-
-// The "?" at the bottom left: plays this page's part of the tour.
-function HelpButton() {
-  const location = useLocation();
-  const name = tourForPath(location.pathname);
-  if (!name) return null;
-  return (
-    <button className="p-help" type="button" aria-label="How this page works" title="How this page works" onClick={() => startTour(name)}>
-      ?
-    </button>
-  );
 }

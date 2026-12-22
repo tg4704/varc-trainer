@@ -2276,3 +2276,42 @@ the discussion under each daily" (no "later").
    footer are underlined links. Same on the login page.
 
 - [ ] Pass
+
+## Test 157: a first visit
+
+1. Open the site in a private window. No cookie box, notice, red dot or tour.
+2. Press "Try a one-minute round" and get one wrong: the answer and working show.
+3. Finish. The result comes first, then your answers. The cookie question can show from here on.
+4. Try a skill from another section and get one wrong: right or wrong only, with a login line.
+
+- [ ] Pass
+
+## Test 158: a new account
+
+1. Log in with a new email. Home says hello, with today's set and "Start here".
+2. A tour of 3 steps starts. Open QA from step 1: the tour ends and doesn't come back.
+3. On QA, "How this page works" runs that page's own tour.
+
+- [ ] Pass
+
+## Test 159: home after a while
+
+1. With an account that has practised: "Pick up where you left off", and "Needs work" once a skill
+   is under 7 in 10. Section tiles show how many skills you've started.
+
+- [ ] Pass
+
+## Test 160: a round on a phone
+
+1. Start any skill at phone width: no top bar or bottom tabs, and Exit stays at the top as you
+   scroll. They come back on the result page.
+2. Open Progress: the page doesn't slide sideways.
+
+- [ ] Pass
+
+## Test 161: a thin week on the leaderboard
+
+1. With fewer than 5 people on this week's board, last week's top 10 is under it. All time and
+   Streaks don't have it.
+
+- [ ] Pass

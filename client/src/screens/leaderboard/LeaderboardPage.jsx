@@ -68,25 +68,37 @@ export default function LeaderboardPage() {
         {error && <p className="p-pg__err" role="alert">The leaderboard didn't load. Check your connection and reload the page.</p>}
         {!data && !error && <p className="p-pg__loading" aria-busy="true">Loading…</p>}
         {data && (data.rows.length ? (
-          <ol className="p-board__list">
-            {data.rows.map((r) => (
-              <li key={`${r.rank}-${r.username}`} className={cx("p-board__row", r.me && "is-me", r.rank <= 3 && `is-top is-top${r.rank}`)}>
-                <span className="p-board__rank">{r.rank}</span>
-                <span className="p-board__name">{r.username}{r.me && <span className="p-board__you">you</span>}</span>
-                <span className="p-board__val">{r.value} <span>{r.value === 1 ? t.unit.slice(0, -1) : t.unit}</span></span>
-              </li>
-            ))}
-          </ol>
+          <Rows rows={data.rows} unit={t.unit} />
         ) : (
           <p className="p-pg__empty">
-            {tab === "streak" ? "Nobody has a streak running right now. Finish today's Daily Three to start one." : "Nobody has earned a point yet this week. Answer a question and you're on it."}
+            {tab === "streak" ? "Nobody has a streak running right now. Finish today's Daily Three to start one." : "The week has just started and nobody's on it yet. One right answer puts you first."}
           </p>
         ))}
+        {data?.lastWeek && (
+          <section className="p-board__last" aria-labelledby="last-h">
+            <h2 className="p-pg__h2" id="last-h">Last week</h2>
+            <Rows rows={data.lastWeek} unit={t.unit} />
+          </section>
+        )}
         {data && data.total > data.rows.length && (
           <p className="p-board__more">Showing the top {data.rows.length} of {data.total}.</p>
         )}
       </div>
     </div>
+  );
+}
+
+function Rows({ rows, unit }) {
+  return (
+    <ol className="p-board__list">
+      {rows.map((r) => (
+        <li key={`${r.rank}-${r.username}`} className={cx("p-board__row", r.me && "is-me", r.rank <= 3 && `is-top is-top${r.rank}`)}>
+          <span className="p-board__rank">{r.rank}</span>
+          <span className="p-board__name">{r.username}{r.me && <span className="p-board__you">you</span>}</span>
+          <span className="p-board__val">{r.value} <span>{r.value === 1 ? unit.slice(0, -1) : unit}</span></span>
+        </li>
+      ))}
+    </ol>
   );
 }
 

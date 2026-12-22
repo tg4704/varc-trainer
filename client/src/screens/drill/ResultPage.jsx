@@ -4,7 +4,8 @@
 // strip, then "5 more".
 //
 // The round comes from sessionStorage (saved by DrillPage), the progress
-// from the server. Guests see right or wrong only (D5). After the login
+// from the server. A guest sees the answers on the first skill they try and
+// right or wrong only after that (D5). After the login
 // wall the guest's reps belong to the account, so the answers and the
 // working are fetched then (GET /api/drill/reveal).
 import PointsIntro from "../points/PointsIntro.jsx";
@@ -21,6 +22,7 @@ import { Working } from "./DrillPage.jsx";
 import { Figure } from "./figures.jsx";
 import { answerAsText } from "./sets.jsx";
 import { ComebackCard, ReportProblem } from "../feedback/Feedback.jsx";
+import { roundsDone } from "../visit.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
 
@@ -149,7 +151,7 @@ function Result({ skillId }) {
                   <p className="p-ans__meta">
                     <span>You: <b>{theirAnswer(a)}</b></span>
                     {!a.correct &&
-                      (guest ? (
+                      (guest && a.answerText == null ? (
                         <Link className="p-ans__lock" to={`/login?why=answers&then=${encodeURIComponent(here)}`}>
                           <Icon name="lock" />Log in to see the answer
                         </Link>
@@ -159,7 +161,7 @@ function Result({ skillId }) {
                         </span>
                       ))}
                   </p>
-                  {!a.correct && !guest && a.explanation && (
+                  {!a.correct && a.explanation && (
                     <details className="p-ans__work">
                       <summary>The working</summary>
                       {a.prompt.figure && <Figure fig={a.prompt.figure} rough={false} />}
@@ -177,6 +179,7 @@ function Result({ skillId }) {
             })}
           </ol>
 
+          <div className="p-res__sum">
           {stats && <Progress levelled={levelled} stats={stats} rule={data.rule} levelUp={round.levelUp} kept={round.kept} sharp={round.sharp} />}
 
           <div className="p-rtb">
@@ -189,16 +192,28 @@ function Result({ skillId }) {
             )}
             {stamp && <div className="p-rtb__stamp">{stamp}</div>}
           </div>
-          <PointsIntro earned={pts} guest={guest} />
+          {/* one new thing at a time: points wait for the second round */}
+          {roundsDone() > 1 && <PointsIntro earned={pts} guest={guest} />}
 
+          {outOfReps && (
+            <p className="p-res__free">
+              That's the free round for {name}. Log in and {round.levelUp ? `level ${round.levelUp.to} is yours to try` : "you can play it as often as you like"}.
+              It's free, and this round comes with you.
+            </p>
+          )}
           <div className="p-res__act">
             {outOfReps ? (
-              <Button to={`/login?why=limit&then=${encodeURIComponent(here)}`}>Log in to keep practising</Button>
+              <Button to={`/${section}`}>Try another skill</Button>
             ) : (
               <Button to={`/drill/${skillId}${round?.practiceLevel ? `?level=${round.practiceLevel}` : ""}`}>{more ? `${more} more` : "Play again"}</Button>
             )}
-            <Button variant="line" to={`/${section}`}>Try another skill</Button>
+            {outOfReps ? (
+              <Button variant="line" to={`/login?why=limit&then=${encodeURIComponent(here)}`}>Log in to carry on with this one</Button>
+            ) : (
+              <Button variant="line" to={`/${section}`}>Try another skill</Button>
+            )}
             {data?.technique && <Button variant="line" to={`/practice/${skillId}`}>How to do it</Button>}
+          </div>
           </div>
         </div>
 

@@ -1,13 +1,11 @@
 // /tour/practice: the practice round in the walkthrough (R0, MVP_PLAN.md §13
 // item 2). Five QA questions that need a moment's thought, played like a
 // drill, checked here in the browser and never saved: no reps, no points, no
-// streak. At the end it hands back to the tour.
+// streak. It's reached from "How this page works" on the QA page.
 import { useEffect, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
 import PageMeta from "../components/PageMeta.jsx";
-import { Button, ParRing, cx } from "../paper/ui.jsx";
+import { BackButton, Button, ParRing, cx } from "../paper/ui.jsx";
 import { Mcq, Tita } from "../screens/drill/DrillPage.jsx";
-import { startTour } from "./Tour.jsx";
 
 const PAR = 45;
 
@@ -50,9 +48,6 @@ const QUESTIONS = [
 
 
 export default function TutorialRound() {
-  const navigate = useNavigate();
-  const location = useLocation();
-  const resume = location.state?.resume || { name: "full", step: 0 };
   const [idx, setIdx] = useState(0);
   const [picked, setPicked] = useState(null);
   const [typed, setTyped] = useState("");
@@ -93,10 +88,6 @@ export default function TutorialRound() {
     setRes(null);
   }
 
-  function backToTour() {
-    startTour(resume.name, resume.step);
-  }
-
   if (done) {
     return (
       <div className="p-drill p-drill--solo p-tutor">
@@ -109,8 +100,8 @@ export default function TutorialRound() {
             doing well opens the next level of the skill. This one was only practice, so nothing was saved.
           </p>
           <p style={{ marginTop: 20 }}>
-            <Button onClick={backToTour}>Carry on with the tour</Button>{" "}
-            <Button variant="line" onClick={() => navigate("/qa")}>Stop here</Button>
+            <Button to="/practice/qa-squares">Start a real one</Button>{" "}
+            <Button variant="line" to="/qa">Back to the QA skills</Button>
           </p>
         </div>
       </div>
@@ -122,6 +113,7 @@ export default function TutorialRound() {
     <>
       <PageMeta title="Practice round · Graspr" />
       <div className="p-drillbar">
+        <BackButton to="/qa" icon="x">Exit</BackButton>
         <span className="p-drillbar__name">Practice round</span>
         <span className="p-drillbar__lv">Doesn't count</span>
         <span className="p-drillbar__n">
