@@ -38,12 +38,23 @@ function usePaperRoot() {
   }, []);
 }
 
-const TodayContext = createContext({ openToday: () => {} });
+const TodayContext = createContext({ openToday: () => {}, setRunning: () => {} });
 // Anything on a page can open the Today panel ("Open today's set").
 export const useToday = () => useContext(TodayContext);
 
+// A page that only sometimes has questions on it (a Sprint or a mixed set,
+// which become their own results) says when it does, for the focus below.
+export function useFocusMode() {
+  const { setRunning } = useContext(TodayContext);
+  useEffect(() => {
+    setRunning(true);
+    return () => setRunning(false);
+  }, [setRunning]);
+}
+
 export default function PaperLayout() {
   usePaperRoot();
+  const [running, setRunning] = useState(false);
   const [open, setOpen] = useState(false);
   const openToday = useCallback(() => {
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -52,9 +63,9 @@ export default function PaperLayout() {
   // While a question is up, phones drop both bars so it gets the whole
   // screen (.is-focus in paper.css). The page's own bar has Exit on it.
   const { pathname } = useLocation();
-  const focus = /^\/(drill\/[^/]+|daily\/[1-3]|tour\/practice)\/?$/.test(pathname);
+  const focus = running || /^\/(drill\/[^/]+|daily\/[1-3]|tour\/practice)\/?$/.test(pathname);
   return (
-    <TodayContext.Provider value={{ openToday }}>
+    <TodayContext.Provider value={{ openToday, setRunning }}>
       <Sprite />
       <div className={cx("p-shell", focus && "is-focus")}>
         <TopBar open={open} setOpen={setOpen} />
@@ -256,7 +267,12 @@ const MENU = [
   { to: "/mocks", label: "Mock Doctor", note: "Log a mock and see where the marks went" },
 ];
 
+// only for people who've mastered enough to use them
+const MIXED = { to: "/mixed", label: "Mixed sets", note: "Ten questions from your mastered skills, one clock" };
+
 function MeMenu({ viewer, points }) {
+  const { summary } = useHabit();
+  const items = summary?.keepSharp?.atTop >= 3 ? [MENU[0], MIXED, ...MENU.slice(1)] : MENU;
   const [open, setOpen] = useState(false);
   const { unread } = useUpdates();
   const { user, logout } = useAuth();
@@ -330,7 +346,7 @@ function MeMenu({ viewer, points }) {
             </Link>
           )}
           <ul className="p-menu__list">
-            {MENU.map((m) => (
+            {items.map((m) => (
               <li key={m.to}>
                 <Link to={m.to} aria-current={location.pathname === m.to ? "page" : undefined}>
                   <span className="p-menu__l">{m.label}</span>
@@ -439,7 +455,11 @@ export function nextCatDate(now = new Date()) {
 const UNITS = ["weeks", "days", "months"];
 function Countdown() {
   const [idx, setIdx] = useState(0);
-  const cat = nextCatDate();
+  // the exam they said they're taking, if it's a later one
+  const { summary } = useHabit();
+  const next = nextCatDate();
+  const aim = summary?.goals?.catYear || 0;
+  const cat = aim > next.getUTCFullYear() ? lastSundayOfNovember(aim) : next;
   const year = cat.getUTCFullYear();
   const longDate = cat.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
   const days = Math.max(0, Math.ceil((cat.getTime() - Date.now()) / 864e5));

@@ -7,6 +7,7 @@ import { Art, Button, Icon, cx } from "../../paper/ui.jsx";
 import { startTour } from "../../tour/Tour.jsx";
 import { useSkills, useViewer } from "../data.js";
 import { TitleBlock, PuzzleCard, CatalogueCard, Note, startPath } from "./cards.jsx";
+import { PartsList } from "./PartsList.jsx";
 
 const ROOMS = {
   qa: {
@@ -16,7 +17,9 @@ const ROOMS = {
     dim: "22 questions, 40 minutes",
     p: "Mental Gym skills build speed with numbers and come in rounds of ten. Shortcuts teach one trick each, and you practise it on real past CAT questions.",
     art: "watch",
-    filters: ["Mental Gym", "Shortcuts"],
+    // 29 skills is too many to scan, so QA shows the next few as cards and
+    // the rest as a list (R5, 23 Dec)
+    path: true,
     sheet: { to: "/qa/formulas", label: "The formula sheet" },
     meta: "QA skills on Graspr: mental maths drills and the shortcuts past CAT papers reward.",
   },
@@ -73,7 +76,9 @@ export default function Room({ section }) {
     : section === "dilr" ? <PuzzleCard key={s.id} s={s} n={i + 1} of={skills.length} here={s.id === here} />
     : <CatalogueCard key={s.id} s={s} />;
   const list = section === "dilr" ? skills : shown;
-  const openCards = list.filter(open);
+  // QA: a guest's three open skills, or the next few for someone logged in
+  const byId = new Map(skills.map((s) => [s.id, s]));
+  const openCards = !r.path || guest ? list.filter(open) : (data?.path || []).map((id) => byId.get(id)).filter(Boolean);
   const lockedCards = list.filter((s) => !open(s));
   return (
     <section className={cx("p-room", `p-room--${section}`, r.paper)} aria-labelledby={headingId}>
@@ -85,7 +90,10 @@ export default function Room({ section }) {
             {r.dim && <div className="p-dim"><span>{r.dim}</span></div>}
             <p className={cx("p-rt-sub", `p-rt-sub--${section}`)}>{r.sub}</p>
             <p className="p-room__p">{r.p}</p>
-            <Button size="sm" variant="line" className="p-room__help" onClick={() => startTour(section)}>How this page works</Button>
+            <p className="p-room__btns">
+              <Button size="sm" variant="line" onClick={() => startTour(section)}>How this page works</Button>
+              {r.sheet && <Button size="sm" variant="line" to={r.sheet.to}>{r.sheet.label}</Button>}
+            </p>
           </div>
           <Art name={r.art} className={cx("p-room__art", `p-room__art--${section}`)} />
           <div>{data && <Note {...note} />}</div>
@@ -98,7 +106,6 @@ export default function Room({ section }) {
                 {f === "all" ? "All" : f}
               </button>
             ))}
-            {r.sheet && <Button size="sm" variant="line" className="p-room__sheet" to={r.sheet.to}>{r.sheet.label}</Button>}
           </div>
         )}
 
@@ -109,15 +116,27 @@ export default function Room({ section }) {
           </p>
         )}
 
-        <div className="p-grid" aria-busy={!data}>
-          {openCards.map((s) => card(s, skills.indexOf(s)))}
-        </div>
+        {r.path && data && (
+          <h2 className="p-room__h2">{guest ? "Open to everyone" : openCards.length ? (data.resume?.[section] ? "Up next" : "Start with these") : "Every skill here is started"}</h2>
+        )}
+        {openCards.length > 0 || !data || !r.path ? (
+          <div className={cx("p-grid", r.path && "p-grid--path")} aria-busy={!data}>
+            {openCards.map((s) => card(s, skills.indexOf(s)))}
+          </div>
+        ) : (
+          <p className="p-room__p">Practise anything from the list below to keep it quick.</p>
+        )}
+        {r.path && data && !guest && <PartsList skills={skills} />}
 
         {lockedCards.length > 0 && (
           <div className="p-locked">
-            <div className="p-grid p-locked__cards" aria-hidden="true" inert="">
-              {lockedCards.slice(0, 6).map((s) => card(s, skills.indexOf(s)))}
-            </div>
+            {r.path ? (
+              <div className="p-locked__cards" aria-hidden="true" inert=""><PartsList skills={lockedCards} /></div>
+            ) : (
+              <div className="p-grid p-locked__cards" aria-hidden="true" inert="">
+                {lockedCards.slice(0, 6).map((s) => card(s, skills.indexOf(s)))}
+              </div>
+            )}
             <div className="p-locked__note" role="region" aria-label="More skills">
               <Icon name="lock" />
               <p className="p-locked__h">{lockedCards.length} more {r.title} skills</p>

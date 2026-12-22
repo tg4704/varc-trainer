@@ -104,6 +104,29 @@ export function getProgress() {
 export function getLeaderboard(tab) {
   return request(`/api/leaderboard?tab=${encodeURIComponent(tab)}`);
 }
+// Your CAT year and weakest section (guests can save these too)
+export function saveGoals(patch) {
+  return request("/api/me/goals", { method: "PATCH", body: JSON.stringify(patch) });
+}
+export function getWeek() {
+  return request("/api/me/week");
+}
+// ── Mixed sets ──
+export function getMixed() {
+  return request("/api/mixed");
+}
+export function mixedStart(step) {
+  return request("/api/mixed/start", { method: "POST", body: JSON.stringify(step ? { step } : {}) });
+}
+export function getMixedSet(id) {
+  return request(`/api/mixed/${id}`);
+}
+export function mixedAnswer(id, i, response) {
+  return request(`/api/mixed/${id}/answer`, { method: "POST", body: JSON.stringify({ i, response }) });
+}
+export function mixedSubmit(id) {
+  return request(`/api/mixed/${id}/submit`, { method: "POST" });
+}
 export function setLeaderboardHidden(hide) {
   return request("/api/me/settings", { method: "PATCH", body: JSON.stringify({ hideFromLeaderboards: hide }) });
 }

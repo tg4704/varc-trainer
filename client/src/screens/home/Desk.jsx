@@ -14,6 +14,8 @@ import { startTour } from "../../tour/Tour.jsx";
 import { PAPER, sprintPhase, useHabit } from "../habit.js";
 import { SECTION_LABEL, useSkills } from "../data.js";
 import { Note, goPath, startPath } from "../rooms/cards.jsx";
+import { FIRST_SKILL } from "../goals/Goals.jsx";
+import { WeekCard, weekSeen } from "../week/WeekPage.jsx";
 import { nextNew, weakest } from "./pick.js";
 
 const ABOUT = {
@@ -34,10 +36,14 @@ export default function Desk({ viewer }) {
   const lastSkill = last && byId.get(last.skillId);
   const isNew = !!data && !last;
   const weak = weakest(skills, last?.skillId);
-  const fresh = !isNew && !weak ? nextNew(skills, last?.skillId) : null;
+  // the section they said needs the most work, if they told us
+  const aim = summary?.goals?.weakSection;
+  const fresh = !isNew && !weak ? nextNew(skills, last?.skillId, aim) : null;
   const repair = summary?.streak?.repair;
   const phase = sprintPhase(sprint);
-  const first = byId.get("qa-squares");
+  const first = byId.get(FIRST_SKILL[aim]?.id || "qa-squares");
+  const mixed = (summary?.keepSharp?.atTop || 0) >= 3;
+  const week = summary?.week?.ready && !weekSeen(summary.week.start);
 
   return (
     <div className="p-desk">
@@ -67,9 +73,10 @@ export default function Desk({ viewer }) {
             <Note kicker="Pick up where you left off" title={last.name} line={last.line} to={goPath(lastSkill)} />
           )}
           {isNew && first && (
-            <Note kicker="Start here" title={first.name} line="Ten quick questions, about a minute. You read the method first, and every answer comes with the working." to={startPath(first)} cta="Start" />
+            <Note kicker="Start here" title={first.name} line={first.section === "qa" ? "Ten quick questions, about a minute. You read the method first, and every answer comes with the working." : `${first.desc} You read the method first, and every answer comes with the working.`} to={startPath(first)} cta="Start" />
           )}
-          {weak && (
+          {week && <WeekCard />}
+          {weak && !week && (
             <div className="p-desk__card">
               <h2 className="p-desk__k">Needs work</h2>
               <p className="p-desk__name">{weak.name}</p>
@@ -78,7 +85,7 @@ export default function Desk({ viewer }) {
               <Button size="sm" variant="line" to={goPath(weak)}>Work on it</Button>
             </div>
           )}
-          {fresh && (
+          {fresh && !week && (
             <div className="p-desk__card">
               <h2 className="p-desk__k">You haven't tried this one</h2>
               <p className="p-desk__name">{fresh.name}</p>
@@ -111,6 +118,16 @@ export default function Desk({ viewer }) {
           );
         })}
       </section>
+
+      {mixed && (
+        <section className="p-desk__mix" aria-labelledby="desk-mix">
+          <div>
+            <h2 className="p-desk__name" id="desk-mix">Mixed sets</h2>
+            <p>Ten questions from the {summary.keepSharp.atTop} skills you've mastered, shuffled, against one clock. Each step you clear gives you less time.</p>
+          </div>
+          <Button size="sm" variant="ink" to="/mixed">Try one</Button>
+        </section>
+      )}
 
       <footer className="p-desk__foot">
         <Button size="sm" variant="line" onClick={() => startTour("home")}>How this page works</Button>

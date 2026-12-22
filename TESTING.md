@@ -2315,3 +2315,49 @@ the discussion under each daily" (no "later").
    Streaks don't have it.
 
 - [ ] Pass
+
+## Test 162: the two questions
+
+1. As a guest, finish a round of Squares and roots. "Two quick questions" is on the result page.
+2. Pick a year and DILR. It says saved and offers Translate the clue.
+3. Log in: the Profile page has the same answers under "Your CAT". Pick 2028: the countdown changes.
+4. On another browser, press "Not now": the card doesn't come back.
+
+- [ ] Pass
+
+## Test 163: the QA page
+
+1. New account: "Start with these" has up to 3 cards, then "All skills" has 29 rows in two groups.
+2. Logged out: 3 cards, and the list is blurred behind the login note.
+
+- [ ] Pass
+
+## Test 164: your week
+
+1. With practice last week, home has a "Your week" card. Open it: numbers, one thing to work on.
+2. Go home: the card is gone. Progress still has "Your last week".
+
+- [ ] Pass
+
+## Test 165: a mixed set
+
+1. With 3 skills mastered, open Mixed sets from home. Start step 1. Leave and come back: the clock
+   kept going and your answers are there.
+2. Hand in with 8 right: "Step 1 cleared", +15, and step 2 is open. Doing step 1 again pays nothing.
+
+- [ ] Pass
+
+## Test 166: charts and tables on a phone
+
+1. DI quick calc at phone width: every bar and label is on the screen. If a chart can't fit, its right
+   edge fades and it slides sideways.
+2. Grid deduction: the whole table is on the screen at 375px.
+
+- [ ] Pass
+
+## Test 167: the smallest phone
+
+1. At 320px wide, no page slides sideways and the VARC tab is whole.
+2. During a question there are no "Press Y or N" hints. Turned sideways, no Feedback tab over it.
+
+- [ ] Pass

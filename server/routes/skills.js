@@ -7,6 +7,7 @@ const { identify, ownerWhere } = require("../lib/owner");
 const { SKILLS, SECTIONS, getSkill, generatorFor, isRapid, drillSize, guestLimit, guestOpen } = require("../skills/registry");
 const { statsFor, statsForOne, resumeNotes } = require("../skills/progress");
 const { SEEDED_SKILLS } = require("../skills/bank");
+const { nextUp } = require("../skills/path");
 const { techniqueFor, hasTechnique } = require("../skills/techniques");
 const { trickCard, hasTrickCard, formulasPage } = require("../skills/tricks");
 const { setSelectCard, hasSetSelectCard } = require("../skills/dilr/sets/card");
@@ -57,7 +58,14 @@ router.get("/", identify, async (req, res, next) => {
     const section = SECTIONS.some((s) => s.key === req.query.section) ? req.query.section : null;
     const list = section ? SKILLS.filter((s) => s.section === section) : SKILLS;
     const [stats, resume] = await Promise.all([statsFor(req.owner, list), resumeNotes(req.owner)]);
+    // what to do next in a section with a long list (QA), leaving out the
+    // skill its "where you left off" note already points at
+    const guest = req.owner?.kind !== "user";
+    const path = section
+      ? nextUp(section, list, stats, { except: resume[section]?.skillId, open: (s) => !guest || guestOpen(s) })
+      : [];
     res.json({
+      path,
       viewer: req.owner?.kind || "guest",
       sections: SECTIONS,
       skills: list.map((s) => ({ ...publicSkill(s), stats: stats.get(s.id) })),

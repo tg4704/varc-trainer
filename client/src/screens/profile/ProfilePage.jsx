@@ -9,6 +9,7 @@ import { Button, cx } from "../../paper/ui.jsx";
 import { useAuth } from "../../auth.jsx";
 import * as api from "../../api.js";
 import { useHabit } from "../habit.js";
+import { GoalsSection } from "../goals/Goals.jsx";
 import { BadgeArt } from "../progress/Badges.jsx";
 
 const USERNAME_RE = /^[a-z0-9_]{3,30}$/i;
@@ -23,6 +24,7 @@ export default function ProfilePage() {
       <PageMeta title="Profile · Graspr" />
       <h1 className="sr-only">Profile</h1>
       <Card />
+      <GoalsSection />
       <Visibility />
       <YourData />
     </div>

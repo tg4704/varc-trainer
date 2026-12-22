@@ -13,6 +13,7 @@ import { track } from "../../analytics.js";
 import { SECTION_LABEL, fmtTime, useViewer } from "../data.js";
 import { Mcq, QHead, RoughPad, Tita, Working, YesNo } from "../drill/DrillPage.jsx";
 import { Multi, Buckets, Tap, Sequence, Pick, answerAsText } from "../drill/sets.jsx";
+import { useFocusMode } from "../../paper/PaperLayout.jsx";
 import { PAPER, habit, refreshSprint } from "../habit.js";
 
 const SECTIONS = ["qa", "dilr", "varc"];
@@ -273,6 +274,10 @@ export function SprintRoom() {
     return (
       <Runner
         paper={view.paper}
+        title="Weekly Sprint"
+        leaveTo="/sprint"
+        save={(i, response) => api.sprintAnswer(id, i, response)}
+        submit={() => api.sprintSubmit(id)}
         onDone={(r) => {
           refreshSprint();
           habit.markFresh("sprint");
@@ -326,9 +331,11 @@ function Handed({ view }) {
 }
 
 // ── The paper ────────────────────────────────────────────────────
-function Runner({ paper, onDone }) {
+// Also runs mixed sets (screens/mixed). `save` and `submit` talk to the
+// server; `penalty` says whether a wrong pick costs a mark.
+export function Runner({ paper, title, leaveTo, save: saveAnswer, submit, penalty = true, onDone }) {
+  useFocusMode();
   const { items } = paper;
-  const sid = paper.sprint.id;
   const offset = useMemo(() => new Date(paper.now).getTime() - Date.now(), [paper.now]);
   const [saved, setSaved] = useState(() => ({ ...paper.answers }));
   const [drafts, setDrafts] = useState(() => {
@@ -363,7 +370,7 @@ function Runner({ paper, onDone }) {
     setHanding(true);
     let n = answered;
     try {
-      const r = await api.sprintSubmit(sid);
+      const r = await submit();
       n = r.answered ?? n;
     } catch { /* the server hands it in at the deadline anyway */ }
     onDone({ answered: n, time });
@@ -403,7 +410,7 @@ function Runner({ paper, onDone }) {
     setBusy(i);
     setErr(null);
     try {
-      const r = await api.sprintAnswer(sid, i, response);
+      const r = await saveAnswer(i, response);
       setSaved((s) => ({ ...s, [i]: r.saved }));
       if (i < items.length - 1) go(i + 1);
     } catch (e) {
@@ -419,7 +426,7 @@ function Runner({ paper, onDone }) {
     setBusy(i);
     setErr(null);
     try {
-      await api.sprintAnswer(sid, i, null);
+      await saveAnswer(i, null);
       setSaved((s) => {
         const t = { ...s };
         delete t[i];
@@ -469,11 +476,11 @@ function Runner({ paper, onDone }) {
 
   return (
     <section className={cx(PAPER[q.section], "p-spr-run")} aria-labelledby="spr-name" style={{ minHeight: "calc(100vh - 68px)" }}>
-      <PageMeta title="Weekly Sprint · Graspr" />
+      <PageMeta title={`${title} · Graspr`} />
       <div className="p-drillbar">
-        <BackButton to="/sprint" icon="x">Leave</BackButton>
+        <BackButton to={leaveTo} icon="x">Leave</BackButton>
         <span className="p-drillbar__name" id="spr-name">
-          <span className="p-hide-sm">Weekly Sprint: question </span>{cur + 1} of {items.length}
+          <span className="p-hide-sm">{title}: question </span>{cur + 1} of {items.length}
         </span>
         <span className={cx("p-spr-run__clock", low && "is-low")} role="timer" aria-live={low ? "polite" : "off"} aria-label={`${fmtClock(left)} left`}>
           <Icon name="clock" />{fmtClock(left)}
@@ -526,7 +533,7 @@ function Runner({ paper, onDone }) {
                       <Button disabled={drafts[i] === undefined || phase !== "answering"} onClick={() => save(i, { index: drafts[i] })}>
                         {phase === "checking" ? "Saving…" : label}
                       </Button>
-                      <span className="p-qhint">A wrong pick here costs a mark. Leave it if you're guessing.</span>
+                      <span className="p-qhint">{penalty ? "A wrong pick here costs a mark. Leave it if you're guessing." : "A wrong pick costs nothing, so don't leave it blank."}</span>
                     </div>
                   </>
                 )}
@@ -660,14 +667,14 @@ function markLabel(m) {
   return { t: m.marks < 0 ? "−1" : "0", c: "is-no" };
 }
 
-function QuestionRow({ it, mine, user }) {
-  const m = markLabel(mine);
+export function QuestionRow({ it, mine, user, label = markLabel }) {
+  const m = label(mine);
   const head = (
     <>
       <span className="p-spr__qn">{it.i + 1}</span>
       <span className={cx("p-spr-run__sec", `is-${it.section}`)}>{SECTION_LABEL[it.section]}</span>
       <span className="p-spr__qname">{it.name}</span>
-      {it.pctRight !== null && <span className="p-spr__qpct">{it.pctRight}% got it</span>}
+      {it.pctRight != null && <span className="p-spr__qpct">{it.pctRight}% got it</span>}
       {m && <span className={cx("p-spr__qm", m.c)}>{m.t}</span>}
     </>
   );

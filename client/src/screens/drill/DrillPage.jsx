@@ -334,7 +334,7 @@ function Round({ info, section, guest }) {
                     <Button disabled={picked === null || phase !== "answering"} onClick={() => submit({ index: picked })}>
                       {phase === "checking" ? "Checking…" : "Check"}
                     </Button>
-                    <span className="p-qhint">Press 1 to {q.prompt.options.length} to pick and Enter to check.</span>
+                    <span className="p-qhint p-qhint--keys">Press {q.prompt.options.length === 2 ? "1 or 2" : `1 to ${q.prompt.options.length}`} to pick and Enter to check.</span>
                   </div>
                 )
               ) : (
@@ -528,7 +528,7 @@ export function YesNo({ q, said, res, phase, onSay }) {
           );
         })}
       </div>
-      {!checked && <p className="p-qhint" style={{ marginTop: 18 }}>Press Y or N.</p>}
+      {!checked && <p className="p-qhint p-qhint--keys" style={{ marginTop: 18 }}>Press Y or N.</p>}
     </div>
   );
 }

@@ -91,7 +91,7 @@ export function Multi({ q, res, phase, guest, onSubmit, hint, initial, label }) 
           </fieldset>
         );
       })}
-      {!checked && <Actions ready={ready} phase={phase} label={label} onCheck={() => onSubmit({ indices: picks })} hint={hint || (qs.length > 2 ? "Answer every part, then check." : "Answer both, then check.")} />}
+      {!checked && <Actions ready={ready} phase={phase} label={label} onCheck={() => onSubmit({ indices: picks })} hint={hint || (qs.length > 2 ? "Answer every part, then check." : qs.length === 2 ? "Answer both, then check." : "Pick one, then check.")} />}
     </>
   );
 }

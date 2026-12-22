@@ -85,6 +85,42 @@ test.describe("smoke", () => {
       await deleteUser(user);
     }
   });
+
+  // One wide thing in the top bar makes every page slide sideways, so this
+  // looks at the narrowest phone still in use.
+  test("no page is wider than a small phone", async ({ page }) => {
+    test.skip(!hasDb(), "needs DATABASE_URL");
+    const user = await createVerifiedUser({ skip: () => {} });
+    try {
+      await page.setViewportSize({ width: 320, height: 640 });
+      for (const token of [null, user.token]) {
+        await page.goto("/privacy");
+        await page.evaluate((t) => (t ? localStorage.setItem("varc_token", t) : localStorage.removeItem("varc_token")), token);
+        for (const path of ["/", "/qa", "/dilr", "/varc", "/progress", "/leaderboard"]) {
+          await page.goto(path);
+          await page.waitForTimeout(700);
+          const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+          expect(over, `${path} ${token ? "logged in" : "guest"}`).toBeLessThanOrEqual(0);
+        }
+      }
+    } finally {
+      await deleteUser(user);
+    }
+  });
+
+  test("QA suggests a few skills, then lists the rest", async ({ page }) => {
+    test.skip(!hasDb(), "needs DATABASE_URL");
+    const user = await createVerifiedUser({ skip: () => {} });
+    try {
+      await page.addInitScript((token) => localStorage.setItem("varc_token", token), user.token);
+      await page.goto("/qa");
+      await expect(page.getByRole("heading", { name: "All skills" })).toBeVisible();
+      expect(await page.locator(".p-grid .p-tb").count()).toBeLessThanOrEqual(3);
+      await expect(page.locator(".p-parts li")).toHaveCount(29);
+    } finally {
+      await deleteUser(user);
+    }
+  });
 });
 
 test.afterAll(async () => {

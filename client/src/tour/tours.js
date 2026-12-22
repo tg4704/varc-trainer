@@ -47,7 +47,7 @@ const QA = [
     route: "/qa",
     target: [`${CARDS} .p-tb .p-tb__row`],
     title: "Par, level and last 10",
-    body: "Par is the time to aim for on one question. Levels get harder, and a good run opens the next one. Last 10 shows your latest answers, filled for right and crossed for wrong.",
+    body: "Par is the time to aim for on one question. Levels get harder, and a good run opens the next one. Last 10 shows your latest answers, ticked for right and crossed for wrong.",
   },
   {
     id: "qa-start",

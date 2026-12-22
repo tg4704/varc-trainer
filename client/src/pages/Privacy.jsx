@@ -40,7 +40,11 @@ export default function Privacy() {
           </li>
           <li>
             <b>Your practice:</b> each answer, whether it was right, how long it took and which skill it trained. Also
-            your levels, points, streak, badges, daily sets and Sprint scores.
+            your levels, points, streak, badges, daily sets, mixed sets and Sprint scores.
+          </li>
+          <li>
+            <b>Your CAT:</b> the year you're taking it and the section you say needs the most work, if you tell us. We use
+            them for the countdown and for what we suggest you practise. You can change them on your Profile.
           </li>
           <li>
             <b>Mock Doctor entries:</b> what you type about your mocks, such as the name, date, scores, percentiles, and

@@ -13,7 +13,8 @@ left before it goes live on graspr.in is listed at the end.
 The top bar has the same parts on every page:
 
 - **Graspr**, top left, takes you home.
-- **The countdown** next to it counts to CAT 2027 (28 November 2027, until the real date is out).
+- **The countdown** next to it counts to CAT 2027 (28 November 2027, until the real date is out), or
+  to the later CAT you said you're taking.
   Click it to switch between weeks, days and months.
 - **QA, DILR and VARC** in the middle are the three sections, each on its own paper: graph paper
   for QA, manila for DILR and a book page for VARC. On a phone they move to a bar at the bottom,
@@ -34,7 +35,11 @@ one-minute round" button, then shows a skill or more from each section and how a
 **Logged in**, it's your own page: today's set, the skill you left off on, your weakest skill, a
 skill you haven't tried, what needs a Keep sharp check, a streak repair if you missed yesterday, and how
 far you are in each section. A card only shows when there's something in it, so a new account sees
-two things and a six-month one sees more.
+two things and a six-month one sees more. "Start here" and the untried skill come from the section you
+said needs the most work.
+
+On Mondays there's a card for last week's summary until you open it. Once you've mastered 3 skills,
+Mixed sets is under the sections.
 
 A new account gets a three-step tour of this page once. Going to another page ends it. Each section
 page and your home page have a "How this page works" button that runs a short tour of that page.
@@ -54,11 +59,21 @@ streak and points. The login page tells you what you'll keep.
 
 There's no separate sign-up. The first time you log in with an email, that sets up your account.
 
+## Two questions about your CAT
+
+After your first round, the result page asks which CAT you're taking and which section needs the most
+work. Tap an answer and it's saved; "Not now" puts the card away for good. Both are on your Profile
+under "Your CAT". They work for guests too, and move to your account when you log in.
+
 ## Skills
+
+**QA** has 29 skills, so its page suggests up to three: rusty ones first, then what you've started,
+then the next new one in a set order. Under them, "All skills" lists every skill in two groups with
+where you stand. The formula sheet is at the top.
 
 Each section page lists its skills as cards, grouped by topic. A card shows the skill's name, a
 line about it, your level or progress, your last 10 answers as ticks and crosses, and when you last
-practised. Filter chips at the top narrow the list. Each section also has a "pick up where you left
+practised. Filter chips at the top of DILR and VARC narrow the list. Each section also has a "pick up where you left
 off" note for the skill you did last.
 
 There are two kinds of skill:
@@ -297,6 +312,21 @@ Open it from the menu (or go to `/progress`). From the top:
 Guests see their own progress too, with a note that it only lives in this browser until they log
 in.
 
+## Your week
+
+A summary of last week (Monday to Sunday), at `/progress/week` or from Progress. It shows questions,
+percent right and days practised next to the week before, one thing to work on, the skills that moved
+up, and which got faster or slipped. A skill is compared once you've answered 5 questions in it last
+week and 5 in the four weeks before. If you didn't practise last week, it says when the next one comes.
+
+## Mixed sets
+
+At `/mixed`, for people logged in who've mastered 3 skills. Ten questions from your mastered skills,
+shuffled, against one clock. Get 8 right in time to clear the step, which pays 15 points the first
+time and opens the next. There are 5 steps: the first gives you 20% more than par, the last 40% less.
+A wrong pick costs nothing. The clock keeps running if you leave, and a set you never hand in is
+marked with what you'd saved when time ran out.
+
 ## The leaderboard
 
 Open it from the menu (or `/leaderboard`). Three tabs:
@@ -316,6 +346,7 @@ Signed in, open it from the menu (or `/profile`):
 
 - **Username:** the only thing other people see, on the leaderboards. 3 to
   30 letters, numbers or underscores.
+- **Your CAT:** the year and the section that needs the most work.
 - **Leaderboards:** a switch. Off takes you off all three boards straight away; you still earn
   points and keep your streak.
 - **Your data:** download everything Graspr holds about you as a JSON file, log out, or delete

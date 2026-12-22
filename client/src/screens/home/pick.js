@@ -17,8 +17,9 @@ export function weakest(skills, except) {
   return best;
 }
 
-// The first untried skill, from whichever section has been practised least.
-export function nextNew(skills, except) {
+// The first untried skill: from the section they said needs the most work, if
+// there's one left there, or else from whichever has been practised least.
+export function nextNew(skills, except, prefer = null) {
   const bySection = new Map();
   for (const s of skills) {
     if (!s.stats?.playable) continue;
@@ -28,5 +29,6 @@ export function nextNew(skills, except) {
     else if (!e.first && s.id !== except) e.first = s;
     bySection.set(s.section, e);
   }
+  if (bySection.get(prefer)?.first) return bySection.get(prefer).first;
   return [...bySection.values()].filter((e) => e.first).sort((a, b) => a.tried / a.all - b.tried / b.all)[0]?.first || null;
 }

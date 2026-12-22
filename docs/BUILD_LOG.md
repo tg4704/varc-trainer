@@ -1016,3 +1016,23 @@ accounts that are new, 10 days old and 6 months old, at 375px and 1280px.
 
 Checks: unit 544 pass; API 102 pass, 9 skipped (discussions are switched off); browser tests 6
 pass; client build OK.
+
+## 2026-12-23: Suggestions, the week, mixed sets and phones (R5)
+
+- **Two questions** (`screens/goals/Goals.jsx`, `server/skills/goals.js`): CAT year and weakest section,
+  asked on the result page and kept on the Profile. They steer "Start here", the untried skill and the
+  countdown. Privacy says we keep them; they're in the data export.
+- **QA page:** up to 3 suggestions (`server/skills/path.js`) and `PartsList.jsx` for all 29.
+- **Your week** (`server/skills/week.js`, `/progress/week`) and a home card until it's opened. While it's
+  there, "Needs work" and the untried skill stay off the home page.
+- **Mixed sets** (`server/skills/mixed.js`, `/mixed`): the Sprint's question screen, now shared.
+  Two starts at once give one set, and handing in twice pays once.
+- **Phones:** every page as a guest and as three kinds of account at 320, 340, 360, 375 and 740px
+  (sideways), not every account at every width, and all 53 drills at 320, 375 and 414px, before and
+  after an answer. Found and fixed:
+  - Charts hid their last bars off the right edge. They now draw to the width they're given.
+  - DILR tables lost their last column at 375px.
+  - The top bar was wider than a 320px screen, so every page slid sideways.
+  - Seat pictures ran out of their boxes, and the drill bar off the screen, at 320px.
+  - Keyboard hints showed on phones, the Feedback tab covered questions in landscape, small buttons.
+- Browser tests now check that no main page is wider than 320px.

@@ -9,6 +9,7 @@ Disallow: /drill/
 Disallow: /daily/
 Disallow: /sprint/
 Disallow: /mocks
+Disallow: /mixed
 Disallow: /oauth-callback
 
 Sitemap: https://www.graspr.in/sitemap.xml

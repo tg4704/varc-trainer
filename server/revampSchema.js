@@ -403,6 +403,36 @@ async function createRevampTables(db) {
   // Raising it ends every login made before (auth.js, signToken).
   await db.exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0");
   await db.exec("CREATE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username))");
+  // The two questions asked after a first round (skills/goals.js)
+  for (const t of ["users", "guests"]) {
+    await db.exec(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS cat_year SMALLINT`);
+    await db.exec(`ALTER TABLE ${t} ADD COLUMN IF NOT EXISTS weak_section TEXT`);
+  }
+
+  // Mixed sets (skills/mixed.js): ten questions from someone's mastered
+  // skills against one clock. step sets how tight the clock is. At most one
+  // set can be running at a time.
+  await db.exec(`
+    CREATE TABLE IF NOT EXISTS mixed_sets (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      step SMALLINT NOT NULL,
+      items_json JSONB NOT NULL,
+      answers_json JSONB NOT NULL DEFAULT '{}',
+      marks_json JSONB,
+      started_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      deadline_at TIMESTAMPTZ NOT NULL,
+      submitted_at TIMESTAMPTZ,
+      correct SMALLINT,
+      wrong SMALLINT,
+      skipped SMALLINT,
+      time_ms INTEGER,
+      passed BOOLEAN
+    )
+  `);
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_mixed_sets_user ON mixed_sets(user_id, id DESC)");
+  await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_mixed_sets_running ON mixed_sets(user_id) WHERE submitted_at IS NULL");
+
   // A deleted account's payment records are kept, without the person.
   await db.exec("ALTER TABLE payments ALTER COLUMN user_id DROP NOT NULL");
   await db.exec("ALTER TABLE subscriptions ALTER COLUMN user_id DROP NOT NULL");

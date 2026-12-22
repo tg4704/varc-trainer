@@ -5,8 +5,33 @@
 // Everything here is drawn in plain SVG or HTML. The boards, the struck-out
 // clues and the Venn boxes are rough work: nothing on them is sent or saved,
 // and they start blank with each question (the parent keys them by token).
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { cx } from "../../paper/ui.jsx";
+
+// A box that scrolls sideways when what's in it is wider than the page. The
+// right edge fades while there's more to see, so nobody misses a column.
+// `onWidth` hears how wide the box is, for charts that draw to fit it.
+function SideScroll({ onWidth, children }) {
+  const ref = useRef(null);
+  const [more, setMore] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const look = () => {
+      onWidth?.(el.clientWidth);
+      setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 4);
+    };
+    look();
+    const ro = new ResizeObserver(look);
+    ro.observe(el);
+    if (el.firstElementChild) ro.observe(el.firstElementChild);
+    el.addEventListener("scroll", look, { passive: true });
+    return () => {
+      ro.disconnect();
+      el.removeEventListener("scroll", look);
+    };
+  }, [onWidth]);
+  return <div ref={ref} className={cx("p-sidescroll", more && "is-more")}>{children}</div>;
+}
 
 export function Figure({ fig, rough = true }) {
   if (!fig) return null;
@@ -96,7 +121,7 @@ function GridBoard({ b }) {
   return (
     <div className="p-board">
       <p className="p-board__t">Your grid <span>Tap a box once for ✓ and again for ✗. It's rough work, so nothing here gets checked.</span></p>
-      <div className="p-board__scroll">
+      <SideScroll>
         <table className="p-gridb">
           <thead>
             <tr>
@@ -139,7 +164,7 @@ function GridBoard({ b }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </SideScroll>
     </div>
   );
 }
@@ -312,7 +337,7 @@ const fmt = (v) => (typeof v === "number" ? v.toLocaleString("en-IN") : v);
 function DataTable({ fig }) {
   return (
     <figure className="p-fig">
-      <div className="p-board__scroll">
+      <SideScroll>
         <table className="p-dtable">
           {fig.title && <caption>{fig.title}</caption>}
           <thead>
@@ -336,7 +361,7 @@ function DataTable({ fig }) {
             ))}
           </tbody>
         </table>
-      </div>
+      </SideScroll>
       {fig.note && <figcaption>{fig.note}</figcaption>}
     </figure>
   );
@@ -364,6 +389,30 @@ function Legend({ series }) {
   );
 }
 
+// Charts draw to the width they're given, so on a phone every bar is on the
+// screen with its labels still full size. They stop narrowing where the
+// numbers over the bars would run into each other, and scroll from there.
+const CHART_W = 560;
+const textW = (s, size) => String(s).length * size * 0.6;
+function chartWidth(box, need) {
+  return Math.round(Math.min(CHART_W, Math.max(box || CHART_W, need, 240)));
+}
+const tickW = (top) => Math.max(26, textW(fmt(top), 11) + 12);
+const longestWord = (cats) => Math.max(...cats.flatMap((c) => String(c).split(" ")).map((w) => textW(w, 12)));
+
+// A name under the axis, on two lines when one won't fit
+function CatLabel({ x, y, w, text }) {
+  const words = String(text).split(" ");
+  if (textW(text, 12) <= w || words.length < 2) return <text x={x} y={y} className="p-chart__cat" textAnchor="middle">{text}</text>;
+  const half = Math.ceil(words.length / 2);
+  return (
+    <text x={x} y={y} className="p-chart__cat" textAnchor="middle">
+      <tspan x={x}>{words.slice(0, half).join(" ")}</tspan>
+      <tspan x={x} dy="14">{words.slice(half).join(" ")}</tspan>
+    </text>
+  );
+}
+
 function Axes({ fig, W, H, L, B, top, step, children }) {
   const ticks = [];
   for (let v = 0; v <= top + 1e-9; v += step) ticks.push(v);
@@ -384,16 +433,20 @@ function Axes({ fig, W, H, L, B, top, step, children }) {
 }
 
 function Bars({ fig }) {
-  const W = 560, H = 280, L = 52, B = 34;
-  const max = Math.max(...fig.series.flatMap((s) => s.values));
-  const { top, step } = scale(max);
+  const [box, setBox] = useState(0);
+  const vals = fig.series.flatMap((s) => s.values);
+  const { top, step } = scale(Math.max(...vals));
+  const H = 280, B = 46, L = tickW(top);
+  const numW = Math.max(...vals.map((v) => textW(fmt(v), 11))) + 2;
+  const need = L + 10 + fig.cats.length * (Math.max(numW * fig.series.length, longestWord(fig.cats)) + 8);
+  const W = chartWidth(box, need);
   const gw = (W - L - 10) / fig.cats.length;
-  const bw = Math.min(40, (gw - 14) / fig.series.length);
+  const bw = Math.min(40, (gw - 8) / fig.series.length);
   return (
     <figure className="p-fig">
       {fig.title && <figcaption className="p-fig__t">{fig.title}</figcaption>}
-      <div className="p-chart__wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="p-chart" role="img" aria-label={chartLabel(fig)}>
+      <SideScroll onWidth={setBox}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W }} className="p-chart" role="img" aria-label={chartLabel(fig)}>
         <Axes fig={fig} W={W} H={H} L={L} B={B} top={top} step={step}>
           {(y) =>
             fig.cats.map((c, ci) => {
@@ -410,30 +463,33 @@ function Bars({ fig }) {
                       </g>
                     );
                   })}
-                  <text x={L + 5 + ci * gw + gw / 2} y={H - B + 18} className="p-chart__cat" textAnchor="middle">{c}</text>
+                  <CatLabel x={L + 5 + ci * gw + gw / 2} y={H - B + 18} w={gw} text={c} />
                 </g>
               );
             })
           }
         </Axes>
       </svg>
-      </div>
+      </SideScroll>
       <Legend series={fig.series} />
     </figure>
   );
 }
 
 function Lines({ fig }) {
-  const W = 560, H = 280, L = 52, B = 34;
-  const max = Math.max(...fig.series.flatMap((s) => s.values));
-  const { top, step } = scale(max);
+  const [box, setBox] = useState(0);
+  const vals = fig.series.flatMap((s) => s.values);
+  const { top, step } = scale(Math.max(...vals));
+  const H = 280, B = 46, L = tickW(top);
+  const need = L + 30 + (fig.cats.length - 1) * (Math.max(longestWord(fig.cats), ...vals.map((v) => textW(fmt(v), 11))) + 6);
+  const W = chartWidth(box, need);
   const gw = (W - L - 30) / (fig.cats.length - 1 || 1);
   const x = (i) => L + 15 + i * gw;
   return (
     <figure className="p-fig">
       {fig.title && <figcaption className="p-fig__t">{fig.title}</figcaption>}
-      <div className="p-chart__wrap">
-      <svg viewBox={`0 0 ${W} ${H}`} className="p-chart" role="img" aria-label={chartLabel(fig)}>
+      <SideScroll onWidth={setBox}>
+      <svg viewBox={`0 0 ${W} ${H}`} style={{ width: W }} className="p-chart" role="img" aria-label={chartLabel(fig)}>
         <Axes fig={fig} W={W} H={H} L={L} B={B} top={top} step={step}>
           {(y) => (
             <>
@@ -449,13 +505,13 @@ function Lines({ fig }) {
                 </g>
               ))}
               {fig.cats.map((c, i) => (
-                <text key={c} x={x(i)} y={H - B + 18} className="p-chart__cat" textAnchor="middle">{c}</text>
+                <CatLabel key={c} x={x(i)} y={H - B + 18} w={gw} text={c} />
               ))}
             </>
           )}
         </Axes>
       </svg>
-      </div>
+      </SideScroll>
       <Legend series={fig.series} />
     </figure>
   );

@@ -22,6 +22,7 @@ import { Working } from "./DrillPage.jsx";
 import { Figure } from "./figures.jsx";
 import { answerAsText } from "./sets.jsx";
 import { ComebackCard, ReportProblem } from "../feedback/Feedback.jsx";
+import { AskGoals } from "../goals/Goals.jsx";
 import { roundsDone } from "../visit.js";
 
 const PAPER = { qa: "p-graph", dilr: "p-manila", varc: "p-page" };
@@ -49,6 +50,8 @@ function Result({ skillId }) {
   const [round] = useState(() => loadRound(skillId));
   const [answers, setAnswers] = useState(() => round?.answers || []);
   const [reveal, setReveal] = useState("idle"); // idle | loading | failed
+  // on a phone the side column sits below every answer, too far down to ask in
+  const [narrow] = useState(() => window.matchMedia("(max-width: 980px)").matches);
   const guest = viewer.kind === "guest";
   const justIn = !!navState?.justIn;
   const name = round?.name || data?.skill?.name || "Drill";
@@ -113,7 +116,7 @@ function Result({ skillId }) {
       <div className="p-drillbar">
         <BackButton to={`/${section}`} lead="Back to">{SECTION_LABEL[section]}</BackButton>
         <span className="p-drillbar__name">{name}</span>
-        <span className="p-drillbar__n">{answers.length}<span className="p-hide-sm"> answered</span></span>
+        <span className="p-drillbar__n">{answers.length} answered</span>
       </div>
       <div className="p-drill p-res">
         {justIn && <p className="p-pencil p-res__done">You're in. This round and your progress are on your account now.</p>}
@@ -214,10 +217,12 @@ function Result({ skillId }) {
             )}
             {data?.technique && <Button variant="line" to={`/practice/${skillId}`}>How to do it</Button>}
           </div>
+          {narrow && <AskGoals here={section} />}
           </div>
         </div>
 
         <aside className="p-res__side">
+          {!narrow && <AskGoals here={section} />}
           <ComebackCard />
           {data?.next && (
             <Note kicker="Try next" title={data.next.name} line={data.next.desc} to={data.next.method ? `/practice/${data.next.id}` : `/drill/${data.next.id}`} cta="Start" />

@@ -1180,6 +1180,7 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
 | R2 Friend feedback | 🔶 2026-12-17, built on `revamp`, not on `main` yet | Live 500 on level-up fixed (Postgres 42P08, `::smallint` casts; a repeat answer now returns the saved result instead of 409). Home counts from data and fact-checked copy. Level page: locked levels with how to open them, replay any reached level (`?level=N`). Today panel rows open the day's question even when done. GitHub-style activity grid on Progress. Updates page (`/updates`): a new bulletin drops in once and files itself into the menu. Fire flame that grows with the streak. Paper favicon. VARC card hole at the top. VARC write-ups as flashcards. Points shop (`/shop`); Today panel no longer sells. Report a problem as a text link. Manual tests 143 to 151. |
 | R3 Timer, tables, notices | 🔶 2026-12-23, built on `revamp`, not on `main` yet | Timer ring with the time so far instead of the bar. DILR tables on white in Inter. Result page says which level opened. Bulletins as pinned notices. Tab animation removed. Legal links as text, daily set button on its own row. Manual tests 151 to 156. |
 | R4 Safety fixes and first-visit UX | 🔶 2026-12-23, built on `revamp`, not on `main` yet | Account and cheating holes closed, Vite and React Router updated (66a5113). Own home page when logged in, 3-step tour, answers on a guest's first skill, clear screen during a round on phones, last week's leaderboard in a thin week, half the font weight |
+| R5 Personal suggestions, the week, mixed sets, phones | 🔶 2026-12-23, built on `revamp`, not on `main` yet | Two questions after a first round (CAT year, weakest section), QA page with up to 3 suggestions and a list, weekly summary at `/progress/week`, mixed sets at `/mixed`, every page and drill checked from 320px up. Manual tests 162 to 167. |
 
 ## 12. Decision log (append new decisions here)
 
@@ -1657,6 +1658,11 @@ Update this as work lands (✅ done, 🚧 in progress, ⬜ not started).
   item 2.
 - 2026-12-23: **One new thing at a time.** The cookie question waits for a finished round or a later
   visit, old notices don't drop in on someone new, and points are explained from the second round.
+- 2026-12-23: **Two questions, asked once, on the result page** after a round, never before one. Each tap
+  saves. An account's own answers win over a guest's when they log in.
+- 2026-12-23: **Mixed sets are for 3 or more mastered skills.** 8 of 10 clears a step, points once a step,
+  no minus marks (the Sprint has those).
+- 2026-12-23: **QA shows suggestions and a list** instead of 29 cards and filters. DILR and VARC keep cards.
 
 ## 13. R0: your first walk-through (15 Dec 2026)
 

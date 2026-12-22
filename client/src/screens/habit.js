@@ -83,6 +83,8 @@ export function sprintPhase(sprint) {
 }
 
 export const habit = {
+  // saved on the server already; this updates what's on screen
+  setGoals: (goals) => state.summary && set({ summary: { ...state.summary, goals } }),
   markFresh: (slot) => set({ fresh: slot }),
   settle: () => state.fresh !== null && set({ fresh: null }),
 };

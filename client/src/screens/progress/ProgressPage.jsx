@@ -59,6 +59,7 @@ export default function ProgressPage() {
       <header className="p-pg__head">
         <h1 className="p-pg__t">Progress</h1>
         <p className="p-pg__sub">Where you stand on every skill, and what to work on next.</p>
+        <p className="p-prog__week"><Button size="sm" variant="line" to="/progress/week">Your last week</Button></p>
       </header>
 
       {data?.viewer === "guest" && (
@@ -106,7 +107,7 @@ function Totals({ data }) {
         <div key={f.l} className="p-prog__fig">
           <dt className="sr-only">{f.l}</dt>
           <dd>
-            <span className="p-prog__n">{f.n}</span>
+            <span className="p-prog__n">{typeof f.n === "number" ? f.n.toLocaleString("en-IN") : f.n}</span>
             <span className="p-prog__l">{f.l}</span>
             <span className="p-prog__s">{f.s}</span>
           </dd>

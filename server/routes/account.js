@@ -10,10 +10,10 @@ router.get("/export", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
 
-    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems, feedbackRows, flagRows, sharpChecks] = await Promise.all([
+    const [user, sessions, attempts, coachSessions, coachAttempts, srCards, reps, skills, points, dailyAnswers, dailyDays, streakDays, earnedBadges, posts, reports, sprintEntries, mockLogs, mockItems, feedbackRows, flagRows, sharpChecks, mixedSets] = await Promise.all([
       db.get(
         `SELECT id, username, email, name, avatar_id, favorite_topic, bio,
-                tier, daily_goal, hide_from_leaderboards, created_at
+                tier, daily_goal, hide_from_leaderboards, cat_year, weak_section, created_at
          FROM users WHERE id = $1`,
         [userId]
       ),
@@ -68,6 +68,7 @@ router.get("/export", authenticate, async (req, res, next) => {
         [userId]
       ),
       db.all("SELECT skill_id, date::text AS date, was, created_at FROM sharp_checks WHERE user_id = $1 ORDER BY id", [userId]),
+      db.all("SELECT step, started_at, submitted_at, answers_json, correct, wrong, skipped, time_ms, passed FROM mixed_sets WHERE user_id = $1 ORDER BY id", [userId]),
     ]);
 
     res.setHeader("Content-Disposition", `attachment; filename="graspr-data-export-${userId}.json"`);
@@ -93,6 +94,7 @@ router.get("/export", authenticate, async (req, res, next) => {
       feedbackSent: feedbackRows,
       problemsReported: flagRows,
       keepSharpChecks: sharpChecks,
+      mixedSets,
     });
   } catch (e) { next(e); }
 });
@@ -147,6 +149,7 @@ router.delete("/reset", authenticate, async (req, res, next) => {
         [userId]
       );
       await client.query("DELETE FROM sharp_checks WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM mixed_sets WHERE user_id = $1", [userId]);
       await client.query("DELETE FROM reps WHERE user_id = $1", [userId]);
     });
 

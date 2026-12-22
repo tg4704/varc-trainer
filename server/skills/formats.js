@@ -145,4 +145,16 @@ function formatNumber(n) {
   return String(Math.round(n * 100) / 100);
 }
 
-module.exports = { FORMATS, check, answerText, parseTypedNumber };
+// A saved answer in words, or null if it can't be read. Typed answers are
+// stored as { value }, which answerText reads differently for numbers and
+// orders.
+function saidText(item, response) {
+  try {
+    if (item.format === "tita-number" || item.format === "sequence") return String(response.value);
+    return answerText(item.format, item.prompt, response);
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { FORMATS, check, answerText, saidText, parseTypedNumber };

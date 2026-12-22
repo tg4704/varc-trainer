@@ -147,6 +147,7 @@ app.use("/api/leaderboard", guestIpLimiter, require("./routes/leaderboard"));
 // routes/discuss.js and the posts stay in the database, so it can come back.
 // app.use("/api/discuss", guestIpLimiter, require("./routes/discuss"));
 app.use("/api/sprint", guestIpLimiter, require("./routes/sprint"));
+app.use("/api/mixed", guestIpLimiter, require("./routes/mixed"));
 app.use("/api/mocks", guestIpLimiter, require("./routes/mocks"));
 app.use("/api/feedback", guestIpLimiter, require("./routes/feedback").feedback);
 app.use("/api/items", guestIpLimiter, require("./routes/feedback").items);

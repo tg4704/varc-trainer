@@ -28,6 +28,8 @@ import { MockFormPage, MockReportPage, MockSamplePage, MocksHome } from "./scree
 import { SprintLobby, SprintRoom } from "./screens/sprint/SprintPage.jsx";
 import DailyPast from "./screens/daily/DailyPast.jsx";
 import ProgressPage, { ProgressBadges } from "./screens/progress/ProgressPage.jsx";
+import WeekPage from "./screens/week/WeekPage.jsx";
+import { MixedLobby, MixedRoom } from "./screens/mixed/MixedPages.jsx";
 import UpdatesPage from "./screens/updates/UpdatesPage.jsx";
 import ShopPage from "./screens/shop/ShopPage.jsx";
 import LeaderboardPage from "./screens/leaderboard/LeaderboardPage.jsx";
@@ -178,6 +180,9 @@ function AppShell() {
         <Route path="/mocks/:id" element={<MockReportPage />} />
         <Route path="/mocks/:id/edit" element={<MockFormPage />} />
         <Route path="/progress" element={<ProgressPage />} />
+        <Route path="/progress/week" element={<WeekPage />} />
+        <Route path="/mixed" element={<MixedLobby />} />
+        <Route path="/mixed/:id" element={<MixedRoom />} />
         <Route path="/updates" element={<UpdatesPage />} />
         <Route path="/shop" element={<ShopPage />} />
         <Route path="/progress/badges" element={<ProgressBadges />} />

@@ -4,13 +4,18 @@
 //                          the Keep sharp list
 //   POST /api/me/freeze    buy a streak freeze (50 points, hold 2 at most)
 //   POST /api/me/repair    buy back yesterday (100 points, today only)
+//   GET   /api/me/week     last week: what got faster, what slipped, what to work on
+//   PATCH /api/me/goals    your CAT year and the section that needs most work
 //   PATCH /api/me/settings hide or show yourself on the leaderboards
 //
 // Guests have a summary too (their streak and points are real and move to
 // the account on sign-in), but spending points needs an account (§3.2).
 const express = require("express");
 const router = express.Router();
-const { identify } = require("../lib/owner");
+const { identify, requireOwner } = require("../lib/owner");
+const { validateBody, z } = require("../lib/validate");
+const goals = require("../skills/goals");
+const week = require("../skills/week");
 const streaks = require("../skills/streaks");
 const points = require("../skills/points");
 const badges = require("../skills/badges");
@@ -66,16 +71,20 @@ router.get("/summary", identify, async (req, res, next) => {
         points: { balance: 0, today: 0 },
         badges: [],
         keepSharp: { atTop: 0, due: [], dueCount: 0, checkedToday: [] },
+        goals: { ...goals.shape(null), years: goals.yearsOnOffer() },
+        week: null,
       });
     }
-    const [streak, balance, today, earned, sharp] = await Promise.all([
+    const [streak, balance, today, earned, sharp, mine, lastWeek] = await Promise.all([
       streaks.summary(owner),
       points.balance(owner),
       points.today(owner),
       badges.list(owner),
       keepSharp(owner),
+      goals.read(owner),
+      week.peek(owner),
     ]);
-    res.json({ viewer: owner.kind, streak, points: { balance, today }, badges: earned, keepSharp: sharp });
+    res.json({ viewer: owner.kind, streak, points: { balance, today }, badges: earned, keepSharp: sharp, goals: { ...mine, years: goals.yearsOnOffer() }, week: lastWeek });
   } catch (e) {
     next(e);
   }
@@ -95,6 +104,32 @@ router.post("/wall", identify, async (req, res, next) => {
   try {
     const why = String(req.body?.why || "");
     res.json({ ok: true, noted: await funnel.noteWall(req.owner, why) });
+  } catch (e) {
+    next(e);
+  }
+});
+
+router.get("/week", identify, async (req, res, next) => {
+  try {
+    if (!req.owner) return res.json({ ready: false, start: week.lastMonday() });
+    res.json(await week.summary(req.owner));
+  } catch (e) {
+    next(e);
+  }
+});
+
+const goalsSchema = z.object({
+  catYear: z.number().int().optional(),
+  weakSection: z.enum(goals.WEAK).optional(),
+});
+// Guests can answer too; it moves to the account when they log in.
+router.patch("/goals", identify, requireOwner, validateBody(goalsSchema), async (req, res, next) => {
+  try {
+    const { catYear, weakSection } = req.body;
+    if (catYear !== undefined && catYear !== 0 && !goals.yearsOnOffer().includes(catYear)) {
+      return res.status(400).json({ error: "Pick one of the years shown" });
+    }
+    res.json({ goals: { ...(await goals.save(req.owner, { catYear, weakSection })), years: goals.yearsOnOffer() } });
   } catch (e) {
     next(e);
   }

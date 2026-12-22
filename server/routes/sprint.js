@@ -15,7 +15,7 @@ const router = express.Router();
 const db = require("../db");
 const { identify } = require("../lib/owner");
 const { validateBody, z } = require("../lib/validate");
-const { check, answerText } = require("../skills/formats");
+const { check, answerText, saidText } = require("../skills/formats");
 const sprint = require("../skills/sprint");
 const S = require("../skills/sprintMath");
 
@@ -246,7 +246,7 @@ router.get("/:id/results", identify, async (req, res, next) => {
                 parts = check(it.format, it.answer, r).parts || null;
               } catch { /* no parts */ }
             }
-            return { ...m, parts, response: r || null, responseText: S.isAnswered(r) ? safeText(it, r) : null };
+            return { ...m, parts, response: r || null, responseText: S.isAnswered(r) ? saidText(it, r) : null };
           }),
         };
       }
@@ -267,17 +267,5 @@ router.get("/:id/results", identify, async (req, res, next) => {
     next(e);
   }
 });
-
-// A saved answer in words. Typed answers are stored as { value }, which
-// answerText reads differently for numbers and orders.
-function safeText(item, response) {
-  try {
-    if (item.format === "tita-number") return String(response.value);
-    if (item.format === "sequence") return String(response.value);
-    return answerText(item.format, item.prompt, response);
-  } catch {
-    return null;
-  }
-}
 
 module.exports = router;
