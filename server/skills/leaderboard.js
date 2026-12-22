@@ -42,13 +42,15 @@ async function streakBoard(today = istToday()) {
     `SELECT u.id, u.username FROM users u
      WHERE NOT u.hide_from_leaderboards AND (
        EXISTS (SELECT 1 FROM daily_completions c WHERE c.user_id = u.id AND c.date >= $1::date)
+       OR EXISTS (SELECT 1 FROM sharp_checks k WHERE k.user_id = u.id AND k.date >= $1::date)
        OR EXISTS (SELECT 1 FROM streak_events e WHERE e.user_id = u.id AND e.date >= $1::date))`,
     [since]
   );
   if (!people.length) return [];
   const ids = people.map((p) => p.id);
-  const [done, events, bought] = await Promise.all([
+  const [done, checks, events, bought] = await Promise.all([
     db.all("SELECT user_id, date FROM daily_completions WHERE user_id = ANY($1::int[])", [ids]),
+    db.all("SELECT DISTINCT user_id, date FROM sharp_checks WHERE user_id = ANY($1::int[])", [ids]),
     db.all("SELECT user_id, date, kind FROM streak_events WHERE user_id = ANY($1::int[])", [ids]),
     db.all(
       `SELECT user_id, (created_at AT TIME ZONE 'Asia/Kolkata')::date AS d FROM points_ledger
@@ -57,7 +59,7 @@ async function streakBoard(today = istToday()) {
     ),
   ]);
   const byUser = new Map(ids.map((id) => [id, { done: new Set(), frozen: new Set(), repaired: new Set(), boughtOn: [] }]));
-  for (const r of done) byUser.get(r.user_id).done.add(toDate(r.date));
+  for (const r of [...done, ...checks]) byUser.get(r.user_id).done.add(toDate(r.date));
   for (const r of events) {
     const d = byUser.get(r.user_id);
     if (r.kind === "freeze_used") d.frozen.add(toDate(r.date));

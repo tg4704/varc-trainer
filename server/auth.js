@@ -8,8 +8,28 @@ const { SECRET } = require("./lib/secret");
 // staying valid for a month is a meaningfully worse exposure window than on
 // a free study app. Revisit toward a short-lived-token + refresh-token model
 // if 7 days ever proves annoying for regular users.
-function signToken(userId) {
-  return jwt.sign({ userId }, SECRET, { expiresIn: "7d" });
+//
+// `v` is the account's token_version. Raising it (a new password, or an
+// account claimed by the person who owns its inbox) ends every login made
+// before that. Pass the user row; a bare id signs version 0.
+function signToken(user) {
+  const { id, token_version: v = 0 } = typeof user === "object" ? user : { id: user };
+  return jwt.sign({ userId: id, v }, SECRET, { expiresIn: "7d" });
+}
+
+// The user id a token belongs to, or null if it's forged, expired, from
+// before the account's logins were ended, or for a deleted account. Tokens
+// from before `v` existed count as version 0. Throws only on a DB error.
+async function userIdFromToken(token) {
+  let payload;
+  try {
+    payload = jwt.verify(token, SECRET);
+  } catch {
+    return null;
+  }
+  const row = await db.get("SELECT token_version FROM users WHERE id = $1", [payload.userId]);
+  if (!row || row.token_version !== (payload.v || 0)) return null;
+  return payload.userId;
 }
 
 // Express middleware: requires a valid Bearer token, sets req.userId.
@@ -21,10 +41,8 @@ function signToken(userId) {
 // case. Costs one indexed primary-key lookup per authenticated request, which
 // is negligible at current scale.
 //
-// NOTE: this is existence-only, NOT true revocation — it can't invalidate a
-// token for an account that still exists (e.g. "log out everywhere" after a
-// credential leak). That needs a jti-based revocation list; see the P1-7 entry
-// in FAILURE_REPORT.md. Revisit alongside the refresh-token work.
+// The same lookup reads token_version, so changing a password logs out every
+// other device.
 async function authenticate(req, res, next) {
   const header = req.headers.authorization || "";
   const token = header.startsWith("Bearer ") ? header.slice(7) : null;
@@ -32,24 +50,16 @@ async function authenticate(req, res, next) {
     return res.status(401).json({ error: "Authentication required" });
   }
 
-  let payload;
   try {
-    payload = jwt.verify(token, SECRET);
-  } catch {
-    return res.status(401).json({ error: "Invalid or expired session" });
-  }
-
-  try {
-    const exists = await db.get("SELECT 1 AS ok FROM users WHERE id = $1", [payload.userId]);
-    // Same generic message as a bad/expired token — a deleted account
+    // Same generic message whatever was wrong with it: a deleted account
     // shouldn't be distinguishable from an invalid signature.
-    if (!exists) return res.status(401).json({ error: "Invalid or expired session" });
+    const userId = await userIdFromToken(token);
+    if (!userId) return res.status(401).json({ error: "Invalid or expired session" });
+    req.userId = userId;
   } catch (e) {
-    // A DB hiccup must not be silently treated as "valid token" — surface it.
+    // A DB hiccup must not be silently treated as "valid token", so surface it.
     return next(e);
   }
-
-  req.userId = payload.userId;
   next();
 }
 
@@ -72,4 +82,4 @@ async function requireAdmin(req, res, next) {
   }
 }
 
-module.exports = { signToken, authenticate, requireAdmin, SECRET };
+module.exports = { signToken, userIdFromToken, authenticate, requireAdmin, SECRET };

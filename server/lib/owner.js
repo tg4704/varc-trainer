@@ -7,9 +7,8 @@
 // the same as authenticate(), so api.js's "your session ended" handling
 // works here too. The guests row is created lazily on the first request that
 // can write something.
-const jwt = require("jsonwebtoken");
 const db = require("../db");
-const { SECRET } = require("./secret");
+const { userIdFromToken } = require("../auth");
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isGuestId = (v) => typeof v === "string" && UUID_RE.test(v);
@@ -34,16 +33,10 @@ async function identify(req, res, next) {
   try {
     const header = req.headers.authorization || "";
     if (header.startsWith("Bearer ")) {
-      let payload;
-      try {
-        payload = jwt.verify(header.slice(7), SECRET);
-      } catch {
-        return res.status(401).json({ error: "Invalid or expired session" });
-      }
-      const exists = await db.get("SELECT 1 AS ok FROM users WHERE id = $1", [payload.userId]);
-      if (!exists) return res.status(401).json({ error: "Invalid or expired session" });
-      req.userId = payload.userId;
-      req.owner = { kind: "user", userId: payload.userId };
+      const userId = await userIdFromToken(header.slice(7));
+      if (!userId) return res.status(401).json({ error: "Invalid or expired session" });
+      req.userId = userId;
+      req.owner = { kind: "user", userId };
       return next();
     }
     const guestId = guestIdFrom(req);

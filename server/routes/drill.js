@@ -3,12 +3,14 @@
 //   POST /api/drill/:skillId/next   a question and its signed rep token,
 //                                   or { gated: true } past a guest's limit
 //   POST /api/drill/answer          check one answer; users also get the
-//                                   answer and the working, guests only ✓/✗
+//                                   answer and the working; guests do too on
+//                                   the first skill they try, then only ✓/✗
 //   GET  /api/drill/reveal?repIds=  after logging in: the answers and the
 //                                   working for reps made as a guest
 //
 // Answers are always checked here. The client never gets an answer before it
-// submits, and a guest never gets one at all (D5).
+// submits. A guest gets the answers for the first skill they practise, so they
+// see what Graspr teaches before it asks them to log in (D5, changed 23 Dec).
 const { PG_INT_MAX } = require("../lib/ids");
 const express = require("express");
 const router = express.Router();
@@ -24,7 +26,9 @@ const { pickItem } = require("../skills/bank");
 const { readyToLevelUp, isMastered, MAX_LEVEL } = require("../skills/levels");
 const points = require("../skills/points");
 const badges = require("../skills/badges");
-const { guestUsage } = require("./skills");
+const { guestUsage, guestSeesAnswers } = require("./skills");
+const { repTime } = require("../lib/repTime");
+const { reservedItems } = require("../skills/reserved");
 const funnel = require("../skills/funnel");
 const streaks = require("../skills/streaks");
 const sharpness = require("../skills/sharpness");
@@ -104,7 +108,7 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
     let payload;
     // a written DILR level: the student's unseen sets at that level first
     if (levelled && skill.written) {
-      const row = await pickItem(db, skill.id, owner, req.body.exclude || [], `L${level}`);
+      const row = await pickItem(db, skill.id, owner, req.body.exclude || [], `L${level}`, await reservedItems());
       if (row) {
         item = { format: row.format, prompt: row.payload_json, itemId: row.id };
         payload = { s: skill.id, l: level, r: null, i: row.id, c: "practice" };
@@ -124,7 +128,7 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
       }
       payload = { s: skill.id, l: level, r: seed, i: null, c: "practice" };
     } else {
-      const row = await pickItem(db, skill.id, owner, req.body.exclude || []);
+      const row = await pickItem(db, skill.id, owner, req.body.exclude || [], null, await reservedItems());
       if (!row) return res.status(409).json({ error: "This skill's questions aren't written yet", notReady: true });
       item = { format: row.format, prompt: row.payload_json, itemId: row.id };
       payload = { s: skill.id, l: null, r: null, i: row.id, c: "practice" };
@@ -152,7 +156,9 @@ router.post("/:skillId/next", identify, requireOwner, validateBody(nextSchema), 
 router.post("/answer", identify, requireOwner, validateBody(answerSchema), async (req, res, next) => {
   try {
     const p = repToken.verify(req.body.token);
-    if (!p) return res.status(400).json({ error: "This question has expired. Load a new one.", expired: true });
+    // Only practice questions are answered here. A daily one would come back
+    // with its answer and without using up the day's one try.
+    if (!p || p.c !== "practice") return res.status(400).json({ error: "This question has expired. Load a new one.", expired: true });
     const skill = getSkill(p.s);
     if (!skill) return res.status(400).json({ error: "No such skill" });
     const owner = req.owner;
@@ -164,7 +170,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     if (result.error) return res.status(400).json({ error: result.error });
 
     // the guest limit, enforced here as well as in /next (D6)
-    if (owner.kind === "guest" && p.c === "practice") {
+    if (owner.kind === "guest") {
       const usage = await guestUsage(owner, skill, p.l);
       if (usage.left <= 0) {
         funnel.noteWall(owner, "limit");
@@ -176,7 +182,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     // longer than the token has existed (the next question is prefetched, so
     // the token can be older than what's on screen).
     const elapsed = Math.max(0, Date.now() - p.t);
-    const timeMs = Math.min(req.body.timeMs ?? elapsed, elapsed + 1000);
+    const timeMs = repTime(req.body.timeMs, elapsed);
 
     const [u, g] = ownerCols(owner);
     const ins = await db.get(
@@ -184,7 +190,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
        VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
        ON CONFLICT (token_nonce) DO NOTHING
        RETURNING id`,
-      [u, g, skill.id, p.l, p.i, p.r, p.c || "practice", JSON.stringify(result.response), result.ok, timeMs, p.n]
+      [u, g, skill.id, p.l, p.i, p.r, "practice", JSON.stringify(result.response), result.ok, timeMs, p.n]
     );
     if (!ins) {
       // Answered already (a retry after a dropped reply, or a double click):
@@ -198,7 +204,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       if (!prev) return res.status(409).json({ error: "That question was already answered" });
       const again = { repId: Number(prev.id), correct: prev.is_correct, timeMs: prev.time_ms, level: null, levelUp: null, mastered: false, kept: null, sharp: false, points: 0, badges: [], repeat: true };
       if (result.parts) again.parts = result.parts;
-      if (owner.kind === "user") Object.assign(again, solution(item));
+      if (await guestSeesAnswers(owner, skill.id)) Object.assign(again, solution(item));
       return res.json(again);
     }
     const repId = Number(ins.id);
@@ -234,7 +240,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     // which parts of a several-part item were right: guests get this too,
     // it's right or wrong per part, not the answer
     if (result.parts) body.parts = result.parts;
-    if (owner.kind === "user") Object.assign(body, solution(item));
+    if (await guestSeesAnswers(owner, skill.id)) Object.assign(body, solution(item));
     res.json(body);
   } catch (e) {
     next(e);

@@ -40,6 +40,18 @@ async function guestUsage(owner, skill, level) {
   return { limit, used: row.n, left: Math.max(0, limit - row.n) };
 }
 
+// Whether this person is shown the answer after practising this skill: users
+// always, a guest on the first skill they ever practised.
+async function guestSeesAnswers(owner, skillId) {
+  if (owner?.kind === "user") return true;
+  if (!owner) return false;
+  const first = await db.get(
+    "SELECT skill_id FROM reps WHERE guest_id = $1 AND context = 'practice' ORDER BY id LIMIT 1",
+    [owner.guestId]
+  );
+  return !first || first.skill_id === skillId;
+}
+
 router.get("/", identify, async (req, res, next) => {
   try {
     const section = SECTIONS.some((s) => s.key === req.query.section) ? req.query.section : null;
@@ -102,3 +114,4 @@ const playableNow = (s) => (s.kind === "levelled" ? !!generatorFor(s.id) : SEEDE
 
 module.exports = router;
 module.exports.guestUsage = guestUsage;
+module.exports.guestSeesAnswers = guestSeesAnswers;

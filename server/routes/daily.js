@@ -23,6 +23,7 @@ const { getDaily, materialize, estimate } = require("../skills/daily");
 const streaks = require("../skills/streaks");
 const points = require("../skills/points");
 const badges = require("../skills/badges");
+const { repTime } = require("../lib/repTime");
 
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -207,11 +208,18 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     if (result.error) return res.status(400).json({ error: result.error });
 
     const elapsed = Math.max(0, Date.now() - p.t);
-    const timeMs = Math.min(req.body.timeMs ?? elapsed, elapsed + 1000);
+    // the question goes on screen as soon as it's handed out, so the browser's
+    // time has to be close to ours
+    const timeMs = repTime(req.body.timeMs, elapsed, { maxGapMs: 10000 });
     const [u, g] = ownerCols(owner);
 
-    // the rep and the daily answer go in together, or not at all
+    // The rep, the daily answer and, on the last one, the finished day go in
+    // together or not at all, so a failure can't cost anyone a streak day.
+    // The lock is for two answers arriving at once: without it each could
+    // miss the other and neither would finish the day.
+    let finished = null; // { correct } when this answer completes the day
     const saved = await db.transaction(async (c) => {
+      await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`daily:${u ?? g}:${today}`]);
       const rep = await c.query(
         `INSERT INTO reps (user_id, guest_id, skill_id, level, item_id, seed, context, response_json, is_correct, time_ms, token_nonce)
          VALUES ($1, $2, $3, $4, $5, $6, 'daily', $7, $8, $9, $10)
@@ -225,6 +233,16 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
         [u, g, today, ref.slot, rep.rows[0].id, result.ok, timeMs]
       );
       if (!ans.rowCount) throw Object.assign(new Error("already answered"), { status: 409 });
+      const w = ownerWhere(owner, 1);
+      const done = (await c.query(`SELECT is_correct FROM daily_answers WHERE ${w.sql} AND date = $2::date`, [w.param, today])).rows;
+      if (done.length >= daily.items.length) {
+        const correct = done.filter((r) => r.is_correct).length;
+        const day = await c.query(
+          `INSERT INTO daily_completions (user_id, guest_id, date, correct_count) VALUES ($1, $2, $3::date, $4) ON CONFLICT DO NOTHING`,
+          [u, g, today, correct]
+        );
+        if (day.rowCount) finished = { correct };
+      }
       return Number(rep.rows[0].id);
     }).catch((e) => {
       if (e.status === 409) return null;
@@ -233,26 +251,26 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
     if (!saved) return res.status(409).json({ error: "You've already answered this one today", answered: true });
     funnel.noteFirstRep(owner);
 
-    let earned = result.ok ? await points.awardRep(owner, saved) : 0;
-    const newBadges = await badges.award(owner, ["rep"], {});
-
-    // all three in? That's the streak day.
-    const w = ownerWhere(owner, 1);
-    const done = await db.all(`SELECT is_correct FROM daily_answers WHERE ${w.sql} AND date = $2::date`, [w.param, today]);
+    // It's all saved. Points and badges come after, and if they fail the
+    // answer still goes back: an error here would send the person round to
+    // "you've already answered this".
+    let earned = 0;
+    const newBadges = [];
     let completed = null;
-    if (done.length >= daily.items.length) {
-      const correct = done.filter((r) => r.is_correct).length;
-      const ins = await db.run(
-        `INSERT INTO daily_completions (user_id, guest_id, date, correct_count) VALUES ($1, $2, $3::date, $4) ON CONFLICT DO NOTHING`,
-        [u, g, today, correct]
-      );
-      if (ins.rowCount) {
-        earned += await points.awardDaily(owner, today, correct);
+    let stats = null;
+    try {
+      if (result.ok) earned += await points.awardRep(owner, saved);
+      newBadges.push(...(await badges.award(owner, ["rep"], {})));
+      if (finished) {
+        earned += await points.awardDaily(owner, today, finished.correct);
         const s = await streaks.summary(owner, today);
+        completed = { correct: finished.correct, of: daily.items.length, streak: s.current };
         earned += await points.awardStreakMilestones(owner, s.current, s.runStart, streaks.MILESTONES);
         newBadges.push(...(await badges.award(owner, ["daily"], { streak: s.current, date: today })));
-        completed = { correct, of: daily.items.length, streak: s.current };
       }
+      stats = await slotStats(today, ref.slot);
+    } catch (err) {
+      console.error("[daily] after-answer step failed", { repId: saved, slot: ref.slot }, err);
     }
 
     const body = {
@@ -261,7 +279,7 @@ router.post("/answer", identify, requireOwner, validateBody(answerSchema), async
       correct: result.ok,
       timeMs,
       points: earned,
-      stats: await slotStats(today, ref.slot),
+      stats,
       completed,
       badges: newBadges,
     };

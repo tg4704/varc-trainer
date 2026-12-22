@@ -1287,7 +1287,7 @@ router.get("/payments", async (req, res, next) => {
     const whereSql = where.length ? `WHERE ${where.join(" AND ")}` : "";
 
     const countRow = await db.get(
-      `SELECT COUNT(*) AS total FROM payments p JOIN users u ON u.id = p.user_id ${whereSql}`,
+      `SELECT COUNT(*) AS total FROM payments p LEFT JOIN users u ON u.id = p.user_id ${whereSql}`,
       params
     );
 
@@ -1299,7 +1299,7 @@ router.get("/payments", async (req, res, next) => {
               p.created_at AS "createdAt", p.captured_at AS "capturedAt",
               p.granted_by AS "grantedBy", g.username AS "grantedByUsername"
          FROM payments p
-         JOIN users u ON u.id = p.user_id
+         LEFT JOIN users u ON u.id = p.user_id
          LEFT JOIN users g ON g.id = p.granted_by
          ${whereSql}
         ORDER BY p.created_at DESC
@@ -1351,7 +1351,7 @@ router.get("/subscriptions", async (req, res, next) => {
               s.cancel_at_cycle_end AS "cancelAtCycleEnd",
               s.cancelled_at AS "cancelledAt", s.created_at AS "createdAt"
          FROM subscriptions s
-         JOIN users u ON u.id = s.user_id
+         LEFT JOIN users u ON u.id = s.user_id
         ORDER BY s.created_at DESC
         LIMIT 200`
     );

@@ -83,7 +83,33 @@ function isValidAvatarId(raw) {
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
 function generateOtp() {
-  return String(Math.floor(100000 + Math.random() * 900000));
+  return String(crypto.randomInt(100000, 1000000));
+}
+
+// The first time someone proves they own an address that was registered but
+// never verified. Whoever registered it may not be them, so the password
+// they set stops working, along with any login made with it. The real owner
+// is signed in by the code or by Google, and can set a password of their own
+// with "forgot password".
+async function claimUnverified(userId, googleId = null) {
+  await db.run(
+    `UPDATE users SET email_verified = 1, password_hash = NULL, token_version = token_version + 1,
+            google_id = COALESCE($2, google_id)
+     WHERE id = $1 AND email_verified = 0`,
+    [userId, googleId]
+  );
+  return db.get("SELECT * FROM users WHERE id = $1", [userId]);
+}
+
+// One more try at a code, counted before the code is compared, so a burst of
+// guesses sent together can't get more than the limit between them. Returns
+// how many tries have now been used, or null when there are none left.
+async function takeTry(tokenId, limit) {
+  const r = await db.get(
+    "UPDATE otp_tokens SET attempts = attempts + 1 WHERE id = $1 AND used = 0 AND attempts < $2 RETURNING attempts",
+    [tokenId, limit]
+  );
+  return r ? r.attempts : null;
 }
 
 function hashOtp(otp) {
@@ -124,30 +150,31 @@ async function verifyOtp(userId, otp, purpose) {
     await db.run("UPDATE otp_tokens SET used = 1 WHERE id = $1", [token.id]);
     return { ok: false, error: "Code has expired. Please request a new one." };
   }
-  if (token.attempts >= 5) {
+  const tries = await takeTry(token.id, 5);
+  if (tries === null) {
     return { ok: false, error: "Too many incorrect attempts. Please request a new code." };
   }
   if (token.token_hash !== hash) {
-    await db.run("UPDATE otp_tokens SET attempts = attempts + 1 WHERE id = $1", [token.id]);
-    const left = 5 - (token.attempts + 1);
+    const left = 5 - tries;
     return { ok: false, error: `Incorrect code. ${left} attempt${left !== 1 ? "s" : ""} remaining.` };
   }
 
   // Valid - mark used
-  await db.run("UPDATE otp_tokens SET used = 1 WHERE id = $1", [token.id]);
-  return { ok: true };
+  const claimed = await db.run("UPDATE otp_tokens SET used = 1 WHERE id = $1 AND used = 0", [token.id]);
+  return claimed.rowCount ? { ok: true } : { ok: false, error: NO_ACTIVE_CODE };
 }
 
-// Rate-limit: one OTP per 60 seconds per user+purpose
+// One code a minute per user and purpose, and 5 an hour, so an inbox can't be
+// flooded and a code can't be guessed at by asking for new ones all day.
 async function canResend(userId, purpose) {
-  const last = await db.get(
-    "SELECT created_at FROM otp_tokens WHERE user_id = $1 AND purpose = $2 ORDER BY id DESC LIMIT 1",
+  const recent = await db.all(
+    `SELECT created_at FROM otp_tokens
+     WHERE user_id = $1 AND purpose = $2 AND created_at > NOW() - INTERVAL '1 hour' ORDER BY id DESC`,
     [userId, purpose]
   );
-  if (!last) return { allowed: true };
-  const age = (Date.now() - new Date(last.created_at).getTime()) / 1000;
-  if (age < 60) return { allowed: false, wait: Math.ceil(60 - age) };
-  return { allowed: true };
+  if (!recent.length) return { allowed: true };
+  const age = (Date.now() - new Date(recent[0].created_at).getTime()) / 1000;
+  return { allowed: age >= 60 && recent.length < 5 };
 }
 
 // ── POST /api/auth/register ───────────────────────────────────────────────────
@@ -171,7 +198,9 @@ router.post("/register", authLimiter, validateBody(registerSchema), async (req, 
   // already intentionally public/checkable live via GET /username-available
   // (used while picking a name, and again on Profile), so there's no new
   // leak in confirming one is taken here.
-  const usernameTaken = await db.get("SELECT id FROM users WHERE username = $1", [username]);
+  if (!/^[a-z0-9_]+$/i.test(username))
+    return res.status(400).json({ error: "Use 3 to 30 letters, numbers or underscores for your username." });
+  const usernameTaken = await db.get("SELECT id FROM users WHERE LOWER(username) = LOWER($1)", [username]);
   if (usernameTaken) {
     return res.status(409).json({ error: "That username is already taken" });
   }
@@ -256,7 +285,7 @@ router.post("/login", authLimiter, validateBody(loginSchema), async (req, res, n
     }
 
     const merged = await mergeFromRequest(req, user.id);
-    res.json({ token: signToken(user.id), user: publicUser(user), merged });
+    res.json({ token: signToken(user), user: publicUser(user), merged });
   } catch (e) { next(e); }
 });
 
@@ -288,7 +317,7 @@ router.post("/verify-email", authLimiter, validateBody(verifyEmailSchema), async
     // Idempotent: a no-op when the account was already verified.
     await db.run("UPDATE users SET email_verified = 1 WHERE id = $1", [user.id]);
     const merged = await mergeFromRequest(req, user.id);
-    res.json({ token: signToken(user.id), user: publicUser(user), merged });
+    res.json({ token: signToken(user), user: publicUser(user), merged });
   } catch (e) { next(e); }
 });
 
@@ -311,8 +340,9 @@ router.post("/resend-otp", authLimiter, validateBody(resendOtpSchema), async (re
     }
 
     const rate = await canResend(user.id, purpose);
-    if (!rate.allowed)
-      return res.status(429).json({ error: `Please wait ${rate.wait} seconds before requesting a new code.` });
+    // too soon: nothing is sent, and the answer is the one an address with no
+    // account gets, so this can't be used to find out who has one
+    if (!rate.allowed) return res.json({ ok: true });
 
     try {
       const otp = await createOtp(user.id, purpose);
@@ -336,8 +366,9 @@ router.post("/forgot-password", authLimiter, validateBody(forgotPasswordSchema),
     if (!user) return res.json({ ok: true });
 
     const rate = await canResend(user.id, "password_reset");
-    if (!rate.allowed)
-      return res.status(429).json({ error: `Please wait ${rate.wait} seconds before requesting a new code.` });
+    // too soon: nothing is sent, and the answer is the one an address with no
+    // account gets, so this can't be used to find out who has one
+    if (!rate.allowed) return res.json({ ok: true });
 
     try {
       const otp = await createOtp(user.id, "password_reset");
@@ -363,7 +394,7 @@ router.post("/reset-password", authLimiter, validateBody(resetPasswordSchema), a
     if (newPassword.length < MIN_PASSWORD)
       return res.status(400).json({ error: "Use at least 8 characters for your password." });
 
-    const user = await db.get("SELECT * FROM users WHERE email = $1", [email]);
+    let user = await db.get("SELECT * FROM users WHERE email = $1", [email]);
     // Same generic response as "no outstanding code" — see NO_ACTIVE_CODE.
     // A 404 here previously made this route an email-enumeration oracle,
     // undoing the hardening applied to /register and /forgot-password.
@@ -378,12 +409,14 @@ router.post("/reset-password", authLimiter, validateBody(resetPasswordSchema), a
     // working session token while leaving email_verified = 0 — an unverified
     // account could use the whole app, contradicting the "login is blocked
     // until verified" invariant the onboarding checklist relies on.
+    // Every other login on the account ends here (token_version).
     await db.run(
-      "UPDATE users SET password_hash = $1, email_verified = 1 WHERE id = $2",
+      "UPDATE users SET password_hash = $1, email_verified = 1, token_version = token_version + 1 WHERE id = $2",
       [await bcrypt.hash(newPassword, BCRYPT_COST), user.id]
     );
+    user = await db.get("SELECT * FROM users WHERE id = $1", [user.id]);
     const merged = await mergeFromRequest(req, user.id);
-    res.json({ token: signToken(user.id), user: publicUser(user), merged });
+    res.json({ token: signToken(user), user: publicUser(user), merged });
   } catch (e) { next(e); }
 });
 
@@ -482,11 +515,10 @@ router.get("/google/callback", async (req, res) => {
     if (!user) {
       // Check if email is already registered → link accounts
       user = await db.get("SELECT * FROM users WHERE LOWER(email) = $1 ORDER BY id LIMIT 1", [emailLower]);
-      if (user) {
-        await db.run(
-          "UPDATE users SET google_id = $1, email_verified = 1 WHERE id = $2",
-          [googleId, user.id]
-        );
+      if (user && !user.email_verified) {
+        user = await claimUnverified(user.id, googleId);
+      } else if (user) {
+        await db.run("UPDATE users SET google_id = $1 WHERE id = $2", [googleId, user.id]);
       } else {
         // New user. The username comes from their Google name and can be
         // changed in Profile; the consent line under the sign-in buttons is
@@ -558,7 +590,7 @@ router.post("/oauth/exchange", authLimiter, async (req, res, next) => {
     const user = await db.get("SELECT * FROM users WHERE id = $1", [row.user_id]);
     if (!user) return refuse();
     db.run("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [user.id]).catch(() => {});
-    res.json({ token: signToken(user.id), user: publicUser(user), isNew: !!row.is_new });
+    res.json({ token: signToken(user), user: publicUser(user), isNew: !!row.is_new });
   } catch (e) { next(e); }
 });
 
@@ -587,7 +619,7 @@ router.get("/username-available", async (req, res, next) => {
     if (!u || u.length < 3 || u.length > 30 || !/^[a-z0-9_]+$/i.test(u)) {
       return res.json({ available: false });
     }
-    const existing = await db.get("SELECT 1 FROM users WHERE username = $1", [u]);
+    const existing = await db.get("SELECT 1 FROM users WHERE LOWER(username) = LOWER($1)", [u]);
     res.json({ available: !existing });
   } catch (e) { next(e); }
 });
@@ -600,7 +632,7 @@ router.patch("/username", authenticate, validateBody(usernamePatchSchema), async
       return res.status(400).json({ error: "Use 3 to 30 letters, numbers or underscores for your username." });
     }
     const existing = await db.get(
-      "SELECT 1 FROM users WHERE username = $1 AND id != $2",
+      "SELECT 1 FROM users WHERE LOWER(username) = LOWER($1) AND id != $2",
       [username, req.userId]
     );
     if (existing) return res.status(409).json({ error: "That username is already taken" });
@@ -710,11 +742,13 @@ router.patch("/password", authenticate, validateBody(passwordPatchSchema), async
     if (!(await bcrypt.compare(currentPassword, user.password_hash)))
       return res.status(401).json({ error: "Current password is incorrect" });
 
+    // ends every other login; this browser gets a fresh token in the reply
     await db.run(
-      "UPDATE users SET password_hash = $1 WHERE id = $2",
+      "UPDATE users SET password_hash = $1, token_version = token_version + 1 WHERE id = $2",
       [await bcrypt.hash(newPassword, BCRYPT_COST), req.userId]
     );
-    res.json({ ok: true });
+    const fresh = await db.get("SELECT id, token_version FROM users WHERE id = $1", [req.userId]);
+    res.json({ ok: true, token: signToken(fresh) });
   } catch (e) { next(e); }
 });
 
@@ -783,12 +817,12 @@ router.post("/email/verify", authLimiter, validateBody(emailVerifySchema), async
       await db.run("UPDATE otp_tokens SET used = 1 WHERE id = $1", [row.id]);
       return wrong("That code has expired. Ask for a new one.");
     }
-    if (row.attempts >= LOGIN_CODE_TRIES) return wrong("Too many wrong tries. Ask for a new code.");
+    const tries = await takeTry(row.id, LOGIN_CODE_TRIES);
+    if (tries === null) return wrong("Too many wrong tries. Ask for a new code.");
     const given = Buffer.from(hashLoginCode(email, code));
     const want = Buffer.from(row.token_hash);
     if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
-      await db.run("UPDATE otp_tokens SET attempts = attempts + 1 WHERE id = $1", [row.id]);
-      const left = LOGIN_CODE_TRIES - (row.attempts + 1);
+      const left = LOGIN_CODE_TRIES - tries;
       return wrong(left > 0 ? `That code isn't right. ${left} ${left === 1 ? "try" : "tries"} left.` : "Too many wrong tries. Ask for a new code.");
     }
     // Claim the code; if two requests race with the same code, only one wins.
@@ -808,12 +842,12 @@ router.post("/email/verify", authLimiter, validateBody(emailVerifySchema), async
       isNew = true;
     } else if (!user.email_verified) {
       // they've just shown they own the inbox
-      await db.run("UPDATE users SET email_verified = 1 WHERE id = $1", [user.id]);
+      user = await claimUnverified(user.id);
     }
     db.run("UPDATE users SET last_seen_at = NOW() WHERE id = $1", [user.id]).catch(() => {});
 
     const merged = await mergeFromRequest(req, user.id);
-    res.json({ token: signToken(user.id), user: publicUser(user), isNew, merged });
+    res.json({ token: signToken(user), user: publicUser(user), isNew, merged });
   } catch (e) { next(e); }
 });
 

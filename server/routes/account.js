@@ -135,6 +135,17 @@ router.delete("/reset", authenticate, async (req, res, next) => {
       // the skill gym (revamp): answers, levels and points
       await client.query("DELETE FROM points_ledger WHERE user_id = $1", [userId]);
       await client.query("DELETE FROM user_skills WHERE user_id = $1", [userId]);
+      // the daily set, the streak it makes, badges, Sprints and mocks. A
+      // Sprint that hasn't closed keeps its entry: one go each.
+      await client.query("DELETE FROM daily_answers WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM daily_completions WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM streak_events WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM user_badges WHERE user_id = $1", [userId]);
+      await client.query("DELETE FROM mock_logs WHERE user_id = $1", [userId]);
+      await client.query(
+        "DELETE FROM sprint_entries WHERE user_id = $1 AND sprint_id IN (SELECT id FROM sprints WHERE finalized_at IS NOT NULL)",
+        [userId]
+      );
       await client.query("DELETE FROM sharp_checks WHERE user_id = $1", [userId]);
       await client.query("DELETE FROM reps WHERE user_id = $1", [userId]);
     });
@@ -151,6 +162,13 @@ router.delete("/reset", authenticate, async (req, res, next) => {
 router.delete("/", authenticate, async (req, res, next) => {
   try {
     const userId = req.userId;
+
+    // Deleting the account wouldn't stop a monthly plan from charging.
+    const plan = await db.get(
+      "SELECT 1 AS ok FROM subscriptions WHERE user_id = $1 AND status IN ('authenticated', 'active', 'pending') AND NOT cancel_at_cycle_end",
+      [userId]
+    );
+    if (plan) return res.status(409).json({ error: "You have a monthly plan running. Cancel it first, then delete your account." });
 
     await db.transaction(async (client) => {
       await client.query("DELETE FROM otp_tokens WHERE user_id = $1", [userId]);
@@ -169,6 +187,12 @@ router.delete("/", authenticate, async (req, res, next) => {
       await client.query("UPDATE questions SET author_user_id = NULL WHERE author_user_id = $1", [userId]);
       await client.query("UPDATE passages SET author_user_id = NULL WHERE author_user_id = $1", [userId]);
       await client.query("UPDATE api_calls SET user_id = NULL WHERE user_id = $1", [userId]);
+      // Money records stay, without the person; so do things an admin wrote.
+      await client.query("UPDATE payments SET user_id = NULL WHERE user_id = $1", [userId]);
+      await client.query("UPDATE payments SET granted_by = NULL WHERE granted_by = $1", [userId]);
+      await client.query("UPDATE subscriptions SET user_id = NULL WHERE user_id = $1", [userId]);
+      await client.query("UPDATE ai_prompts SET updated_by = NULL WHERE updated_by = $1", [userId]);
+      await client.query("UPDATE bulletins SET created_by = NULL WHERE created_by = $1", [userId]);
       await client.query("DELETE FROM users WHERE id = $1", [userId]);
     });
 

@@ -9,7 +9,7 @@ function baseFrom(text) {
   return b.length >= 3 ? b : "student";
 }
 
-const taken = async (u) => !!(await db.get("SELECT 1 FROM users WHERE username = $1", [u]));
+const taken = async (u) => !!(await db.get("SELECT 1 FROM users WHERE LOWER(username) = LOWER($1)", [u]));
 
 // "riya" -> "riya482". digits=false tries the bare base first (Google names,
 // as before), then adds digits only if it's taken.

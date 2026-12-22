@@ -399,6 +399,13 @@ async function createRevampTables(db) {
   `);
   await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_sharp_checks_user ON sharp_checks(user_id, skill_id, date) WHERE user_id IS NOT NULL");
   await db.exec("CREATE UNIQUE INDEX IF NOT EXISTS uq_sharp_checks_guest ON sharp_checks(guest_id, skill_id, date) WHERE guest_id IS NOT NULL");
+
+  // Raising it ends every login made before (auth.js, signToken).
+  await db.exec("ALTER TABLE users ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 0");
+  await db.exec("CREATE INDEX IF NOT EXISTS idx_users_username_lower ON users (LOWER(username))");
+  // A deleted account's payment records are kept, without the person.
+  await db.exec("ALTER TABLE payments ALTER COLUMN user_id DROP NOT NULL");
+  await db.exec("ALTER TABLE subscriptions ALTER COLUMN user_id DROP NOT NULL");
 }
 
 module.exports = { createRevampTables };

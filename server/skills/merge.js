@@ -2,19 +2,44 @@
 // §3.1). One transaction, and nothing is dropped:
 //   reps           re-owned to the user
 //   skill levels   the higher level per skill wins
-//   points         ledger rows re-owned, so the balances add up
+//   points         ledger rows re-owned, apart from anything the account has
+//                  already been paid for (the same day's daily, the same level)
+//                  and practice points past the daily cap. Otherwise playing
+//                  as a new guest and logging in again would pay out each time
 //   daily answers  union by date and item (the account's own answer wins)
 //   streak days    union of completions, Keep sharp checks and freeze/repair days; the streak
 //                  is worked out from these, so it's simply recomputed
 //   badges         union, keeping the earliest date
 const db = require("../db");
 const { guestIdFrom } = require("../lib/owner");
+const { REP_DAILY_CAP } = require("./points");
+
+const IST_DAY = (col) => `(${col} AT TIME ZONE 'Asia/Kolkata')::date`;
 
 async function mergeGuestIntoUser(guestId, userId) {
   let moved = { reps: 0, points: 0, skills: 0, days: 0 };
   await db.transaction(async (c) => {
     const guest = await c.query("SELECT id FROM guests WHERE id = $1 FOR UPDATE", [guestId]);
     if (!guest.rowCount) return;
+    // one merge at a time per account, so two can't both miss the other's points
+    await c.query("SELECT pg_advisory_xact_lock(hashtext($1))", [`points:u:${userId}`]);
+
+    // Points the account already has. Rewards that are paid once match on
+    // what they were for; a Keep sharp check is once per skill per day.
+    await c.query(
+      `DELETE FROM points_ledger g USING points_ledger mine
+       WHERE g.guest_id = $2 AND mine.user_id = $1 AND g.reason = mine.reason AND g.ref = mine.ref
+         AND (g.reason IN ('daily', 'level_up', 'mastered', 'sharp', 'streak')
+              OR (g.reason = 'keep_sharp' AND ${IST_DAY("g.created_at")} = ${IST_DAY("mine.created_at")}))`,
+      [userId, guestId]
+    );
+    // and the point for a daily question the account has answered itself
+    await c.query(
+      `DELETE FROM points_ledger p USING daily_answers g, daily_answers mine
+       WHERE p.guest_id = $2 AND p.reason = 'rep' AND g.guest_id = $2 AND p.ref = 'rep:' || g.rep_id
+         AND mine.user_id = $1 AND mine.date = g.date AND mine.slot = g.slot`,
+      [userId, guestId]
+    );
 
     const reps = await c.query("UPDATE reps SET user_id = $1, guest_id = NULL WHERE guest_id = $2", [userId, guestId]);
 
@@ -35,6 +60,16 @@ async function mergeGuestIntoUser(guestId, userId) {
     const pts = await c.query(
       "UPDATE points_ledger SET user_id = $1, guest_id = NULL WHERE guest_id = $2 RETURNING delta",
       [userId, guestId]
+    );
+
+    // the daily cap on practice points covers both together: the latest go
+    const over = await c.query(
+      `DELETE FROM points_ledger WHERE id IN (
+         SELECT id FROM (
+           SELECT id, ROW_NUMBER() OVER (PARTITION BY ${IST_DAY("created_at")} ORDER BY id) AS n
+           FROM points_ledger WHERE user_id = $1 AND reason = 'rep' AND created_at > NOW() - INTERVAL '90 days'
+         ) x WHERE n > $2) RETURNING delta`,
+      [userId, REP_DAILY_CAP]
     );
 
     // Daily answers, completions and streak days: the account keeps its own
@@ -94,7 +129,7 @@ async function mergeGuestIntoUser(guestId, userId) {
     moved = {
       reps: reps.rowCount,
       skills: skills.rowCount,
-      points: pts.rows.reduce((a, r) => a + r.delta, 0),
+      points: pts.rows.reduce((a, r) => a + r.delta, 0) - over.rows.reduce((a, r) => a + r.delta, 0),
       days: days.rowCount,
     };
   });

@@ -79,7 +79,7 @@ app.use(cors({
     // No Origin header = same-origin request (curl, server-to-server, the
     // app's own static frontend served from this same process) - allow it.
     if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-    callback(new Error("Not allowed by CORS"));
+    callback(Object.assign(new Error("Not allowed by CORS"), { status: 403 }));
   },
   credentials: true,
 }));

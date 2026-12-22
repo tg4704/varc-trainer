@@ -57,12 +57,15 @@ test("grid deduction, level 1: pick the grid from pictures, no answer sent", asy
   assert.ok(nothingGivenAway(res.body.prompt));
 });
 
-test("a written set comes from the bank, with no answer for a guest", { skip }, async () => {
+test("a written set comes from the bank; a guest sees answers on their first skill only", { skip }, async () => {
   const q = await next("dilr-grid");
   const res = await api.post("/api/drill/answer", { ...as, body: { token: q.body.token, response: { index: 0 }, timeMs: 30000 } });
   assert.equal(res.status, 200);
   assert.equal(typeof res.body.correct, "boolean");
-  assert.equal(res.body.answer, undefined, "guests get right or wrong only");
+  assert.ok(res.body.answer && res.body.explanation, "the first skill a guest tries comes with its answers");
+  const other = await next("dilr-translate");
+  const second = await api.post("/api/drill/answer", { ...as, body: { token: other.body.token, response: { index: 0 }, timeMs: 30000 } });
+  if (second.status === 200) assert.equal(second.body.answer, undefined, "after that, right or wrong only");
   const rows = await query(
     "SELECT i.seed_key FROM reps r JOIN items i ON i.id = r.item_id WHERE r.guest_id = $1 AND r.skill_id = 'dilr-grid' ORDER BY r.id DESC LIMIT 1",
     [guest]

@@ -84,8 +84,9 @@ async function seedBankItems(db) {
 // from reps alone). If the bank is smaller than that, repeats are allowed.
 // `difficulty`, when given, keeps to items of that difficulty (a written
 // DILR level, "L3").
-async function pickItem(db, skillId, owner, exclude = [], difficulty = null) {
-  const ids = exclude.filter(Number.isInteger).slice(0, 50);
+// `reserved` (today's daily, an open Sprint) is only given up if there's nothing else.
+async function pickItem(db, skillId, owner, exclude = [], difficulty = null, reserved = []) {
+  const ids = [...exclude.filter(Number.isInteger).slice(0, 50), ...reserved];
   const ow = owner ? ownerWhere(owner, 3, "r") : null;
   const lastRep = ow ? `(SELECT MAX(r.id) FROM reps r WHERE r.item_id = i.id AND ${ow.sql})` : "NULL::bigint";
   const sql = `
@@ -105,7 +106,7 @@ async function pickItem(db, skillId, owner, exclude = [], difficulty = null) {
   if (difficulty) params.push(difficulty);
   const row = await db.get(sql, params);
   if (row || !ids.length) return row;
-  return pickItem(db, skillId, owner, [], difficulty);
+  return pickItem(db, skillId, owner, [], difficulty, exclude.length ? reserved : []);
 }
 
 async function countItems(db) {

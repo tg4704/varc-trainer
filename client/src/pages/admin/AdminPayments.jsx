@@ -240,7 +240,7 @@ export default function AdminPayments() {
                     </td>
                     <td className="px-3 py-2">
                       <Link to={`/admin/users/${p.userId}`} className="hover:underline" title={p.email || ""}>
-                        {p.username || `#${p.userId}`}
+                        {p.username || (p.userId ? `#${p.userId}` : "Deleted account")}
                       </Link>
                     </td>
                     <td className="px-3 py-2">{tierLabel(p.tier)}</td>
@@ -319,7 +319,7 @@ export default function AdminPayments() {
                   <td className="px-3 py-2 whitespace-nowrap text-xs font-mono">{fmtDateTime(s.createdAt)}</td>
                   <td className="px-3 py-2">
                     <Link to={`/admin/users/${s.userId}`} className="hover:underline" title={s.email || ""}>
-                      {s.username || `#${s.userId}`}
+                      {s.username || (s.userId ? `#${s.userId}` : "Deleted account")}
                     </Link>
                   </td>
                   <td className="px-3 py-2">{tierLabel(s.tier)}</td>
