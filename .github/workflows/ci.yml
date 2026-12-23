@@ -151,6 +151,8 @@ jobs:
       NODE_ENV: development
       PORT: 3001
       E2E_BASE_URL: http://localhost:4173
+      # the server only takes writes from addresses it knows
+      FRONTEND_URL: http://localhost:4173
     steps:
       - uses: actions/checkout@v4
 
