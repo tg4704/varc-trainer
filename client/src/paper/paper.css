@@ -261,6 +261,7 @@ html.paper-ui body {
 .p-count svg { flex: none; width: 18px; height: 18px; }
 .p-count__n { font-weight: 750; font-variant-numeric: tabular-nums; color: var(--ink); }
 .p-count__lines { display: flex; align-items: baseline; gap: 5px; }
+.p-count__top { display: none; }
 
 /* The Today button: one box per section, then the streak */
 .p-daily {
@@ -958,8 +959,8 @@ a.p-lrow__done:hover { background: rgba(26, 33, 49, .06); }
 .p-wall__out { margin: 28px 0 0; }
 
 /* ── Small screens ──────────────────────────────────────── */
-/* As the bar narrows: slimmer tabs, then drop the word "Today", then fold
-   the countdown onto two lines. Below 821px the tabs move to the bottom bar. */
+/* As the bar narrows: slimmer tabs, then drop the word "Today", then turn
+   the countdown into a calendar page. Below 821px the tabs move to the bottom bar. */
 @media (max-width: 1080px) {
   .p-nav__bar { padding: 0 24px; column-gap: 24px; }
   .p-tab { min-width: 78px; padding: 0 16px; }
@@ -967,12 +968,29 @@ a.p-lrow__done:hover { background: rgba(26, 33, 49, .06); }
 @media (max-width: 960px) {
   .p-daily__word { display: none; }
 }
-@media (max-width: 880px) {
+@media (max-width: 1080px) {
   .p-nav__left { gap: 12px; }
-  .p-count { min-width: 0; padding: 0 11px; gap: 5px; }
-  .p-count svg { display: none; }
-  .p-count__lines { flex-direction: column; gap: 0; line-height: 1.05; align-items: flex-start; }
-  .p-count__u { font-size: 11px; }
+  /* the profile icon's menu has Log in */
+  .p-nav__login { display: none; }
+  /* a page off a desk calendar. One width, so tapping through the units
+     doesn't move the bar */
+  .p-count {
+    flex: none; flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 0;
+    width: 74px; min-width: 0; height: 40px; padding: 0; overflow: hidden;
+    border-color: var(--ink); border-radius: 8px; background: var(--paper-hi);
+  }
+  .p-count svg, .p-count__to { display: none; }
+  .p-count__top {
+    display: block; height: 15px; background: var(--stamp); color: var(--paper-hi);
+    font-size: 10.5px; font-weight: 700; line-height: 15px; text-align: center;
+  }
+  .p-count__lines { flex: 1; align-items: center; justify-content: center; gap: 3px; line-height: 1; }
+  .p-count__n { font-size: 15px; }
+  .p-count__u { font-size: 11.5px; font-weight: 600; }
+}
+@media (min-width: 821px) and (max-width: 880px) {
+  .p-nav__bar { padding: 0 18px; column-gap: 14px; }
+  .p-tab { min-width: 66px; padding: 0 11px; }
 }
 @media (max-width: 1080px) {
   .p-hero { grid-template-columns: minmax(0, 1fr); gap: 24px; padding-top: 48px; }
@@ -991,11 +1009,7 @@ a.p-lrow__done:hover { background: rgba(26, 33, 49, .06); }
   .p-me.has-pts { padding: 0 9px; }
   .p-me__pts b { font-size: 18px; }
   .p-me__pts span { display: none; }
-  .p-nav__login { display: none; }
   .p-menu { position: fixed; right: 10px; left: 10px; top: 66px; width: auto; }
-  .p-count { height: 40px; padding: 0 9px; gap: 5px; font-size: 13px; }
-  .p-count__n { font-size: 15px; }
-  .p-count__u { font-size: 10.5px; }
   .p-daily { height: 40px; gap: 6px; padding: 0 9px 0 9px; }
   .p-dbox { width: 21px; height: 21px; border-radius: 6px; }
   .p-dbox--qa, .p-dbox--varc { font-size: 12px; }
@@ -1120,10 +1134,9 @@ html.paper-ui ::-webkit-scrollbar-thumb { background: rgba(26, 33, 49, .18); bac
    to fit beside the countdown and the Today button */
 @media (max-width: 400px) {
   .p-nav__bar { padding: 0 10px; gap: 6px; }
-  .p-nav__left { gap: 7px; }
+  .p-nav__left { gap: 10px; }
   .p-nav__right { gap: 5px; }
   .p-wordmark { font-size: calc(25px * max(var(--h-s), .8)); }
-  .p-count { padding: 0 8px; }
   .p-daily { gap: 4px; padding: 0 7px; }
   .p-daily__sep { display: none; }
   .p-dbox { width: 19px; height: 19px; }
@@ -2757,12 +2770,13 @@ html.paper-ui .p-tour__card:focus, html.paper-ui .p-tour__card:focus-visible { o
   .p-nav__left { gap: 7px; }
   .p-nav__right { gap: 5px; }
   .p-wordmark { font-size: calc(24px * max(var(--h-s), .8)); }
-  .p-count { padding: 0 7px; }
   .p-daily { padding: 0 7px; gap: 4px; }
 }
-@media (max-width: 349px) {
+@media (max-width: 359px) {
   /* no room for the three small boxes; the flame and the button stay */
-  .p-daily .p-dbox { display: none; }
+  .p-daily .p-dboxes { display: none; }
+}
+@media (max-width: 349px) {
   .p-mkscores__t { border-spacing: 5px 6px; }
   .p-mkscores__t .p-inp { width: 92px; }
 }
@@ -2784,4 +2798,15 @@ html.paper-ui .p-tour__card:focus, html.paper-ui .p-tour__card:focus-visible { o
 /* admin: iPhones zoom the page in when a box with text under 16px is tapped */
 @media (max-width: 820px) and (pointer: coarse) {
   .p-admin :is(input, textarea, select) { font-size: 16px; }
+}
+
+/* A long streak or thousands of points, on a phone: the short points form, and
+   the three boxes become dots (filled when that question is done) */
+@media (max-width: 430px) {
+  .is-tight .p-me__full { display: none; }
+  .is-tight .p-me__short { display: inline; }
+  .is-tight .p-daily .p-dboxes { gap: 3px; }
+  .is-tight .p-daily .p-dbox { width: 8px; height: 8px; border-radius: 50%; border: 1.3px solid var(--ink); background: none; font-size: 0; }
+  .is-tight .p-daily .p-dbox.is-done { background: var(--ink); }
+  .is-tight .p-daily .p-dbox svg { display: none; }
 }

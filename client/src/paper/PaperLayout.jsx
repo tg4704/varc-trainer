@@ -190,10 +190,12 @@ function TopBar({ open, setOpen }) {
   const items = today?.items || null;
   const n = items ? items.filter((d) => d.done).length : 0;
   const streak = summary?.streak?.current || 0;
+  // long numbers: on a phone the three boxes shrink to dots to make room
+  const tight = streak >= 100 || (summary?.points?.balance || 0) >= 1000;
 
   return (
     <header className="p-nav" ref={navRef}>
-      <div className="p-nav__bar">
+      <div className={cx("p-nav__bar", tight && "is-tight")}>
         {/* left: the brand and the exam clock. right: your day and your account.
             The two sides weigh about the same, so the tabs can sit dead centre. */}
         <div className="p-nav__left">
@@ -478,9 +480,11 @@ function Countdown() {
         <rect x="3.5" y="5" width="17" height="15.5" rx="2" />
         <path d="M3.5 10h17M8 3v4M16 3v4" />
       </svg>
+      {/* narrow screens: a calendar page that reads "CAT in 49 weeks" */}
+      <span className="p-count__top" aria-hidden="true">CAT in</span>
       <span className="p-count__lines" aria-hidden="true">
         <span className="p-count__n">{n}</span>
-        <span className="p-count__u">{word} to CAT</span>
+        <span className="p-count__u">{word}<span className="p-count__to"> to CAT</span></span>
       </span>
     </button>
   );

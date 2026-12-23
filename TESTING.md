@@ -2361,3 +2361,11 @@ the discussion under each daily" (no "later").
 2. During a question there are no "Press Y or N" hints. Turned sideways, no Feedback tab over it.
 
 - [ ] Pass
+
+## Test 168: the top bar on a phone
+
+1. At 375px, the countdown is a small calendar page: "CAT in" on red, "49 weeks" under it, centred.
+2. Tap it: it changes to days, then months, and nothing else in the bar moves.
+3. With a 100-day streak or 1,000 points, the Q, D and V boxes are three dots, and the points chip is whole.
+
+- [ ] Pass

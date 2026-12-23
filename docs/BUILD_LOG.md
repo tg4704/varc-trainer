@@ -1043,3 +1043,9 @@ pass; client build OK.
   - Seat pictures ran out of their boxes, and the drill bar off the screen, at 320px.
   - Keyboard hints showed on phones, the Feedback tab covered questions in landscape, small buttons.
 - Browser tests now check that no main page is wider than 320px.
+- **CAT countdown on phones (24 Dec):** it was a big number and tiny text pushed left in a pill. Below
+  1080px it's now a small calendar page that reads "CAT in 49 weeks", one width for weeks, days and
+  months.
+- **Top bar (24 Dec):** it ran off the right edge for logged-out visitors at 821 to 1000px, and on most
+  phones for anyone with a 100-day streak and thousands of points. On phones their three boxes now
+  shrink to dots. Checked from 320 to 1100px.

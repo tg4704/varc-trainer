@@ -15,7 +15,7 @@ The top bar has the same parts on every page:
 - **Graspr**, top left, takes you home.
 - **The countdown** next to it counts to CAT 2027 (28 November 2027, until the real date is out), or
   to the later CAT you said you're taking.
-  Click it to switch between weeks, days and months.
+  Click it to switch between weeks, days and months. On phones and tablets it's a small calendar page.
 - **QA, DILR and VARC** in the middle are the three sections, each on its own paper: graph paper
   for QA, manila for DILR and a book page for VARC. On a phone they move to a bar at the bottom,
   with Home.
