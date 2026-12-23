@@ -21,8 +21,11 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 go-ahead; the old app is kept on the `old-ui` branch (commit 9332272). The app and its database
 moved from Railway's San Francisco region to Singapore so pages load faster from India.
 
-**Waiting on `revamp` for your go-ahead to go live:** the safety fixes (66a5113), the calmer first
-visit (d6b4637), and suggestions, weekly summary, mixed sets and phone fixes (8554cb6 and after).
+**24 Dec:** everything on `revamp` up to 2b4a81c went live with your go-ahead (safety fixes, calmer first
+visit, suggestions, weekly summary, mixed sets, phone fixes, the calendar countdown). You approved the
+Privacy line about CAT year and weakest section.
+
+**Waiting on you:** upgrading `resend` (its security warnings fail CI's audit) and sending one test code.
 
 **Next:** feedback from your friends, then more written DILR sets (Arrangements, Test a case,
 Certainty). Every later deploy to `main` still waits for your go-ahead.
