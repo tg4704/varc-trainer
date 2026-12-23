@@ -25,7 +25,9 @@ moved from Railway's San Francisco region to Singapore so pages load faster from
 visit, suggestions, weekly summary, mixed sets, phone fixes, the calendar countdown). You approved the
 Privacy line about CAT year and weakest section.
 
-**Waiting on you:** upgrading `resend` (its security warnings fail CI's audit) and sending one test code.
+**Waiting on you:** `resend` is upgraded from 4 to 6 on `revamp`, which clears the audit warnings. All
+four emails were checked against a local stand-in for Resend. A real code hasn't been sent yet: the
+key is only on Railway, so that needs a deploy.
 
 **Next:** feedback from your friends, then more written DILR sets (Arrangements, Test a case,
 Certainty). Every later deploy to `main` still waits for your go-ahead.
