@@ -100,8 +100,8 @@ export default function AdminUserDetail() {
         <Link to="/admin/users" className="text-sm text-muted-foreground hover:text-foreground">
           ← Back to users
         </Link>
-        <div className="mt-2 flex items-start justify-between gap-4">
-          <div>
+        <div className="mt-2 flex flex-wrap items-start justify-between gap-4">
+          <div className="min-w-0 break-words">
             <h1 className="text-2xl font-bold text-foreground">{user.username}</h1>
             <p className="text-sm text-muted-foreground">
               {user.email}, joined {fmtDate(user.created_at)}

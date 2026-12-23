@@ -21,6 +21,9 @@ To see the app locally: `npm run dev` in the repo root (API on port 3001) and `n
 go-ahead; the old app is kept on the `old-ui` branch (commit 9332272). The app and its database
 moved from Railway's San Francisco region to Singapore so pages load faster from India.
 
+**Waiting on `revamp` for your go-ahead to go live:** the safety fixes (66a5113), the calmer first
+visit (d6b4637), and suggestions, weekly summary, mixed sets and phone fixes (8554cb6 and after).
+
 **Next:** feedback from your friends, then more written DILR sets (Arrangements, Test a case,
 Certainty). Every later deploy to `main` still waits for your go-ahead.
 
@@ -1029,7 +1032,11 @@ pass; client build OK.
   Two starts at once give one set, and handing in twice pays once.
 - **Phones:** every page as a guest and as three kinds of account at 320, 340, 360, 375 and 740px
   (sideways), not every account at every width, and all 53 drills at 320, 375 and 414px, before and
-  after an answer. Found and fixed:
+  after an answer. (The first pass never reached the answered view in 12 of them. A second pass on
+  23 Dec did, and also covered the admin pages and the login code step.) Found and fixed:
+  - A wrong login code cleared the boxes, but the message was hidden behind the bottom bar. It now
+    sits above the button, on the email and password steps too.
+  - Admin text boxes made iPhones zoom in, and the user page was too wide at 320px.
   - Charts hid their last bars off the right edge. They now draw to the width they're given.
   - DILR tables lost their last column at 375px.
   - The top bar was wider than a 320px screen, so every page slid sideways.

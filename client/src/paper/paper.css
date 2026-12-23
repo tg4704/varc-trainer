@@ -2781,3 +2781,7 @@ html.paper-ui .p-tour__card:focus, html.paper-ui .p-tour__card:focus-visible { o
 @media (max-width: 820px) {
   .p-minibtn { max-width: 100%; height: auto; min-height: 36px; padding-top: 6px; padding-bottom: 6px; white-space: normal; line-height: 1.25; }
 }
+/* admin: iPhones zoom the page in when a box with text under 16px is tapped */
+@media (max-width: 820px) and (pointer: coarse) {
+  .p-admin :is(input, textarea, select) { font-size: 16px; }
+}

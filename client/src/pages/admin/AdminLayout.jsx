@@ -64,7 +64,7 @@ const NAV = [
 
 export default function AdminLayout() {
   return (
-    <div className="max-w-7xl mx-auto px-4 py-6">
+    <div className="p-admin max-w-7xl mx-auto px-4 py-6">
       <div className="flex flex-col md:flex-row gap-6">
         {/* Sidebar */}
         <aside className="md:w-56 flex-none">

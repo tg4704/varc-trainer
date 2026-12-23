@@ -153,6 +153,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
             value={email}
             onChange={(e) => setEmail(e.target.value)}
           />
+          {error && <p className="p-err" role="alert" style={{ marginBottom: 14 }}>{error}</p>}
           <Button variant="ink" type="submit" disabled={busy || !email.trim()}>
             {busy ? "Sending…" : "Send me a code"}
           </Button>
@@ -183,6 +184,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
               />
             ))}
           </div>
+          {error && <p className="p-err" role="alert" style={{ marginBottom: 14 }}>{error}</p>}
           <Button variant="ink" type="submit" disabled={busy || code.length !== 6}>
             {busy ? "Logging in…" : "Log in"}
           </Button>
@@ -219,6 +221,7 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          {error && <p className="p-err" role="alert" style={{ marginBottom: 14 }}>{error}</p>}
           <Button variant="ink" type="submit" disabled={busy || !identifier || !password}>
             {busy ? "Logging in…" : "Log in"}
           </Button>
@@ -241,7 +244,6 @@ export default function SignInPanel({ onSignedIn, then = "/", initialError = nul
         </form>
       )}
 
-      {error && <p className="p-err" role="alert">{error}</p>}
     </div>
   );
 }
